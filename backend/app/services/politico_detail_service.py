@@ -14,13 +14,22 @@ from app.models.votacao import VotoPolitico, Votacao
 
 async def get_votacoes(db: AsyncSession, politico_id: int) -> list:
     stmt = (
-        select(Votacao)
+        select(
+            Votacao.id,
+            Votacao.proposicao_id,
+            Votacao.data,
+            Votacao.descricao,
+            Votacao.resumo_simples,
+            Votacao.resultado,
+            Votacao.casa,
+            VotoPolitico.voto,
+        )
         .join(VotoPolitico, VotoPolitico.votacao_id == Votacao.id)
         .where(VotoPolitico.politico_id == politico_id)
         .order_by(Votacao.data.desc())
     )
     result = await db.execute(stmt)
-    return list(result.scalars().all())
+    return [dict(row._mapping) for row in result.all()]
 
 
 async def get_gastos(

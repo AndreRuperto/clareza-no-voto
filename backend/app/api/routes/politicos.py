@@ -54,9 +54,7 @@ async def busca_publica(
     return await search_politicos(db, q)
 
 
-@router.get(
-    "/politicos/{politico_id}/votacoes", response_model=list[VotacaoResponse]
-)
+@router.get("/politicos/{politico_id}/votacoes")
 async def get_politico_votacoes(
     politico_id: int, db: AsyncSession = Depends(get_db)
 ):
