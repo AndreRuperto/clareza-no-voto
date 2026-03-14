@@ -1,0 +1,264 @@
+import pytest
+from datetime import date
+
+from app.models.etica import ApontamentoEtico
+from app.models.gasto import Gasto
+from app.models.indicador import IndicadorImpacto
+from app.models.politico import Politico
+from app.models.presenca import Presenca
+from app.models.promessa import Promessa
+from app.models.votacao import Votacao, VotoPolitico
+
+
+@pytest.mark.asyncio
+async def test_get_votacoes(async_client, db_session):
+    p = Politico(nome="Test Dep", cargo_atual="deputado", partido="PT", estado="SP")
+    db_session.add(p)
+    await db_session.commit()
+    await db_session.refresh(p)
+
+    v = Votacao(data=date(2024, 1, 15), descricao="PL 123", casa="camara")
+    db_session.add(v)
+    await db_session.commit()
+    await db_session.refresh(v)
+
+    vp = VotoPolitico(politico_id=p.id, votacao_id=v.id, voto="sim")
+    db_session.add(vp)
+    await db_session.commit()
+
+    response = await async_client.get(f"/politicos/{p.id}/votacoes")
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data) == 1
+    assert data[0]["descricao"] == "PL 123"
+    assert data[0]["casa"] == "camara"
+
+
+@pytest.mark.asyncio
+async def test_get_votacoes_multiple(async_client, db_session):
+    p = Politico(nome="Multi Dep", cargo_atual="deputado", partido="PT", estado="SP")
+    db_session.add(p)
+    await db_session.commit()
+    await db_session.refresh(p)
+
+    v1 = Votacao(data=date(2024, 1, 10), descricao="PL A", casa="camara")
+    v2 = Votacao(data=date(2024, 2, 20), descricao="PL B", casa="senado")
+    db_session.add_all([v1, v2])
+    await db_session.commit()
+    await db_session.refresh(v1)
+    await db_session.refresh(v2)
+
+    db_session.add_all([
+        VotoPolitico(politico_id=p.id, votacao_id=v1.id, voto="sim"),
+        VotoPolitico(politico_id=p.id, votacao_id=v2.id, voto="nao"),
+    ])
+    await db_session.commit()
+
+    response = await async_client.get(f"/politicos/{p.id}/votacoes")
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data) == 2
+    # Ordered by date desc
+    assert data[0]["descricao"] == "PL B"
+    assert data[1]["descricao"] == "PL A"
+
+
+@pytest.mark.asyncio
+async def test_get_gastos(async_client, db_session):
+    p = Politico(nome="Test Dep", cargo_atual="deputado", partido="PT", estado="SP")
+    db_session.add(p)
+    await db_session.commit()
+    await db_session.refresh(p)
+
+    g = Gasto(politico_id=p.id, data=date(2024, 3, 1), valor=1500.50, categoria="alimentacao")
+    db_session.add(g)
+    await db_session.commit()
+
+    response = await async_client.get(f"/politicos/{p.id}/gastos")
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data) == 1
+    assert data[0]["valor"] == 1500.50
+    assert data[0]["categoria"] == "alimentacao"
+
+
+@pytest.mark.asyncio
+async def test_get_gastos_filter_categoria(async_client, db_session):
+    p = Politico(nome="Filter Dep", cargo_atual="deputado", partido="PT", estado="SP")
+    db_session.add(p)
+    await db_session.commit()
+    await db_session.refresh(p)
+
+    db_session.add_all([
+        Gasto(politico_id=p.id, data=date(2024, 1, 1), valor=100.0, categoria="alimentacao"),
+        Gasto(politico_id=p.id, data=date(2024, 2, 1), valor=200.0, categoria="transporte"),
+    ])
+    await db_session.commit()
+
+    response = await async_client.get(
+        f"/politicos/{p.id}/gastos", params={"categoria": "alimentacao"}
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data) == 1
+    assert data[0]["categoria"] == "alimentacao"
+
+
+@pytest.mark.asyncio
+async def test_get_gastos_filter_data(async_client, db_session):
+    p = Politico(nome="Date Dep", cargo_atual="deputado", partido="PT", estado="SP")
+    db_session.add(p)
+    await db_session.commit()
+    await db_session.refresh(p)
+
+    db_session.add_all([
+        Gasto(politico_id=p.id, data=date(2024, 1, 15), valor=100.0),
+        Gasto(politico_id=p.id, data=date(2024, 3, 15), valor=200.0),
+        Gasto(politico_id=p.id, data=date(2024, 6, 15), valor=300.0),
+    ])
+    await db_session.commit()
+
+    response = await async_client.get(
+        f"/politicos/{p.id}/gastos",
+        params={"data_inicio": "2024-02-01", "data_fim": "2024-05-01"},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data) == 1
+    assert data[0]["valor"] == 200.0
+
+
+@pytest.mark.asyncio
+async def test_get_presenca(async_client, db_session):
+    p = Politico(nome="Test Dep", cargo_atual="deputado", partido="PT", estado="SP")
+    db_session.add(p)
+    await db_session.commit()
+    await db_session.refresh(p)
+
+    pr = Presenca(politico_id=p.id, data=date(2024, 2, 10), presente=True)
+    db_session.add(pr)
+    await db_session.commit()
+
+    response = await async_client.get(f"/politicos/{p.id}/presenca")
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data) == 1
+    assert data[0]["presente"] is True
+
+
+@pytest.mark.asyncio
+async def test_get_presenca_ordered_by_date(async_client, db_session):
+    p = Politico(nome="Order Dep", cargo_atual="deputado", partido="PT", estado="SP")
+    db_session.add(p)
+    await db_session.commit()
+    await db_session.refresh(p)
+
+    db_session.add_all([
+        Presenca(politico_id=p.id, data=date(2024, 1, 5), presente=True),
+        Presenca(politico_id=p.id, data=date(2024, 3, 10), presente=False),
+    ])
+    await db_session.commit()
+
+    response = await async_client.get(f"/politicos/{p.id}/presenca")
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data) == 2
+    # Ordered by date desc
+    assert data[0]["data"] == "2024-03-10"
+    assert data[1]["data"] == "2024-01-05"
+
+
+@pytest.mark.asyncio
+async def test_get_promessas(async_client, db_session):
+    p = Politico(nome="Test Dep", cargo_atual="deputado", partido="PT", estado="SP")
+    db_session.add(p)
+    await db_session.commit()
+    await db_session.refresh(p)
+
+    pm = Promessa(politico_id=p.id, texto="Reduzir impostos", categoria="economia")
+    db_session.add(pm)
+    await db_session.commit()
+
+    response = await async_client.get(f"/politicos/{p.id}/promessas")
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data) == 1
+    assert data[0]["texto"] == "Reduzir impostos"
+    assert data[0]["status"] == "impossivel_avaliar"
+
+
+@pytest.mark.asyncio
+async def test_get_etica(async_client, db_session):
+    p = Politico(nome="Test Dep", cargo_atual="deputado", partido="PT", estado="SP")
+    db_session.add(p)
+    await db_session.commit()
+    await db_session.refresh(p)
+
+    ae = ApontamentoEtico(politico_id=p.id, tipo="investigacao", descricao="Investigacao X")
+    db_session.add(ae)
+    await db_session.commit()
+
+    response = await async_client.get(f"/politicos/{p.id}/etica")
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data) == 1
+    assert data[0]["tipo"] == "investigacao"
+    assert data[0]["status"] == "em_andamento"
+
+
+@pytest.mark.asyncio
+async def test_get_indicadores(async_client, db_session):
+    p = Politico(nome="Test Dep", cargo_atual="deputado", partido="PT", estado="SP")
+    db_session.add(p)
+    await db_session.commit()
+    await db_session.refresh(p)
+
+    ind = IndicadorImpacto(nome="IDEB", valor=5.5, ano=2023, uf="SP")
+    db_session.add(ind)
+    await db_session.commit()
+
+    response = await async_client.get(f"/politicos/{p.id}/indicadores")
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data) == 1
+    assert data[0]["nome"] == "IDEB"
+    assert data[0]["valor"] == 5.5
+
+
+@pytest.mark.asyncio
+async def test_get_indicadores_filters_by_uf(async_client, db_session):
+    p = Politico(nome="SP Dep", cargo_atual="deputado", partido="PT", estado="SP")
+    db_session.add(p)
+    await db_session.commit()
+    await db_session.refresh(p)
+
+    db_session.add_all([
+        IndicadorImpacto(nome="IDEB", valor=5.5, ano=2023, uf="SP"),
+        IndicadorImpacto(nome="IDEB", valor=4.0, ano=2023, uf="RJ"),
+    ])
+    await db_session.commit()
+
+    response = await async_client.get(f"/politicos/{p.id}/indicadores")
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data) == 1
+    assert data[0]["uf"] == "SP"
+
+
+@pytest.mark.asyncio
+async def test_get_indicadores_nonexistent_politico(async_client, db_session):
+    response = await async_client.get("/politicos/9999/indicadores")
+    assert response.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_get_empty_sub_resources(async_client, db_session):
+    p = Politico(nome="Empty Dep", cargo_atual="deputado", partido="PT", estado="SP")
+    db_session.add(p)
+    await db_session.commit()
+    await db_session.refresh(p)
+
+    for endpoint in ["votacoes", "gastos", "presenca", "promessas", "etica", "indicadores"]:
+        response = await async_client.get(f"/politicos/{p.id}/{endpoint}")
+        assert response.status_code == 200
+        assert response.json() == []
