@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 def parse_gasto(raw: dict, politico_id: int) -> dict:
     return {
         "politico_id": politico_id,
-        "data": raw.get("dataDocumento"),
+        "data": date.fromisoformat(raw["dataDocumento"]) if raw.get("dataDocumento") else None,
         "valor": float(raw.get("valorLiquido", 0)),
         "categoria": raw.get("tipoDespesa"),
         "fornecedor": raw.get("nomeFornecedor"),
