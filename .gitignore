@@ -28,6 +28,9 @@ Thumbs.db
 # Celery
 celerybeat-schedule
 
+# Database
+*.db
+
 # Coverage
 htmlcov/
 .coverage
