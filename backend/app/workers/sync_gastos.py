@@ -42,6 +42,41 @@ async def fetch_gastos_deputado(id_externo: str, ano: int) -> list[dict]:
     return all_gastos
 
 
+async def _sync_gastos_batch(offset: int = 0, limit: int = 50) -> int:
+    """Sync gastos for a batch of deputados. Returns count of deputados processed."""
+    from app.core.database import async_session
+    from app.models.gasto import Gasto
+    from app.models.politico import Politico
+
+    current_year = date.today().year
+
+    async with async_session() as db:
+        result = await db.execute(
+            select(Politico.id, Politico.id_externo_camara).where(
+                Politico.cargo_atual == "deputado",
+                Politico.id_externo_camara.isnot(None),
+            ).order_by(Politico.id).offset(offset).limit(limit)
+        )
+        deputados = result.all()
+
+    logger.info("Syncing gastos for %d deputados (offset=%d)", len(deputados), offset)
+
+    async with async_session() as db:
+        for politico_id, id_externo in deputados:
+            try:
+                raw_gastos = await fetch_gastos_deputado(id_externo, current_year)
+                for raw in raw_gastos:
+                    parsed = parse_gasto(raw, politico_id)
+                    if parsed["data"] and parsed["valor"]:
+                        db.add(Gasto(**parsed))
+            except httpx.HTTPError as e:
+                logger.warning("Failed to fetch gastos for %s: %s", id_externo, e)
+                continue
+        await db.commit()
+
+    return len(deputados)
+
+
 async def _sync_gastos_camara():
     from app.core.database import async_session
     from app.models.gasto import Gasto

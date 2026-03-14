@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from app.core.auth import get_admin_user
 from app.models.usuario import Usuario
 
@@ -26,11 +26,16 @@ async def sync_senadores_now(admin: Usuario = Depends(get_admin_user)):
 
 
 @router.post("/gastos")
-async def sync_gastos_now(admin: Usuario = Depends(get_admin_user)):
-    from app.workers.sync_gastos import _sync_gastos_camara
+async def sync_gastos_now(
+    offset: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
+    admin: Usuario = Depends(get_admin_user),
+):
+    """Sync gastos in batches. Use offset/limit to paginate through deputados."""
+    from app.workers.sync_gastos import _sync_gastos_batch
     try:
-        await _sync_gastos_camara()
-        return {"message": "Gastos sincronizados com sucesso"}
+        count = await _sync_gastos_batch(offset=offset, limit=limit)
+        return {"message": f"Gastos sincronizados para {count} deputados (offset={offset}, limit={limit})"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
