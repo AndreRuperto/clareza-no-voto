@@ -12,10 +12,10 @@ logger = logging.getLogger(__name__)
 
 def parse_votacao_camara(raw: dict) -> dict:
     return {
-        "proposicao_id": raw.get("proposicao", {}).get("id") if raw.get("proposicao") else None,
+        "proposicao_id": str(raw["proposicao"]["id"]) if raw.get("proposicao") and raw["proposicao"].get("id") else None,
         "data": date.fromisoformat(raw.get("data", "").split("T")[0]) if raw.get("data") else None,
         "descricao": raw.get("descricao"),
-        "resultado": raw.get("aprovacao"),
+        "resultado": str(raw["aprovacao"]) if raw.get("aprovacao") is not None else None,
         "casa": "camara",
     }
 
