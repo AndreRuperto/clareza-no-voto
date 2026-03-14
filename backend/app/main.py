@@ -40,10 +40,24 @@ async def health_check():
 async def debug_db():
     """Temporary debug endpoint - remove in production."""
     from app.core.database import async_session
+    results = {}
     try:
         async with async_session() as session:
             result = await session.execute(__import__("sqlalchemy").text("SELECT 1"))
             result.scalar()
-        return {"db": "ok"}
+        results["db"] = "ok"
     except Exception as e:
-        return {"db": "error", "detail": str(e)}
+        results["db"] = f"error: {e}"
+    try:
+        from app.core.auth import hash_password
+        h = hash_password("test")
+        results["bcrypt"] = "ok"
+    except Exception as e:
+        results["bcrypt"] = f"error: {e}"
+    try:
+        from app.schemas.auth import RegisterRequest
+        r = RegisterRequest(email="a@b.com", senha="test", nome="test")
+        results["schema"] = "ok"
+    except Exception as e:
+        results["schema"] = f"error: {e}"
+    return results
