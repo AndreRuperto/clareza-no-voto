@@ -6,6 +6,7 @@ from app.api.routes.auth import router as auth_router
 from app.api.routes.feed import router as feed_router
 from app.api.routes.politicos import router as politicos_router
 from app.api.routes.rankings import router as rankings_router
+from app.api.routes.sync import router as sync_router
 from app.core.config import settings
 
 app = FastAPI(
@@ -27,6 +28,7 @@ app.include_router(politicos_router)
 app.include_router(rankings_router)
 app.include_router(feed_router)
 app.include_router(admin_router)
+app.include_router(sync_router)
 
 
 @app.get("/health")
