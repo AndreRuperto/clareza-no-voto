@@ -49,6 +49,8 @@ async def sync_votacoes_now(admin: Usuario = Depends(get_admin_user)):
 async def sync_all_now(admin: Usuario = Depends(get_admin_user)):
     from app.workers.sync_camara import _sync_deputados
     from app.workers.sync_senado import _sync_senadores
+    from app.workers.sync_gastos import _sync_gastos_camara
+    from app.workers.sync_votacoes import _sync_votacoes_camara
     results = {}
     try:
         await _sync_deputados()
@@ -60,4 +62,14 @@ async def sync_all_now(admin: Usuario = Depends(get_admin_user)):
         results["senadores"] = "ok"
     except Exception as e:
         results["senadores"] = f"erro: {e}"
+    try:
+        await _sync_gastos_camara()
+        results["gastos"] = "ok"
+    except Exception as e:
+        results["gastos"] = f"erro: {e}"
+    try:
+        await _sync_votacoes_camara()
+        results["votacoes"] = "ok"
+    except Exception as e:
+        results["votacoes"] = f"erro: {e}"
     return {"message": "Sync completo", "results": results}
