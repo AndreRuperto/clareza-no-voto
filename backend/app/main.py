@@ -1,8 +1,11 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.routes.admin import router as admin_router
 from app.api.routes.auth import router as auth_router
+from app.api.routes.feed import router as feed_router
 from app.api.routes.politicos import router as politicos_router
+from app.api.routes.rankings import router as rankings_router
 
 app = FastAPI(
     title="Clareza no Voto API",
@@ -20,6 +23,9 @@ app.add_middleware(
 
 app.include_router(auth_router)
 app.include_router(politicos_router)
+app.include_router(rankings_router)
+app.include_router(feed_router)
+app.include_router(admin_router)
 
 
 @app.get("/health")
