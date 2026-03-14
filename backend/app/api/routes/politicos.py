@@ -1,0 +1,115 @@
+from datetime import date
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.database import get_db
+from app.schemas.etica import ApontamentoEticoResponse
+from app.schemas.gasto import GastoResponse
+from app.schemas.indicador import IndicadorImpactoResponse
+from app.schemas.politico import PoliticoDetail, PoliticoResponse
+from app.schemas.presenca import PresencaResponse
+from app.schemas.promessa import PromessaResponse
+from app.schemas.votacao import VotacaoResponse
+from app.services.politico_detail_service import (
+    get_etica,
+    get_gastos,
+    get_indicadores,
+    get_presenca,
+    get_promessas,
+    get_votacoes,
+)
+from app.services.politico_service import get_politico, list_politicos, search_politicos
+
+router = APIRouter(tags=["politicos"])
+
+
+@router.get("/politicos", response_model=list[PoliticoResponse])
+async def get_politicos(
+    cargo: str | None = None,
+    partido: str | None = None,
+    estado: str | None = None,
+    nome: str | None = None,
+    page: int = Query(1, ge=1),
+    per_page: int = Query(20, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+):
+    return await list_politicos(db, cargo, partido, estado, nome, page, per_page)
+
+
+@router.get("/politicos/{politico_id}", response_model=PoliticoDetail)
+async def get_politico_detail(
+    politico_id: int, db: AsyncSession = Depends(get_db)
+):
+    politico = await get_politico(db, politico_id)
+    if not politico:
+        raise HTTPException(status_code=404, detail="Politico nao encontrado")
+    return politico
+
+
+@router.get("/busca", response_model=list[PoliticoResponse])
+async def busca_publica(
+    q: str = Query(..., min_length=2), db: AsyncSession = Depends(get_db)
+):
+    return await search_politicos(db, q)
+
+
+@router.get(
+    "/politicos/{politico_id}/votacoes", response_model=list[VotacaoResponse]
+)
+async def get_politico_votacoes(
+    politico_id: int, db: AsyncSession = Depends(get_db)
+):
+    return await get_votacoes(db, politico_id)
+
+
+@router.get("/politicos/{politico_id}/gastos", response_model=list[GastoResponse])
+async def get_politico_gastos(
+    politico_id: int,
+    categoria: str | None = None,
+    data_inicio: date | None = None,
+    data_fim: date | None = None,
+    db: AsyncSession = Depends(get_db),
+):
+    return await get_gastos(db, politico_id, categoria, data_inicio, data_fim)
+
+
+@router.get(
+    "/politicos/{politico_id}/presenca", response_model=list[PresencaResponse]
+)
+async def get_politico_presenca(
+    politico_id: int, db: AsyncSession = Depends(get_db)
+):
+    return await get_presenca(db, politico_id)
+
+
+@router.get(
+    "/politicos/{politico_id}/promessas", response_model=list[PromessaResponse]
+)
+async def get_politico_promessas(
+    politico_id: int, db: AsyncSession = Depends(get_db)
+):
+    return await get_promessas(db, politico_id)
+
+
+@router.get(
+    "/politicos/{politico_id}/etica",
+    response_model=list[ApontamentoEticoResponse],
+)
+async def get_politico_etica(
+    politico_id: int, db: AsyncSession = Depends(get_db)
+):
+    return await get_etica(db, politico_id)
+
+
+@router.get(
+    "/politicos/{politico_id}/indicadores",
+    response_model=list[IndicadorImpactoResponse],
+)
+async def get_politico_indicadores(
+    politico_id: int, db: AsyncSession = Depends(get_db)
+):
+    politico = await get_politico(db, politico_id)
+    if not politico:
+        raise HTTPException(status_code=404, detail="Politico nao encontrado")
+    return await get_indicadores(db, uf=politico.estado)

@@ -1,0 +1,38 @@
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.politico import Politico
+
+
+async def list_politicos(
+    db: AsyncSession,
+    cargo: str | None = None,
+    partido: str | None = None,
+    estado: str | None = None,
+    nome: str | None = None,
+    page: int = 1,
+    per_page: int = 20,
+) -> list[Politico]:
+    query = select(Politico)
+    if cargo:
+        query = query.where(Politico.cargo_atual == cargo)
+    if partido:
+        query = query.where(Politico.partido == partido)
+    if estado:
+        query = query.where(Politico.estado == estado)
+    if nome:
+        query = query.where(Politico.nome.ilike(f"%{nome}%"))
+    query = query.offset((page - 1) * per_page).limit(per_page)
+    result = await db.execute(query)
+    return list(result.scalars().all())
+
+
+async def get_politico(db: AsyncSession, politico_id: int) -> Politico | None:
+    result = await db.execute(select(Politico).where(Politico.id == politico_id))
+    return result.scalar_one_or_none()
+
+
+async def search_politicos(db: AsyncSession, query: str) -> list[Politico]:
+    stmt = select(Politico).where(Politico.nome.ilike(f"%{query}%")).limit(20)
+    result = await db.execute(stmt)
+    return list(result.scalars().all())

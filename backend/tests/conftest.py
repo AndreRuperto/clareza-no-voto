@@ -36,3 +36,15 @@ async def client():
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
         yield ac
+
+
+# Aliases used by politicos tests
+@pytest.fixture
+async def async_client(client):
+    return client
+
+
+@pytest.fixture
+async def db_session():
+    async with TestAsyncSession() as session:
+        yield session
