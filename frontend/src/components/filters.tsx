@@ -71,7 +71,7 @@ export function Filters({
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="all">Todas</SelectItem>
-          <SelectItem value="camara">Camara</SelectItem>
+          <SelectItem value="camara">Câmara</SelectItem>
           <SelectItem value="senado">Senado</SelectItem>
         </SelectContent>
       </Select>

@@ -1,6 +1,6 @@
 from datetime import date
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class ApontamentoEticoResponse(BaseModel):
@@ -14,5 +14,4 @@ class ApontamentoEticoResponse(BaseModel):
     verificado_por: str | None = None
     data_verificacao: date | None = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

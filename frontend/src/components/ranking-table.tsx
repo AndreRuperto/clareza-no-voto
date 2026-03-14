@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-interface RankingItem {
+export interface RankingItem {
   id: number;
   nome: string;
   partido: string;

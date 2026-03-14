@@ -2,7 +2,7 @@ export function Footer() {
   return (
     <footer className="py-8 px-4 bg-gray-900 text-gray-400 text-center">
       <p className="mb-2">
-        Clareza no Voto — Transparencia politica para todos
+        Clareza no Voto — Transparência política para todos
       </p>
       <p className="text-sm">
         Dados de{" "}
@@ -12,7 +12,7 @@ export function Footer() {
           target="_blank"
           rel="noopener noreferrer"
         >
-          Camara
+          Câmara
         </a>
         ,{" "}
         <a
@@ -30,7 +30,7 @@ export function Footer() {
           target="_blank"
           rel="noopener noreferrer"
         >
-          Portal da Transparencia
+          Portal da Transparência
         </a>
         .
       </p>

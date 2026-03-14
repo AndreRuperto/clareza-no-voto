@@ -62,3 +62,12 @@ async def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuario nao encontrado"
         )
     return user
+
+
+async def get_admin_user(user: Usuario = Depends(get_current_user)) -> Usuario:
+    if not user.is_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Acesso restrito a administradores",
+        )
+    return user

@@ -49,7 +49,7 @@ export function AuthForm({
     setError("");
 
     if (showConfirmSenha && senha !== confirmarSenha) {
-      setError("As senhas nao coincidem.");
+      setError("As senhas não coincidem.");
       return;
     }
 

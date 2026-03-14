@@ -3,16 +3,24 @@
 import { useEffect, useState } from "react";
 import { fetchPresenca } from "@/lib/api";
 
+interface PresencaItem {
+  id: number;
+  data: string;
+  presente: boolean;
+  justificativa: string | null;
+}
+
 export function TabPresenca({ politicoId }: { politicoId: number }) {
-  const [data, setData] = useState<
-    { id: number; data: string; presente: boolean; justificativa: string | null }[]
-  >([]);
+  const [data, setData] = useState<PresencaItem[]>([]);
 
   useEffect(() => {
     fetchPresenca(politicoId).then(setData).catch(() => {});
   }, [politicoId]);
 
-  if (data.length === 0) return <p className="py-4 text-gray-400">Nenhuma presenca registrada.</p>;
+  if (data.length === 0)
+    return (
+      <p className="py-4 text-gray-400">Nenhuma presença registrada.</p>
+    );
 
   const total = data.length;
   const presentes = data.filter((p) => p.presente).length;
@@ -20,17 +28,22 @@ export function TabPresenca({ politicoId }: { politicoId: number }) {
 
   return (
     <div>
-      <div className="flex gap-6 mb-4">
+      {/* Summary */}
+      <div className="flex gap-6 mb-6">
         <div>
           <p className="text-2xl font-bold text-green-600">{pct}%</p>
-          <p className="text-sm text-gray-500">Presenca</p>
+          <p className="text-sm text-gray-500">Presença</p>
         </div>
         <div>
-          <p className="text-2xl font-bold">{presentes}/{total}</p>
-          <p className="text-sm text-gray-500">Sessoes</p>
+          <p className="text-2xl font-bold">
+            {presentes}/{total}
+          </p>
+          <p className="text-sm text-gray-500">Sessões</p>
         </div>
       </div>
-      <div className="flex flex-wrap gap-1">
+
+      {/* Visual grid */}
+      <div className="flex flex-wrap gap-1 mb-6">
         {data.map((p) => (
           <div
             key={p.id}
@@ -40,6 +53,36 @@ export function TabPresenca({ politicoId }: { politicoId: number }) {
             }`}
           />
         ))}
+      </div>
+
+      {/* Detail list */}
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b text-left text-gray-500">
+              <th className="py-2">Data</th>
+              <th className="py-2">Status</th>
+              <th className="py-2">Justificativa</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.map((p) => (
+              <tr key={p.id} className="border-b">
+                <td className="py-2">{p.data}</td>
+                <td className="py-2">
+                  {p.presente ? (
+                    <span className="text-green-600 font-medium">Presente</span>
+                  ) : (
+                    <span className="text-red-500 font-medium">Ausente</span>
+                  )}
+                </td>
+                <td className="py-2 text-gray-500">
+                  {p.justificativa || "-"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </div>
   );

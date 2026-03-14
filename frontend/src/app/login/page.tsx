@@ -23,15 +23,15 @@ function LoginContent() {
   return (
     <AuthForm
       title="Entrar"
-      description="Acesse sua conta para acompanhar politicos"
+      description="Acesse sua conta para acompanhar políticos"
       onSubmit={handleLogin}
       submitLabel="Entrar"
       successMessage={
-        registered ? "Conta criada com sucesso! Faca login para continuar." : null
+        registered ? "Conta criada com sucesso! Faça login para continuar." : null
       }
       footer={
         <span className="text-muted-foreground">
-          Nao tem conta?{" "}
+          Não tem conta?{" "}
           <Link
             href="/register"
             className="font-medium text-primary underline-offset-4 hover:underline"

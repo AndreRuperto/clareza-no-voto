@@ -80,7 +80,7 @@ export function Destaques() {
           <Card>
             <CardHeader>
               <CardTitle className="text-sm text-gray-500">
-                Votacao Recente
+                Votação Recente
               </CardTitle>
             </CardHeader>
             <CardContent>

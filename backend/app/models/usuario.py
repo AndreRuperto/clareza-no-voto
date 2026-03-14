@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Table, ForeignKey
+from sqlalchemy import Boolean, Column, Integer, String, Table, ForeignKey
 
 from app.core.database import Base
 
@@ -18,3 +18,4 @@ class Usuario(Base):
     senha_hash = Column(String(255), nullable=True)
     nome = Column(String(255), nullable=True)
     provider_social = Column(String(50), nullable=True)
+    is_admin = Column(Boolean, default=False)

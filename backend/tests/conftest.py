@@ -48,3 +48,63 @@ async def async_client(client):
 async def db_session():
     async with TestAsyncSession() as session:
         yield session
+
+
+# Factory fixtures
+@pytest.fixture
+def make_politico(db_session):
+    async def _make(
+        nome="Test Politico",
+        cargo_atual="deputado",
+        partido="PT",
+        estado="SP",
+        **kwargs,
+    ):
+        from app.models.politico import Politico
+
+        p = Politico(
+            nome=nome, cargo_atual=cargo_atual, partido=partido, estado=estado, **kwargs
+        )
+        db_session.add(p)
+        await db_session.commit()
+        await db_session.refresh(p)
+        return p
+
+    return _make
+
+
+@pytest.fixture
+def make_user(db_session):
+    async def _make(
+        email="user@test.com",
+        nome="Test User",
+        is_admin=False,
+        **kwargs,
+    ):
+        from app.core.auth import hash_password
+        from app.models.usuario import Usuario
+
+        u = Usuario(
+            email=email,
+            senha_hash=hash_password("password123"),
+            nome=nome,
+            is_admin=is_admin,
+            **kwargs,
+        )
+        db_session.add(u)
+        await db_session.commit()
+        await db_session.refresh(u)
+        return u
+
+    return _make
+
+
+@pytest.fixture
+def auth_token():
+    def _make(user_id: int) -> dict:
+        from app.core.auth import create_access_token
+
+        token = create_access_token(user_id)
+        return {"Authorization": f"Bearer {token}"}
+
+    return _make

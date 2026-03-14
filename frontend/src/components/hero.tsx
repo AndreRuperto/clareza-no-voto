@@ -19,15 +19,15 @@ export function Hero() {
   return (
     <section className="flex flex-col items-center justify-center min-h-[60vh] bg-gradient-to-b from-blue-900 to-blue-700 text-white px-4">
       <h1 className="text-4xl md:text-6xl font-bold text-center mb-4">
-        Saiba o que seus politicos realmente fazem
+        Saiba o que seus políticos realmente fazem
       </h1>
       <p className="text-lg md:text-xl text-blue-100 mb-8 text-center max-w-2xl">
-        Votacoes, gastos, promessas e impacto real — tudo num so lugar, em
-        linguagem que voce entende.
+        Votações, gastos, promessas e impacto real — tudo num só lugar, em
+        linguagem que você entende.
       </p>
       <form onSubmit={handleSearch} className="flex w-full max-w-md gap-2">
         <Input
-          placeholder="Buscar politico por nome..."
+          placeholder="Buscar político por nome..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           className="bg-white text-black"

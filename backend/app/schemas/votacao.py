@@ -1,6 +1,6 @@
 from datetime import date
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class VotacaoResponse(BaseModel):
@@ -12,8 +12,7 @@ class VotacaoResponse(BaseModel):
     resultado: str | None = None
     casa: str
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class VotoPoliticoResponse(BaseModel):
@@ -22,5 +21,4 @@ class VotoPoliticoResponse(BaseModel):
     votacao_id: int
     voto: str
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

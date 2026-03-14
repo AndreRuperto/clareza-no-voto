@@ -14,7 +14,7 @@ export function ComoFunciona() {
     },
     {
       title: "3. Acompanhe",
-      desc: "Siga politicos e receba atualizacoes sobre votacoes, gastos e presenca.",
+      desc: "Siga políticos e receba atualizações sobre votações, gastos e presença.",
       icon: Bell,
     },
   ];

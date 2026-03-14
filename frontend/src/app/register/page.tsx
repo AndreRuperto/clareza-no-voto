@@ -24,14 +24,14 @@ export default function RegisterPage() {
   return (
     <AuthForm
       title="Criar conta"
-      description="Cadastre-se para acompanhar seus politicos"
+      description="Cadastre-se para acompanhar seus políticos"
       onSubmit={handleRegister}
       showNome
       showConfirmSenha
       submitLabel="Criar conta"
       footer={
         <span className="text-muted-foreground">
-          Ja tem conta?{" "}
+          Já tem conta?{" "}
           <Link
             href="/login"
             className="font-medium text-primary underline-offset-4 hover:underline"

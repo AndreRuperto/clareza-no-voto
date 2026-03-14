@@ -32,7 +32,7 @@ export default function PoliticoPage() {
     if (id) {
       fetchPolitico(id)
         .then(setPolitico)
-        .catch(() => setError("Politico nao encontrado"));
+        .catch(() => setError("Político não encontrado"));
     }
   }, [id]);
 
@@ -40,8 +40,8 @@ export default function PoliticoPage() {
     return (
       <>
         <Navbar />
-        <div className="max-w-3xl mx-auto py-16 text-center">
-          <p className="text-xl text-gray-500">{error}</p>
+        <div className="max-w-4xl mx-auto py-16 text-center">
+          <p className="text-xl text-red-500">{error}</p>
         </div>
       </>
     );
@@ -51,7 +51,7 @@ export default function PoliticoPage() {
     return (
       <>
         <Navbar />
-        <div className="max-w-3xl mx-auto py-16 text-center">
+        <div className="max-w-4xl mx-auto py-16 text-center">
           <p className="text-gray-400">Carregando...</p>
         </div>
       </>
@@ -61,17 +61,17 @@ export default function PoliticoPage() {
   return (
     <>
       <Navbar />
-      <div className="max-w-3xl mx-auto py-8 px-4">
+      <div className="max-w-4xl mx-auto py-8 px-4">
         <PerfilHeader politico={politico} />
 
         <Tabs defaultValue="votacoes">
-          <TabsList className="flex-wrap">
-            <TabsTrigger value="votacoes">Votacoes</TabsTrigger>
+          <TabsList variant="line" className="flex-wrap mb-4">
+            <TabsTrigger value="votacoes">Votações</TabsTrigger>
             <TabsTrigger value="gastos">Gastos</TabsTrigger>
-            <TabsTrigger value="presenca">Presenca</TabsTrigger>
+            <TabsTrigger value="presenca">Presença</TabsTrigger>
             <TabsTrigger value="promessas">Promessas</TabsTrigger>
             <TabsTrigger value="impacto">Impacto</TabsTrigger>
-            <TabsTrigger value="etica">Etica</TabsTrigger>
+            <TabsTrigger value="etica">Ética</TabsTrigger>
           </TabsList>
           <TabsContent value="votacoes">
             <TabVotacoes politicoId={id} />

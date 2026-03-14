@@ -1,6 +1,6 @@
 from datetime import date
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class PoliticoBase(BaseModel):
@@ -18,8 +18,7 @@ class PoliticoResponse(PoliticoBase):
     data_inicio_mandato: date | None = None
     data_fim_mandato: date | None = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class PoliticoDetail(PoliticoResponse):
