@@ -71,7 +71,7 @@ async def _sync_votacoes_camara():
     from app.models.votacao import Votacao, VotoPolitico
 
     today = date.today()
-    data_inicio = (today - timedelta(days=90)).isoformat()
+    data_inicio = (today - timedelta(days=30)).isoformat()
     data_fim = today.isoformat()
 
     raw_votacoes = await fetch_votacoes_camara(data_inicio, data_fim)
