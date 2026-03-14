@@ -3,11 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthForm } from "@/components/auth-form";
-import { useAuth } from "@/lib/auth";
-import { loginUser, registerUser } from "@/lib/api";
+import { registerUser } from "@/lib/api";
 
 export default function RegisterPage() {
-  const { login } = useAuth();
   const router = useRouter();
 
   async function handleRegister(data: {
@@ -20,25 +18,28 @@ export default function RegisterPage() {
       senha: data.senha,
       nome: data.nome || "",
     });
-    const result = await loginUser({ email: data.email, senha: data.senha });
-    login(result.access_token, result.refresh_token);
-    router.push("/dashboard");
+    router.push("/login?registered=1");
   }
 
   return (
-    <div>
-      <AuthForm
-        title="Criar Conta"
-        onSubmit={handleRegister}
-        showNome
-        submitLabel="Cadastrar"
-      />
-      <p className="text-center text-sm text-gray-500 mt-4">
-        Ja tem conta?{" "}
-        <Link href="/login" className="text-blue-600 hover:underline">
-          Entrar
-        </Link>
-      </p>
-    </div>
+    <AuthForm
+      title="Criar conta"
+      description="Cadastre-se para acompanhar seus politicos"
+      onSubmit={handleRegister}
+      showNome
+      showConfirmSenha
+      submitLabel="Criar conta"
+      footer={
+        <span className="text-muted-foreground">
+          Ja tem conta?{" "}
+          <Link
+            href="/login"
+            className="font-medium text-primary underline-offset-4 hover:underline"
+          >
+            Entre
+          </Link>
+        </span>
+      }
+    />
   );
 }
