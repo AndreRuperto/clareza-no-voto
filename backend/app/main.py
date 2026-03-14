@@ -34,3 +34,16 @@ app.include_router(sync_router)
 @app.get("/health")
 async def health_check():
     return {"status": "healthy"}
+
+
+@app.get("/debug/db")
+async def debug_db():
+    """Temporary debug endpoint - remove in production."""
+    from app.core.database import async_session
+    try:
+        async with async_session() as session:
+            result = await session.execute(__import__("sqlalchemy").text("SELECT 1"))
+            result.scalar()
+        return {"db": "ok"}
+    except Exception as e:
+        return {"db": "error", "detail": str(e)}
