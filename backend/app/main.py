@@ -60,4 +60,18 @@ async def debug_db():
         results["schema"] = "ok"
     except Exception as e:
         results["schema"] = f"error: {e}"
+    try:
+        from app.core.database import async_session
+        from app.core.auth import hash_password as hp2
+        from app.models.usuario import Usuario
+        from sqlalchemy import select
+        async with async_session() as session:
+            # Try a test insert + rollback
+            u = Usuario(email="debug@test.com", senha_hash=hp2("x"), nome="debug")
+            session.add(u)
+            await session.flush()
+            results["insert"] = f"ok, id={u.id}"
+            await session.rollback()
+    except Exception as e:
+        results["insert"] = f"error: {e}"
     return results
