@@ -65,20 +65,19 @@ async def fetch_votos(votacao_id: str) -> list[dict]:
         return data.get("dados", [])
 
 
-async def _sync_votacoes_batch(offset: int = 0, limit: int = 20, days: int = 365) -> int:
-    """Sync votacoes in batches. Returns count of votacoes processed."""
+async def _sync_votacoes_chunk(data_inicio: str, data_fim: str) -> int:
+    """Sync votacoes for a single date range chunk."""
     from app.core.database import async_session
     from app.models.politico import Politico
     from app.models.votacao import Votacao, VotoPolitico
 
-    today = date.today()
-    data_inicio = (today - timedelta(days=days)).isoformat()
-    data_fim = today.isoformat()
+    try:
+        raw_votacoes = await fetch_votacoes_camara(data_inicio, data_fim)
+    except httpx.HTTPError as e:
+        logger.error("Failed to fetch votacoes for %s to %s: %s", data_inicio, data_fim, e)
+        return 0
 
-    raw_votacoes = await fetch_votacoes_camara(data_inicio, data_fim)
-    total = len(raw_votacoes)
-    batch = raw_votacoes[offset:offset + limit]
-    logger.info("Processing votacoes batch: %d-%d of %d total", offset, offset + len(batch), total)
+    logger.info("Fetched %d votacoes for %s to %s", len(raw_votacoes), data_inicio, data_fim)
 
     async with async_session() as db:
         result = await db.execute(
@@ -88,7 +87,7 @@ async def _sync_votacoes_batch(offset: int = 0, limit: int = 20, days: int = 365
         )
         politico_map = {row.id_externo_camara: row.id for row in result.all()}
 
-        for raw in batch:
+        for raw in raw_votacoes:
             parsed = parse_votacao_camara(raw)
             if not parsed["data"]:
                 continue
@@ -133,7 +132,25 @@ async def _sync_votacoes_batch(offset: int = 0, limit: int = 20, days: int = 365
 
         await db.commit()
 
-    logger.info("Votacoes batch sync complete (%d processed)", len(batch))
+    return len(raw_votacoes)
+
+
+async def _sync_votacoes_batch(offset: int = 0, limit: int = 20, days: int = 365) -> int:
+    """Sync votacoes in 90-day chunks to avoid API limits."""
+    today = date.today()
+    start = today - timedelta(days=days)
+    chunk_days = 90
+    total = 0
+
+    current = start
+    while current < today:
+        chunk_end = min(current + timedelta(days=chunk_days), today)
+        count = await _sync_votacoes_chunk(current.isoformat(), chunk_end.isoformat())
+        total += count
+        logger.info("Chunk %s to %s: %d votacoes", current.isoformat(), chunk_end.isoformat(), count)
+        current = chunk_end + timedelta(days=1)
+
+    logger.info("Total votacoes synced: %d", total)
     return total
 
 
