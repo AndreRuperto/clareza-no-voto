@@ -22,6 +22,10 @@ try:
             "task": "app.workers.sync_votacoes.sync_votacoes_camara",
             "schedule": 86400.0,
         },
+        "sync-etica-daily": {
+            "task": "app.workers.sync_etica.sync_etica_camara",
+            "schedule": 86400.0,
+        },
     }
     celery_app.conf.timezone = "America/Sao_Paulo"
 except ImportError:

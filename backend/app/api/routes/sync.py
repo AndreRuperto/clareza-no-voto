@@ -55,12 +55,24 @@ async def sync_votacoes_now(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@router.post("/etica")
+async def sync_etica_now(admin: Usuario = Depends(get_admin_user)):
+    """Sync ethical issues from Camara REP propositions."""
+    from app.workers.sync_etica import _sync_etica_camara
+    try:
+        count = await _sync_etica_camara()
+        return {"message": f"Etica sincronizada: {count} novos apontamentos"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @router.post("/all")
 async def sync_all_now(admin: Usuario = Depends(get_admin_user)):
     from app.workers.sync_camara import _sync_deputados
     from app.workers.sync_senado import _sync_senadores
     from app.workers.sync_gastos import _sync_gastos_camara
     from app.workers.sync_votacoes import _sync_votacoes_camara
+    from app.workers.sync_etica import _sync_etica_camara
     results = {}
     try:
         await _sync_deputados()
@@ -82,4 +94,9 @@ async def sync_all_now(admin: Usuario = Depends(get_admin_user)):
         results["votacoes"] = "ok"
     except Exception as e:
         results["votacoes"] = f"erro: {e}"
+    try:
+        await _sync_etica_camara()
+        results["etica"] = "ok"
+    except Exception as e:
+        results["etica"] = f"erro: {e}"
     return {"message": "Sync completo", "results": results}
