@@ -10,16 +10,53 @@ import {
   storeTokens,
 } from "@/lib/auth";
 
+function isTokenExpired(token: string): boolean {
+  try {
+    const base64Url = token.split(".")[1];
+    const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+    const payload = JSON.parse(atob(base64));
+    if (!payload.exp) return false;
+    // Consider expired if less than 60 seconds remaining
+    return payload.exp * 1000 < Date.now() + 60_000;
+  } catch {
+    return true;
+  }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [token, setToken] = useState<string | null>(null);
 
   useEffect(() => {
     const stored = getStoredToken();
-    if (stored) {
+    if (stored && !isTokenExpired(stored)) {
       setToken(stored);
       setUser(parseJwt(stored));
+    } else if (stored) {
+      // Token expired on load — clear it
+      clearTokens();
     }
+  }, []);
+
+  // Listen for token refresh events from api.ts
+  useEffect(() => {
+    function onTokenRefreshed() {
+      const newToken = getStoredToken();
+      if (newToken) {
+        setToken(newToken);
+        setUser(parseJwt(newToken));
+      }
+    }
+    function onTokenExpired() {
+      setToken(null);
+      setUser(null);
+    }
+    window.addEventListener("token-refreshed", onTokenRefreshed);
+    window.addEventListener("token-expired", onTokenExpired);
+    return () => {
+      window.removeEventListener("token-refreshed", onTokenRefreshed);
+      window.removeEventListener("token-expired", onTokenExpired);
+    };
   }, []);
 
   const login = useCallback((accessToken: string, refreshToken: string) => {

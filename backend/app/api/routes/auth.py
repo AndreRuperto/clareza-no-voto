@@ -12,6 +12,7 @@ from app.core.database import get_db
 from app.models.usuario import Usuario
 from app.schemas.auth import (
     LoginRequest,
+    RefreshRequest,
     RegisterRequest,
     TokenResponse,
     UserResponse,
@@ -49,13 +50,15 @@ async def login(data: LoginRequest, db: AsyncSession = Depends(get_db)):
 
 
 @router.post("/refresh", response_model=TokenResponse)
-async def refresh_token(token: str, db: AsyncSession = Depends(get_db)):
+async def refresh_token(data: RefreshRequest):
     from jose import JWTError, jwt
 
     from app.core.config import settings
 
     try:
-        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=["HS256"])
+        payload = jwt.decode(
+            data.refresh_token, settings.SECRET_KEY, algorithms=["HS256"]
+        )
         if payload.get("type") != "refresh":
             raise HTTPException(status_code=401, detail="Token invalido")
         user_id = int(payload["sub"])

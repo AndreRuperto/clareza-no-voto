@@ -15,6 +15,56 @@ async function apiFetch(path: string, options?: RequestInit) {
   return res.json();
 }
 
+async function apiFetchWithRefresh(path: string, options?: RequestInit) {
+  try {
+    return await apiFetch(path, options);
+  } catch (err) {
+    if (
+      err instanceof Error &&
+      err.message === "Token invalido" &&
+      options?.headers
+    ) {
+      const headers = options.headers as Record<string, string>;
+      const authHeader = headers["Authorization"] || "";
+      if (!authHeader.startsWith("Bearer ")) throw err;
+
+      const newToken = await refreshAccessToken();
+      if (!newToken) throw err;
+
+      const newHeaders = {
+        ...headers,
+        Authorization: `Bearer ${newToken}`,
+      };
+      return apiFetch(path, { ...options, headers: newHeaders });
+    }
+    throw err;
+  }
+}
+
+async function refreshAccessToken(): Promise<string | null> {
+  if (typeof window === "undefined") return null;
+  const refreshToken = localStorage.getItem("refresh_token");
+  if (!refreshToken) return null;
+
+  try {
+    const res = await apiFetch("/auth/refresh", {
+      method: "POST",
+      body: JSON.stringify({ refresh_token: refreshToken }),
+    });
+    localStorage.setItem("access_token", res.access_token);
+    localStorage.setItem("refresh_token", res.refresh_token);
+    // Dispatch event so AuthProvider can update its state
+    window.dispatchEvent(new Event("token-refreshed"));
+    return res.access_token;
+  } catch {
+    // Refresh token also expired — clear everything
+    localStorage.removeItem("access_token");
+    localStorage.removeItem("refresh_token");
+    window.dispatchEvent(new Event("token-expired"));
+    return null;
+  }
+}
+
 function authHeaders(token: string): HeadersInit {
   return { Authorization: `Bearer ${token}` };
 }
@@ -41,10 +91,10 @@ export const registerUser = (data: { email: string; senha: string; nome: string 
 export const loginUser = (data: { email: string; senha: string }) =>
   apiFetch("/auth/login", { method: "POST", body: JSON.stringify(data) });
 
-// Authenticated endpoints
+// Authenticated endpoints (with auto-refresh)
 export const fetchFeed = (token: string, page = 1) =>
-  apiFetch(`/feed?page=${page}`, { headers: authHeaders(token) });
+  apiFetchWithRefresh(`/feed?page=${page}`, { headers: authHeaders(token) });
 export const seguirPolitico = (token: string, id: number) =>
-  apiFetch(`/seguir/${id}`, { method: "POST", headers: authHeaders(token) });
+  apiFetchWithRefresh(`/seguir/${id}`, { method: "POST", headers: authHeaders(token) });
 export const deixarDeSeguir = (token: string, id: number) =>
-  apiFetch(`/seguir/${id}`, { method: "DELETE", headers: authHeaders(token) });
+  apiFetchWithRefresh(`/seguir/${id}`, { method: "DELETE", headers: authHeaders(token) });
