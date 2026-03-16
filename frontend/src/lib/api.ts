@@ -94,6 +94,8 @@ export const loginUser = (data: { email: string; senha: string }) =>
 // Authenticated endpoints (with auto-refresh)
 export const fetchFeed = (token: string, page = 1) =>
   apiFetchWithRefresh(`/feed?page=${page}`, { headers: authHeaders(token) });
+export const checkSeguindo = (token: string, id: number) =>
+  apiFetchWithRefresh(`/seguindo/${id}`, { headers: authHeaders(token) });
 export const seguirPolitico = (token: string, id: number) =>
   apiFetchWithRefresh(`/seguir/${id}`, { method: "POST", headers: authHeaders(token) });
 export const deixarDeSeguir = (token: string, id: number) =>

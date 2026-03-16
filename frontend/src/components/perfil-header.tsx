@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/lib/auth";
-import { seguirPolitico, deixarDeSeguir } from "@/lib/api";
+import { seguirPolitico, deixarDeSeguir, checkSeguindo } from "@/lib/api";
 
 interface PerfilHeaderProps {
   politico: {
@@ -21,15 +21,33 @@ interface PerfilHeaderProps {
 export function PerfilHeader({ politico }: PerfilHeaderProps) {
   const { token } = useAuth();
   const [seguindo, setSeguindo] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!token) return;
+    checkSeguindo(token, politico.id)
+      .then((res) => setSeguindo(res.seguindo))
+      .catch(() => {});
+  }, [token, politico.id]);
 
   async function toggleSeguir() {
-    if (!token) return;
-    if (seguindo) {
-      await deixarDeSeguir(token, politico.id);
-      setSeguindo(false);
-    } else {
-      await seguirPolitico(token, politico.id);
-      setSeguindo(true);
+    if (!token || loading) return;
+    setLoading(true);
+    try {
+      if (seguindo) {
+        await deixarDeSeguir(token, politico.id);
+        setSeguindo(false);
+      } else {
+        await seguirPolitico(token, politico.id);
+        setSeguindo(true);
+      }
+    } catch {
+      // Refresh state from server on error
+      checkSeguindo(token, politico.id)
+        .then((res) => setSeguindo(res.seguindo))
+        .catch(() => {});
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -61,6 +79,7 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
         <Button
           variant={seguindo ? "outline" : "default"}
           onClick={toggleSeguir}
+          disabled={loading}
         >
           {seguindo ? "Seguindo" : "Seguir"}
         </Button>

@@ -20,6 +20,16 @@ async def feed(
     return await get_feed(db, user.id, page, per_page)
 
 
+@router.get("/seguindo/{politico_id}")
+async def check_seguindo(
+    politico_id: int,
+    user: Usuario = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    seguidos = await get_seguidos(db, user.id)
+    return {"seguindo": politico_id in seguidos}
+
+
 @router.post("/seguir/{politico_id}", status_code=201)
 async def seguir(
     politico_id: int,
