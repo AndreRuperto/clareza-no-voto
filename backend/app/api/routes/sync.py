@@ -42,15 +42,15 @@ async def sync_gastos_now(
 
 @router.post("/votacoes")
 async def sync_votacoes_now(
-    offset: int = Query(0, ge=0),
-    limit: int = Query(20, ge=1, le=100),
+    data_inicio: str = Query(None, description="YYYY-MM-DD, default 2025-02-01"),
+    data_fim: str = Query(None, description="YYYY-MM-DD, default 2025-12-31"),
     admin: Usuario = Depends(get_admin_user),
 ):
-    """Sync votacoes in batches. Use offset/limit to paginate through votacoes."""
+    """Sync votacoes in 90-day chunks. Optionally specify date range."""
     from app.workers.sync_votacoes import _sync_votacoes_batch
     try:
-        total = await _sync_votacoes_batch(offset=offset, limit=limit)
-        return {"message": f"Votacoes sincronizadas (offset={offset}, limit={limit}, total={total})"}
+        total = await _sync_votacoes_batch(data_inicio=data_inicio, data_fim=data_fim)
+        return {"message": f"Votacoes sincronizadas ({total} processadas)"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

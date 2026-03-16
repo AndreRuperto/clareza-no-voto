@@ -135,16 +135,19 @@ async def _sync_votacoes_chunk(data_inicio: str, data_fim: str) -> int:
     return len(raw_votacoes)
 
 
-async def _sync_votacoes_batch(offset: int = 0, limit: int = 20, days: int = 365) -> int:
+async def _sync_votacoes_batch(
+    data_inicio: str | None = None,
+    data_fim: str | None = None,
+) -> int:
     """Sync votacoes in 90-day chunks to avoid API limits."""
-    today = date.today()
-    start = today - timedelta(days=days)
+    end = date.fromisoformat(data_fim) if data_fim else min(date.today(), date(2025, 12, 31))
+    start = date.fromisoformat(data_inicio) if data_inicio else date(2025, 2, 1)
     chunk_days = 90
     total = 0
 
     current = start
-    while current < today:
-        chunk_end = min(current + timedelta(days=chunk_days), today)
+    while current < end:
+        chunk_end = min(current + timedelta(days=chunk_days), end)
         count = await _sync_votacoes_chunk(current.isoformat(), chunk_end.isoformat())
         total += count
         logger.info("Chunk %s to %s: %d votacoes", current.isoformat(), chunk_end.isoformat(), count)
@@ -156,7 +159,7 @@ async def _sync_votacoes_batch(offset: int = 0, limit: int = 20, days: int = 365
 
 async def _sync_votacoes_camara():
     """Sync all votacoes (non-batched, for Celery)."""
-    await _sync_votacoes_batch(offset=0, limit=9999)
+    await _sync_votacoes_batch()
 
 
 try:
