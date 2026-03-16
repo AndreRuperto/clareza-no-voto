@@ -1,14 +1,8 @@
 import Link from "next/link";
-import { Receipt, Vote } from "lucide-react";
+import { Receipt } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardAction,
-  CardDescription,
-} from "@/components/ui/card";
+import { VotosBar, ResultadoBadge } from "@/components/votos-bar";
+import { VOTO_CONFIG, parseDescricao, formatDate } from "@/lib/votacao-utils";
 
 interface FeedItemProps {
   tipo: string;
@@ -17,42 +11,13 @@ interface FeedItemProps {
   politico_id: number;
   valor: string;
   descricao: string | null;
-}
-
-function formatDate(dateStr: string) {
-  const date = new Date(dateStr + "T00:00:00");
-  return date.toLocaleDateString("pt-BR", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
+  casa: string;
 }
 
 function formatCurrency(value: string) {
   return `R$ ${Number(value).toLocaleString("pt-BR", {
     minimumFractionDigits: 2,
   })}`;
-}
-
-function VotoLabel({ voto }: { voto: string }) {
-  const lower = voto.toLowerCase();
-  if (lower === "sim") {
-    return (
-      <Badge className="bg-emerald-100 text-emerald-700 border-emerald-200">
-        Votou SIM
-      </Badge>
-    );
-  }
-  if (lower === "não" || lower === "nao") {
-    return (
-      <Badge className="bg-red-100 text-red-700 border-red-200">
-        Votou NAO
-      </Badge>
-    );
-  }
-  return (
-    <Badge variant="outline">{voto}</Badge>
-  );
 }
 
 export function FeedItem({
@@ -62,60 +27,99 @@ export function FeedItem({
   politico_id,
   valor,
   descricao,
+  casa,
 }: FeedItemProps) {
   const isGasto = tipo === "gasto";
 
-  return (
-    <Card size="sm">
-      <CardHeader>
-        <div className="flex items-center gap-2">
-          <div
-            className={`flex items-center justify-center w-8 h-8 rounded-full ${
-              isGasto
-                ? "bg-amber-100 text-amber-600"
-                : "bg-blue-100 text-blue-600"
-            }`}
-          >
-            {isGasto ? (
+  if (isGasto) {
+    return (
+      <div className="border border-l-4 border-l-amber-400 rounded-lg p-4 bg-white hover:shadow-md transition-shadow">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center justify-center w-8 h-8 rounded-full bg-amber-100 text-amber-600 shrink-0">
               <Receipt className="w-4 h-4" />
-            ) : (
-              <Vote className="w-4 h-4" />
-            )}
-          </div>
-          <div>
-            <CardTitle>
+            </div>
+            <div>
               <Link
                 href={`/politico/${politico_id}`}
-                className="hover:underline"
+                className="font-semibold text-gray-900 hover:underline"
               >
                 {politico_nome}
               </Link>
-            </CardTitle>
-            <CardDescription>
-              {formatDate(data)}
-            </CardDescription>
+              <p className="text-sm text-muted-foreground">
+                {descricao
+                  ? descricao.charAt(0).toUpperCase() + descricao.slice(1).toLowerCase()
+                  : "Despesa"}
+              </p>
+            </div>
           </div>
+          <span className="text-base font-semibold text-amber-600 shrink-0">
+            {formatCurrency(valor)}
+          </span>
         </div>
-        <CardAction>
-          {isGasto ? (
-            <span className="text-base font-semibold text-amber-600">
-              {formatCurrency(valor)}
-            </span>
-          ) : (
-            <VotoLabel voto={valor} />
-          )}
-        </CardAction>
-      </CardHeader>
-      {descricao && (
-        <CardContent>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            {isGasto
-              ? descricao.charAt(0).toUpperCase() +
-                descricao.slice(1).toLowerCase()
-              : descricao}
-          </p>
-        </CardContent>
-      )}
-    </Card>
+        <div className="flex items-center gap-3 mt-3 pt-3 border-t border-gray-100 text-sm text-gray-500">
+          <span>{formatDate(data)}</span>
+          <Badge variant="outline" className="text-xs font-normal">Gasto</Badge>
+        </div>
+      </div>
+    );
+  }
+
+  // Votação
+  const votoKey = valor?.toLowerCase() || "";
+  const config = VOTO_CONFIG[votoKey];
+  const Icon = config?.icon;
+  const { titulo, votos } = parseDescricao(descricao || "");
+
+  return (
+    <div
+      className={`border border-l-4 rounded-lg p-4 bg-white hover:shadow-md transition-shadow ${config?.bgCard || "border-l-gray-300"}`}
+    >
+      {/* Politician name */}
+      <div className="mb-2">
+        <Link
+          href={`/politico/${politico_id}`}
+          className="text-sm font-medium text-blue-600 hover:underline"
+        >
+          {politico_nome}
+        </Link>
+      </div>
+
+      {/* Title + vote badge */}
+      <div className="flex items-start justify-between gap-4">
+        <p className="font-semibold text-gray-900 leading-snug flex-1 min-w-0">
+          {titulo}
+        </p>
+        {config && (
+          <div
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-semibold border shrink-0 ${config.color}`}
+          >
+            {Icon && <Icon className="w-4 h-4" />}
+            {config.label}
+          </div>
+        )}
+        {!config && valor && (
+          <Badge variant="secondary" className="text-sm shrink-0">
+            {valor}
+          </Badge>
+        )}
+      </div>
+
+      {/* Vote bar */}
+      <div className="mt-3">
+        <VotosBar votos={votos} />
+      </div>
+
+      {/* Footer */}
+      <div className="flex items-center gap-3 mt-3 pt-3 border-t border-gray-100 text-sm text-gray-500">
+        <span>{formatDate(data)}</span>
+        {casa && (
+          <Badge variant="outline" className="text-xs font-normal">
+            {casa === "camara" ? "Câmara" : "Senado"}
+          </Badge>
+        )}
+        <ResultadoBadge resultado={votos.resultado} />
+      </div>
+    </div>
   );
 }

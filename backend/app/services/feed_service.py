@@ -48,6 +48,7 @@ async def get_feed(
             Politico.id.label("politico_id"),
             cast(Gasto.valor, String).label("valor"),
             Gasto.categoria.label("descricao"),
+            literal("").label("casa"),
         )
         .join(Politico, Politico.id == Gasto.politico_id)
         .where(Gasto.politico_id.in_(seguidos))
@@ -62,6 +63,7 @@ async def get_feed(
             Politico.id.label("politico_id"),
             VotoPolitico.voto.label("valor"),
             Votacao.descricao.label("descricao"),
+            Votacao.casa.label("casa"),
         )
         .join(VotoPolitico, VotoPolitico.votacao_id == Votacao.id)
         .join(Politico, Politico.id == VotoPolitico.politico_id)
@@ -84,6 +86,7 @@ async def get_feed(
             "politico_id": row.politico_id,
             "valor": str(row.valor),
             "descricao": row.descricao,
+            "casa": row.casa,
         }
         for row in result.all()
     ]

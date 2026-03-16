@@ -17,6 +17,7 @@ interface FeedEntry {
   politico_id: number;
   valor: string;
   descricao: string | null;
+  casa: string;
 }
 
 export default function FeedPage() {
@@ -92,6 +93,7 @@ export default function FeedPage() {
                 politico_id={item.politico_id}
                 valor={item.valor}
                 descricao={item.descricao}
+                casa={item.casa}
               />
             ))}
 
