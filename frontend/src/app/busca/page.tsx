@@ -1,10 +1,11 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { useEffect, useState, Suspense } from "react";
 import { searchPoliticos } from "@/lib/api";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Search } from "lucide-react";
 import Link from "next/link";
 
 interface Politico {
@@ -18,12 +19,15 @@ interface Politico {
 
 function BuscaContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const q = searchParams.get("q") || "";
+  const [query, setQuery] = useState(q);
   const [resultados, setResultados] = useState<Politico[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
 
   useEffect(() => {
+    setQuery(q);
     if (q.length >= 2) {
       setLoading(true);
       searchPoliticos(q)
@@ -35,14 +39,34 @@ function BuscaContent() {
     }
   }, [q]);
 
+  function handleSearch(e: React.FormEvent) {
+    e.preventDefault();
+    if (query.trim().length >= 2) {
+      router.push(`/busca?q=${encodeURIComponent(query.trim())}`);
+    }
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="bg-blue-900 text-white py-12 px-4">
         <div className="max-w-4xl mx-auto">
-          <h1 className="text-3xl font-bold mb-2">Resultados da busca</h1>
-          <p className="text-blue-200">
-            {q ? `Buscando por "${q}"` : "Digite um nome para buscar"}
-          </p>
+          <h1 className="text-3xl font-bold mb-4">Buscar político</h1>
+          <form onSubmit={handleSearch} className="relative max-w-xl">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Digite o nome do deputado, senador..."
+              className="w-full pl-12 pr-4 py-3 rounded-lg text-gray-900 text-lg placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-400"
+              autoFocus
+            />
+          </form>
+          {q && (
+            <p className="text-blue-200 mt-3">
+              Resultados para &quot;{q}&quot;
+            </p>
+          )}
         </div>
       </div>
 
