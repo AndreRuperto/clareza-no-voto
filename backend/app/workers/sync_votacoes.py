@@ -100,7 +100,7 @@ async def _sync_votacoes_chunk(data_inicio: str, data_fim: str) -> int:
                     Votacao.casa == "camara",
                 )
             )
-            votacao = existing.scalar_one_or_none()
+            votacao = existing.scalars().first()
             if not votacao:
                 votacao = Votacao(**parsed)
                 db.add(votacao)
