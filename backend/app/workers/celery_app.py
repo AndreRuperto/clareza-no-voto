@@ -26,6 +26,18 @@ try:
             "task": "app.workers.sync_etica.sync_etica_camara",
             "schedule": 86400.0,
         },
+        "sync-presenca-camara-daily": {
+            "task": "app.workers.sync_presenca.sync_presenca_camara",
+            "schedule": 86400.0,
+        },
+        "sync-presenca-senado-daily": {
+            "task": "app.workers.sync_presenca_senado.sync_presenca_senado",
+            "schedule": 86400.0,
+        },
+        "sync-indicadores-weekly": {
+            "task": "app.workers.sync_indicadores.sync_indicadores_ibge",
+            "schedule": 604800.0,  # Weekly (indicators update infrequently)
+        },
     }
     celery_app.conf.timezone = "America/Sao_Paulo"
 except ImportError:

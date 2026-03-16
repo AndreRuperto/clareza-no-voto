@@ -66,6 +66,47 @@ async def sync_etica_now(admin: Usuario = Depends(get_admin_user)):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@router.post("/presenca")
+async def sync_presenca_now(
+    data_inicio: str = Query(None, description="YYYY-MM-DD (default: 90 days ago)"),
+    data_fim: str = Query(None, description="YYYY-MM-DD (default: today)"),
+    admin: Usuario = Depends(get_admin_user),
+):
+    """Sync plenary attendance for deputados from Câmara eventos API."""
+    from app.workers.sync_presenca import _sync_presenca_camara
+    try:
+        count = await _sync_presenca_camara(data_inicio=data_inicio, data_fim=data_fim)
+        return {"message": f"Presença Câmara sincronizada: {count} registros"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/presenca-senado")
+async def sync_presenca_senado_now(
+    data_inicio: str = Query(None, description="YYYY-MM-DD (default: 60 days ago)"),
+    data_fim: str = Query(None, description="YYYY-MM-DD (default: today)"),
+    admin: Usuario = Depends(get_admin_user),
+):
+    """Sync plenary attendance for senators from Senado voting records."""
+    from app.workers.sync_presenca_senado import _sync_presenca_senado
+    try:
+        count = await _sync_presenca_senado(data_inicio=data_inicio, data_fim=data_fim)
+        return {"message": f"Presença Senado sincronizada: {count} registros"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/indicadores")
+async def sync_indicadores_now(admin: Usuario = Depends(get_admin_user)):
+    """Sync socioeconomic indicators (PIB, IDEB, etc.) from IBGE."""
+    from app.workers.sync_indicadores import _sync_indicadores_ibge
+    try:
+        count = await _sync_indicadores_ibge()
+        return {"message": f"Indicadores sincronizados: {count} novos registros"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @router.post("/all")
 async def sync_all_now(admin: Usuario = Depends(get_admin_user)):
     from app.workers.sync_camara import _sync_deputados
@@ -73,6 +114,9 @@ async def sync_all_now(admin: Usuario = Depends(get_admin_user)):
     from app.workers.sync_gastos import _sync_gastos_camara
     from app.workers.sync_votacoes import _sync_votacoes_camara
     from app.workers.sync_etica import _sync_etica_camara
+    from app.workers.sync_presenca import _sync_presenca_camara
+    from app.workers.sync_presenca_senado import _sync_presenca_senado
+    from app.workers.sync_indicadores import _sync_indicadores_ibge
     results = {}
     try:
         await _sync_deputados()
@@ -99,4 +143,19 @@ async def sync_all_now(admin: Usuario = Depends(get_admin_user)):
         results["etica"] = "ok"
     except Exception as e:
         results["etica"] = f"erro: {e}"
+    try:
+        await _sync_presenca_camara()
+        results["presenca_camara"] = "ok"
+    except Exception as e:
+        results["presenca_camara"] = f"erro: {e}"
+    try:
+        await _sync_presenca_senado()
+        results["presenca_senado"] = "ok"
+    except Exception as e:
+        results["presenca_senado"] = f"erro: {e}"
+    try:
+        await _sync_indicadores_ibge()
+        results["indicadores"] = "ok"
+    except Exception as e:
+        results["indicadores"] = f"erro: {e}"
     return {"message": "Sync completo", "results": results}
