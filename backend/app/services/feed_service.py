@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.gasto import Gasto
 from app.models.politico import Politico
 from app.models.usuario import usuario_politico_seguido
+from app.models.etica import ApontamentoEtico
 from app.models.votacao import Votacao, VotoPolitico
 
 
@@ -70,7 +71,22 @@ async def get_feed(
         .where(VotoPolitico.politico_id.in_(seguidos))
     )
 
-    combined = union_all(gastos_stmt, votacoes_stmt).subquery()
+    # Recent etica entries from followed politicos
+    etica_stmt = (
+        select(
+            literal("etica").label("tipo"),
+            ApontamentoEtico.data.label("data"),
+            Politico.nome.label("politico_nome"),
+            Politico.id.label("politico_id"),
+            cast(ApontamentoEtico.status, String).label("valor"),
+            ApontamentoEtico.descricao.label("descricao"),
+            ApontamentoEtico.tipo.label("casa"),
+        )
+        .join(Politico, Politico.id == ApontamentoEtico.politico_id)
+        .where(ApontamentoEtico.politico_id.in_(seguidos))
+    )
+
+    combined = union_all(gastos_stmt, votacoes_stmt, etica_stmt).subquery()
     final = (
         select(combined)
         .order_by(combined.c.data.desc())

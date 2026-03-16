@@ -100,3 +100,15 @@ export const seguirPolitico = (token: string, id: number) =>
   apiFetchWithRefresh(`/seguir/${id}`, { method: "POST", headers: authHeaders(token) });
 export const deixarDeSeguir = (token: string, id: number) =>
   apiFetchWithRefresh(`/seguir/${id}`, { method: "DELETE", headers: authHeaders(token) });
+
+// Admin endpoints
+export const createPromessa = (token: string, data: object) =>
+  apiFetchWithRefresh("/admin/promessas", { method: "POST", headers: authHeaders(token), body: JSON.stringify(data) });
+export const updatePromessa = (token: string, id: number, data: object) =>
+  apiFetchWithRefresh(`/admin/promessas/${id}`, { method: "PUT", headers: authHeaders(token), body: JSON.stringify(data) });
+export const createEtica = (token: string, data: object) =>
+  apiFetchWithRefresh("/admin/etica", { method: "POST", headers: authHeaders(token), body: JSON.stringify(data) });
+export const updateEtica = (token: string, id: number, data: object) =>
+  apiFetchWithRefresh(`/admin/etica/${id}`, { method: "PUT", headers: authHeaders(token), body: JSON.stringify(data) });
+export const syncEtica = (token: string) =>
+  apiFetchWithRefresh("/sync/etica", { method: "POST", headers: authHeaders(token) });

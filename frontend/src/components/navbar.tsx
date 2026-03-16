@@ -53,6 +53,12 @@ export function Navbar() {
               >
                 Buscar
               </Link>
+              <Link
+                href="/admin"
+                className="text-sm text-gray-700 hover:text-blue-700"
+              >
+                Admin
+              </Link>
               <Button variant="outline" size="sm" onClick={handleLogout}>
                 Sair
               </Button>
@@ -109,6 +115,13 @@ export function Navbar() {
                       onClick={() => setOpen(false)}
                     >
                       Buscar
+                    </Link>
+                    <Link
+                      href="/admin"
+                      className="text-gray-700 hover:text-blue-700"
+                      onClick={() => setOpen(false)}
+                    >
+                      Admin
                     </Link>
                     <button
                       onClick={() => {
