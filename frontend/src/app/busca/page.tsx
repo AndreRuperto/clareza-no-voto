@@ -52,13 +52,13 @@ function BuscaContent() {
         <div className="max-w-4xl mx-auto">
           <h1 className="text-3xl font-bold mb-4">Buscar político</h1>
           <form onSubmit={handleSearch} className="relative max-w-xl">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-blue-300" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Digite o nome do deputado, senador..."
-              className="w-full pl-12 pr-4 py-3 rounded-lg text-gray-900 text-lg placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-400"
+              className="w-full pl-12 pr-4 py-3 rounded-lg bg-blue-800 text-white text-lg placeholder:text-blue-300 border border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-400"
               autoFocus
             />
           </form>
@@ -92,27 +92,27 @@ function BuscaContent() {
               {resultados.length} resultado(s) encontrado(s)
             </p>
             {resultados.map((p) => (
-              <Link key={p.id} href={`/politico/${p.id}`}>
-                <Card className="p-4 hover:shadow-md transition-shadow cursor-pointer flex items-center gap-4">
-                  {p.foto_url ? (
-                    <img
-                      src={p.foto_url}
-                      alt={p.nome}
-                      className="w-14 h-14 rounded-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-14 h-14 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold text-xl">
-                      {p.nome.charAt(0)}
-                    </div>
-                  )}
-                  <div className="flex-1">
-                    <h3 className="font-semibold text-lg">{p.nome}</h3>
-                    <div className="flex gap-2 mt-1">
-                      <Badge variant="secondary">{p.cargo_atual}</Badge>
-                      {p.partido && <Badge variant="outline">{p.partido}</Badge>}
-                      {p.estado && (
-                        <Badge variant="outline">{p.estado}</Badge>
-                      )}
+              <Link key={p.id} href={`/politico/${p.id}`} className="block">
+                <Card className="p-5 hover:shadow-md transition-shadow cursor-pointer">
+                  <div className="flex items-center gap-4">
+                    {p.foto_url ? (
+                      <img
+                        src={p.foto_url}
+                        alt={p.nome}
+                        className="w-16 h-16 rounded-full object-cover shrink-0"
+                      />
+                    ) : (
+                      <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold text-xl shrink-0">
+                        {p.nome.charAt(0)}
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-semibold text-lg text-gray-900">{p.nome}</h3>
+                      <div className="flex flex-wrap gap-2 mt-1.5">
+                        <Badge variant="secondary">{p.cargo_atual}</Badge>
+                        {p.partido && <Badge variant="outline">{p.partido}</Badge>}
+                        {p.estado && <Badge variant="outline">{p.estado}</Badge>}
+                      </div>
                     </div>
                   </div>
                 </Card>
