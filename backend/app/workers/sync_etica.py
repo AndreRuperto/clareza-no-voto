@@ -123,10 +123,10 @@ async def _sync_etica_camara() -> int:
     logger.info("Fetched %d REP propositions", len(reps))
 
     async with async_session() as db:
-        # Build name -> politico_id map
+        # Build name -> politico_id map (include ex-deputados)
         result = await db.execute(
             select(Politico.id, Politico.nome).where(
-                Politico.cargo_atual == "deputado"
+                Politico.cargo_atual.in_(["deputado", "ex-deputado"])
             )
         )
         politico_map = {_normalize_name(row.nome): row.id for row in result.all()}
