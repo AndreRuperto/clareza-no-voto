@@ -1,4 +1,4 @@
-from sqlalchemy import String, cast, delete, insert, select, union_all
+from sqlalchemy import String, cast, delete, insert, literal, select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.gasto import Gasto
@@ -42,6 +42,7 @@ async def get_feed(
     # Recent gastos from followed politicos
     gastos_stmt = (
         select(
+            literal("gasto").label("tipo"),
             Gasto.data.label("data"),
             Politico.nome.label("politico_nome"),
             Politico.id.label("politico_id"),
@@ -55,6 +56,7 @@ async def get_feed(
     # Recent votacoes from followed politicos
     votacoes_stmt = (
         select(
+            literal("votacao").label("tipo"),
             Votacao.data.label("data"),
             Politico.nome.label("politico_nome"),
             Politico.id.label("politico_id"),
@@ -76,6 +78,7 @@ async def get_feed(
     result = await db.execute(final)
     return [
         {
+            "tipo": row.tipo,
             "data": str(row.data),
             "politico_nome": row.politico_nome,
             "politico_id": row.politico_id,

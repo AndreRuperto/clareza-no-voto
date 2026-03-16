@@ -11,10 +11,10 @@ import { fetchFeed } from "@/lib/api";
 
 interface FeedEntry {
   id?: number;
+  tipo: string;
   data: string;
   politico_nome: string;
   politico_id: number;
-  tipo?: string;
   valor: string;
   descricao: string | null;
 }
@@ -86,6 +86,7 @@ export default function FeedPage() {
             {items.map((item, i) => (
               <FeedItem
                 key={item.id ?? i}
+                tipo={item.tipo}
                 data={item.data}
                 politico_nome={item.politico_nome}
                 politico_id={item.politico_id}
