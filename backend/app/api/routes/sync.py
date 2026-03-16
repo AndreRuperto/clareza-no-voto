@@ -42,15 +42,15 @@ async def sync_gastos_now(
 
 @router.post("/votacoes")
 async def sync_votacoes_now(
-    data_inicio: str = Query(None, description="YYYY-MM-DD, default 2025-02-01"),
-    data_fim: str = Query(None, description="YYYY-MM-DD, default 2025-12-31"),
+    data_inicio: str = Query("2025-02-01", description="YYYY-MM-DD"),
+    data_fim: str = Query("2025-03-31", description="YYYY-MM-DD"),
     admin: Usuario = Depends(get_admin_user),
 ):
-    """Sync votacoes in 90-day chunks. Optionally specify date range."""
-    from app.workers.sync_votacoes import _sync_votacoes_batch
+    """Sync votacoes for a single date range. Keep range small (e.g. 60 days) to avoid timeout."""
+    from app.workers.sync_votacoes import _sync_votacoes_chunk
     try:
-        total = await _sync_votacoes_batch(data_inicio=data_inicio, data_fim=data_fim)
-        return {"message": f"Votacoes sincronizadas ({total} processadas)"}
+        count = await _sync_votacoes_chunk(data_inicio, data_fim)
+        return {"message": f"Votacoes sincronizadas: {count} (de {data_inicio} a {data_fim})"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
