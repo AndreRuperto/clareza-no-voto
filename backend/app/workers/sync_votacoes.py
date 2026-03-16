@@ -65,20 +65,22 @@ async def fetch_votos(votacao_id: str) -> list[dict]:
         return data.get("dados", [])
 
 
-async def _sync_votacoes_camara():
+async def _sync_votacoes_batch(offset: int = 0, limit: int = 20, days: int = 365) -> int:
+    """Sync votacoes in batches. Returns count of votacoes processed."""
     from app.core.database import async_session
     from app.models.politico import Politico
     from app.models.votacao import Votacao, VotoPolitico
 
     today = date.today()
-    data_inicio = (today - timedelta(days=365)).isoformat()
+    data_inicio = (today - timedelta(days=days)).isoformat()
     data_fim = today.isoformat()
 
     raw_votacoes = await fetch_votacoes_camara(data_inicio, data_fim)
-    logger.info("Fetched %d votacoes from Camara API", len(raw_votacoes))
+    total = len(raw_votacoes)
+    batch = raw_votacoes[offset:offset + limit]
+    logger.info("Processing votacoes batch: %d-%d of %d total", offset, offset + len(batch), total)
 
     async with async_session() as db:
-        # Build lookup of politicos by external ID
         result = await db.execute(
             select(Politico.id, Politico.id_externo_camara).where(
                 Politico.id_externo_camara.isnot(None)
@@ -86,12 +88,11 @@ async def _sync_votacoes_camara():
         )
         politico_map = {row.id_externo_camara: row.id for row in result.all()}
 
-        for raw in raw_votacoes:
+        for raw in batch:
             parsed = parse_votacao_camara(raw)
             if not parsed["data"]:
                 continue
 
-            # Check if votacao already exists
             votacao_ext_id = str(raw.get("id", ""))
             existing = await db.execute(
                 select(Votacao).where(
@@ -106,7 +107,6 @@ async def _sync_votacoes_camara():
                 db.add(votacao)
                 await db.flush()
 
-            # Fetch individual votes
             try:
                 votos = await fetch_votos(votacao_ext_id)
             except httpx.HTTPError:
@@ -116,7 +116,6 @@ async def _sync_votacoes_camara():
                 voto = parse_voto(voto_raw)
                 politico_id = politico_map.get(voto["id_externo_camara"])
                 if politico_id and voto["voto"]:
-                    # Check if vote already recorded
                     exists = await db.execute(
                         select(VotoPolitico).where(
                             VotoPolitico.politico_id == politico_id,
@@ -134,7 +133,13 @@ async def _sync_votacoes_camara():
 
         await db.commit()
 
-    logger.info("Votacoes sync complete")
+    logger.info("Votacoes batch sync complete (%d processed)", len(batch))
+    return total
+
+
+async def _sync_votacoes_camara():
+    """Sync all votacoes (non-batched, for Celery)."""
+    await _sync_votacoes_batch(offset=0, limit=9999)
 
 
 try:

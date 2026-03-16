@@ -41,11 +41,16 @@ async def sync_gastos_now(
 
 
 @router.post("/votacoes")
-async def sync_votacoes_now(admin: Usuario = Depends(get_admin_user)):
-    from app.workers.sync_votacoes import _sync_votacoes_camara
+async def sync_votacoes_now(
+    offset: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    admin: Usuario = Depends(get_admin_user),
+):
+    """Sync votacoes in batches. Use offset/limit to paginate through votacoes."""
+    from app.workers.sync_votacoes import _sync_votacoes_batch
     try:
-        await _sync_votacoes_camara()
-        return {"message": "Votacoes sincronizadas com sucesso"}
+        total = await _sync_votacoes_batch(offset=offset, limit=limit)
+        return {"message": f"Votacoes sincronizadas (offset={offset}, limit={limit}, total={total})"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
