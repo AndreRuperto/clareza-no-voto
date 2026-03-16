@@ -54,7 +54,7 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
           {politico.estado && (
             <Badge variant="outline">{politico.estado}</Badge>
           )}
-          <Badge>{politico.cargo_atual}</Badge>
+          <Badge>{politico.cargo_atual.charAt(0).toUpperCase() + politico.cargo_atual.slice(1)}</Badge>
         </div>
       </div>
       {token && (

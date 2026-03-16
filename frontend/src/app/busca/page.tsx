@@ -109,7 +109,7 @@ function BuscaContent() {
                     <div className="flex-1 min-w-0">
                       <h3 className="font-semibold text-lg text-gray-900">{p.nome}</h3>
                       <div className="flex flex-wrap gap-2 mt-1.5">
-                        <Badge variant="secondary">{p.cargo_atual}</Badge>
+                        <Badge variant="secondary">{p.cargo_atual.charAt(0).toUpperCase() + p.cargo_atual.slice(1)}</Badge>
                         {p.partido && <Badge variant="outline">{p.partido}</Badge>}
                         {p.estado && <Badge variant="outline">{p.estado}</Badge>}
                       </div>
