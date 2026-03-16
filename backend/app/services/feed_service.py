@@ -1,4 +1,4 @@
-from sqlalchemy import delete, insert, select, union_all
+from sqlalchemy import String, cast, delete, insert, select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.gasto import Gasto
@@ -45,7 +45,7 @@ async def get_feed(
             Gasto.data.label("data"),
             Politico.nome.label("politico_nome"),
             Politico.id.label("politico_id"),
-            Gasto.valor.label("valor"),
+            cast(Gasto.valor, String).label("valor"),
             Gasto.categoria.label("descricao"),
         )
         .join(Politico, Politico.id == Gasto.politico_id)

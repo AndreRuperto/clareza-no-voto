@@ -15,9 +15,11 @@ app = FastAPI(
     version="0.1.0",
 )
 
+_origins = {o.strip() for o in settings.CORS_ORIGINS.split(",") if o.strip()}
+_origins.add("https://clareza-no-voto.up.railway.app")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[o.strip() for o in settings.CORS_ORIGINS.split(",")],
+    allow_origins=list(_origins),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
