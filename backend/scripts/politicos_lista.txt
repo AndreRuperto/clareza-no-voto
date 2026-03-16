@@ -1,0 +1,713 @@
+595|Abilio Brunini|PL|MT|deputado
+1|Acácio Favacho|MDB|AP|deputado
+2|Adail Filho|REPUBLICANOS|AM|deputado
+3|Adilson Barroso|PL|SP|deputado
+4|Adolfo Viana|PSDB|BA|deputado
+5|Adriana Ventura|NOVO|SP|deputado
+6|Adriano do Baldy|PP|GO|deputado
+7|Aécio Neves|PSDB|MG|deputado
+596|Afonso Florence|PT|BA|deputado
+8|Afonso Hamm|PP|RS|deputado
+9|Afonso Motta|PDT|RS|deputado
+10|Aguinaldo Ribeiro|PP|PB|deputado
+11|Airton Faleiro|PT|PA|deputado
+12|AJ Albuquerque|PP|CE|deputado
+410|Alan Rick|REPUBLICANOS|AC|senador
+13|Alberto Fraga|PL|DF|deputado
+597|Alberto Mourão|MDB|SP|deputado
+14|Albuquerque|REPUBLICANOS|RR|deputado
+15|Alceu Moreira|MDB|RS|deputado
+16|Alencar Santana|PT|SP|deputado
+412|Alessandro Vieira|MDB|SE|senador
+19|Alexandre Guimarães|MDB|TO|deputado
+598|Alexandre Leite|UNIÃO|SP|deputado
+20|Alexandre Lindenmeyer|PT|RS|deputado
+599|Alexandre Padilha|PT|SP|deputado
+17|Alex Manente|CIDADANIA|SP|deputado
+18|Alex Santana|REPUBLICANOS|BA|deputado
+21|Alfredinho|PT|SP|deputado
+22|Alfredo Gaspar|UNIÃO|AL|deputado
+23|Alice Portugal|PCdoB|BA|deputado
+24|Aliel Machado|PV|PR|deputado
+600|Aline Gurgel|REPUBLICANOS|AP|deputado
+26|Altineu Côrtes|PL|RJ|deputado
+27|Aluisio Mendes|REPUBLICANOS|MA|deputado
+601|Amália Barros|PL|MT|deputado
+28|Amanda Gentil|PP|MA|deputado
+29|Amaro Neto|REPUBLICANOS|ES|deputado
+30|Amom Mandel|CIDADANIA|AM|deputado
+31|Ana Paula Leão|PP|MG|deputado
+32|Ana Paula Lima|PT|SC|deputado
+414|Ana Paula Lobato|PSB|MA|senador
+33|Ana Pimentel|PT|MG|deputado
+34|ANDRÉ ABDON|PP|AP|deputado
+35|André Fernandes|PL|CE|deputado
+36|André Ferreira|PL|PE|deputado
+37|André Figueiredo|PDT|CE|deputado
+602|André Fufuca|PP|MA|deputado
+39|Andreia Siqueira|MDB|PA|deputado
+38|André Janones|AVANTE|MG|deputado
+416|Angelo Coronel|PSD|BA|senador
+40|Antônia Lúcia|REPUBLICANOS|AC|deputado
+41|Antonio Andrade|REPUBLICANOS|TO|deputado
+42|Antonio Brito|PSD|BA|deputado
+43|Antonio Carlos Rodrigues|PL|SP|deputado
+44|Antônio Doido|MDB|PA|deputado
+45|Any Ortiz|CIDADANIA|RS|deputado
+46|Arlindo Chinaglia|PT|SP|deputado
+47|Arnaldo Jardim|CIDADANIA|SP|deputado
+48|Arthur Lira|PP|AL|deputado
+49|Arthur Oliveira Maia|UNIÃO|BA|deputado
+419|Astronauta Marcos Pontes|PL|SP|senador
+50|Átila Lins|PSD|AM|deputado
+51|Átila Lira|PP|PI|deputado
+421|Augusta Brito|PT|CE|senador
+52|Augusto Coutinho|REPUBLICANOS|PE|deputado
+603|Augusto Puppio|MDB|AP|deputado
+53|Aureo Ribeiro|SOLIDARIEDADE|RJ|deputado
+54|Bacelar|PV|BA|deputado
+55|Baleia Rossi|MDB|SP|deputado
+56|Bandeira de Mello|PSB|RJ|deputado
+57|Bebeto|PP|RJ|deputado
+58|Benedita da Silva|PT|RJ|deputado
+59|Benes Leocádio|UNIÃO|RN|deputado
+423|Beto Faro|PT|PA|senador
+60|Beto Pereira|PSDB|MS|deputado
+604|Beto Preto|PSD|PR|deputado
+61|Beto Richa|PSDB|PR|deputado
+62|Bia Kicis|PL|DF|deputado
+63|Bibo Nunes|PL|RS|deputado
+64|Bohn Gass|PT|RS|deputado
+605|Bosco Costa|PL|SE|deputado
+425|Bruno Bonetti|PL|RJ|senador
+65|Bruno Farias|AVANTE|MG|deputado
+66|Bruno Ganem|PODE|SP|deputado
+67|Cabo Gilberto Silva|PL|PB|deputado
+68|Caio Vianna|PSD|RJ|deputado
+69|Camila Jara|PT|MS|deputado
+70|Capitão Alberto Neto|PL|AM|deputado
+71|Capitão Alden|PL|BA|deputado
+72|Capitão Augusto|PL|SP|deputado
+606|Capitão Samuel|PP|SE|deputado
+607|Carla Ayres|PT|SC|deputado
+73|Carla Dickson|UNIÃO|RN|deputado
+608|Carla Zambelli|PL|SP|deputado
+74|Carlos Chiodini|MDB|SC|deputado
+75|Carlos Gomes|REPUBLICANOS|RS|deputado
+76|Carlos Henrique Gaguim|UNIÃO|TO|deputado
+77|Carlos Jordy|PL|RJ|deputado
+427|Carlos Portinho|PL|RJ|senador
+78|Carlos Sampaio|PSD|SP|deputado
+79|Carlos Veras|PT|PE|deputado
+429|Carlos Viana|PODEMOS|MG|senador
+80|Carlos Zarattini|PT|SP|deputado
+609|Carmen Zanotto|CIDADANIA|SC|deputado
+81|Carol Dartora|PT|PR|deputado
+82|Caroline de Toni|PL|SC|deputado
+83|Castro Neto|PSD|PI|deputado
+84|Célia Xakriabá|PSOL|MG|deputado
+85|Célio Silveira|MDB|GO|deputado
+86|Célio Studart|PSD|CE|deputado
+87|Celso Russomanno|REPUBLICANOS|SP|deputado
+88|Celso Sabino|UNIÃO|PA|deputado
+89|Cezinha de Madureira|PSD|SP|deputado
+90|Charles Fernandes|PSD|BA|deputado
+91|Chico Alencar|PSOL|RJ|deputado
+431|Chico Rodrigues|PSB|RR|senador
+610|Chiquinho Brazão|S.PART.|RJ|deputado
+92|Chris Tonietto|PL|RJ|deputado
+433|Cid Gomes|PSB|CE|senador
+435|Ciro Nogueira|PP|PI|senador
+93|Clarissa Tércio|PP|PE|deputado
+94|Claudio Cajado|PP|BA|deputado
+95|Cleber Verde|MDB|MA|deputado
+437|Cleitinho|REPUBLICANOS|MG|senador
+96|Clodoaldo Magalhães|PV|PE|deputado
+97|Cobalchini|MDB|SC|deputado
+439|Confúcio Moura|MDB|RO|senador
+611|Coronel Armando|PP|SC|deputado
+98|Coronel Assis|UNIÃO|MT|deputado
+99|Coronel Chrisóstomo|PL|RO|deputado
+100|Coronel Fernanda|PL|MT|deputado
+101|Coronel Meira|PL|PE|deputado
+612|Coronel Tadeu|PL|SP|deputado
+613|Coronel Telhada|PP|SP|deputado
+102|Coronel Ulysses|UNIÃO|AC|deputado
+103|Covatti Filho|PP|RS|deputado
+104|Cristiane Lopes|UNIÃO|RO|deputado
+614|Cristiano Furlan|REDE|AP|deputado
+106|Dagoberto Nogueira|PSDB|MS|deputado
+107|Daiana Santos|PCdoB|RS|deputado
+108|Dal Barreto|UNIÃO|BA|deputado
+441|Damares Alves|REPUBLICANOS|DF|senador
+109|Damião Feliciano|UNIÃO|PB|deputado
+110|Dandara|PT|MG|deputado
+111|Dani Cunha|UNIÃO|RJ|deputado
+117|Daniela do Waguinho|UNIÃO|RJ|deputado
+112|Daniel Agrobom|PL|GO|deputado
+113|Daniel Almeida|PCdoB|BA|deputado
+118|Daniela Reinehr|PL|SC|deputado
+114|Daniel Barbosa|PP|AL|deputado
+115|Daniel Freitas|PL|SC|deputado
+615|Daniel José|PODE|SP|deputado
+443|Daniella Ribeiro|PP|PB|senador
+116|Daniel Trzeciak|PSDB|RS|deputado
+119|Danilo Forte|UNIÃO|CE|deputado
+120|Danrlei de Deus Hinterholz|PSD|RS|deputado
+617|Darci de Matos|PSD|SC|deputado
+445|Davi Alcolumbre|UNIÃO|AP|senador
+121|David Soares|UNIÃO|SP|deputado
+105|Da Vitoria|PP|ES|deputado
+618|Dayany do Capitão|UNIÃO|CE|deputado
+122|Defensor Stélio Dener|REPUBLICANOS|RR|deputado
+123|Delegada Adriana Accorsi|PT|GO|deputado
+124|Delegada Ione|AVANTE|MG|deputado
+125|Delegada Katarina|PSD|SE|deputado
+126|Delegado Bruno Lima|PP|SP|deputado
+127|Delegado Caveira|PL|PA|deputado
+128|Delegado da Cunha|PP|SP|deputado
+129|Delegado Éder Mauro|PL|PA|deputado
+130|Delegado Fabio Costa|PP|AL|deputado
+131|Delegado Marcelo Freitas|UNIÃO|MG|deputado
+132|Delegado Matheus Laiola|UNIÃO|PR|deputado
+133|Delegado Palumbo|MDB|SP|deputado
+134|Delegado Paulo Bilynskyj|PL|SP|deputado
+619|Delegado Ramagem|PL|RJ|deputado
+620|Délio Pinheiro|PDT|MG|deputado
+621|Deltan Dallagnol|PODE|PR|deputado
+135|Denise Pessôa|PT|RS|deputado
+622|Detinha|PL|MA|deputado
+136|Diego Andrade|PSD|MG|deputado
+137|Diego Coronel|PSD|BA|deputado
+138|Diego Garcia|REPUBLICANOS|PR|deputado
+139|Dilceu Sperafico|PP|PR|deputado
+140|Dilvanda Faro|PT|PA|deputado
+141|Dimas Fabiano|PP|MG|deputado
+142|Dimas Gadelha|PT|RJ|deputado
+143|Domingos Neto|PSD|CE|deputado
+144|Domingos Sávio|PL|MG|deputado
+145|Dorinaldo Malafaia|PDT|AP|deputado
+146|Douglas Viegas|UNIÃO|SP|deputado
+147|Doutor Luizinho|PP|RJ|deputado
+157|Dra. Alessandra Haber|MDB|PA|deputado
+449|Dra. Eudócia|PL|AL|senador
+25|Dr. Allan Garcês|PP|MA|deputado
+627|Dra. Mayra Pinheiro|PL|CE|deputado
+623|Dr. Benjamim|UNIÃO|MA|deputado
+616|Dr. Daniel Soranz|PSD|RJ|deputado
+624|Dr Fabio Rueda|UNIÃO|AC|deputado
+149|Dr. Fernando Máximo|UNIÃO|RO|deputado
+148|Dr Flávio|PL|RJ|deputado
+150|Dr. Francisco|PT|PI|deputado
+151|Dr. Frederico|PRD|MG|deputado
+625|Dr. Gonçalo|PODE|MA|deputado
+447|Dr. Hiran|PP|RR|senador
+153|Dr. Jaziel|PL|CE|deputado
+154|Dr. Luiz Ovando|PP|MS|deputado
+626|Dr. Remy Soares|PP|MA|deputado
+155|Dr. Victor Linhalis|PODE|ES|deputado
+156|Dr. Zacharias Calil|UNIÃO|GO|deputado
+628|Duarte Gonçalves Jr|REPUBLICANOS|MG|deputado
+158|Duarte Jr.|PSB|MA|deputado
+159|Duda Ramos|MDB|RR|deputado
+160|Duda Salabert|PDT|MG|deputado
+629|Eduardo Bismarck|PDT|CE|deputado
+630|Eduardo Bolsonaro|PL|SP|deputado
+451|Eduardo Braga|MDB|AM|senador
+161|Eduardo da Fonte|PP|PE|deputado
+453|Eduardo Girão|NOVO|CE|senador
+455|Eduardo Gomes|PL|TO|senador
+162|Eduardo Velloso|UNIÃO|AC|deputado
+457|Efraim Filho|UNIÃO|PB|senador
+163|Elcione Barbalho|MDB|PA|deputado
+631|Eliane Braz|PSD|CE|deputado
+164|Eli Borges|PL|TO|deputado
+165|Elisangela Araujo|PT|BA|deputado
+632|Eliza Virgínia|PP|PB|deputado
+459|Eliziane Gama|PSD|MA|senador
+633|Elmano Férrer|PP|PI|deputado
+166|Elmar Nascimento|UNIÃO|BA|deputado
+167|Ely Santos|REPUBLICANOS|SP|deputado
+168|Emanuel Pinheiro Neto|MDB|MT|deputado
+169|Emidinho Madeira|PL|MG|deputado
+170|Enfermeira Ana Paula|PODE|CE|deputado
+171|Enfermeira Rejane|PCdoB|RJ|deputado
+634|Enio Verri|PT|PR|deputado
+172|Eriberto Medeiros|PSB|PE|deputado
+173|Erika Hilton|PSOL|SP|deputado
+174|Erika Kokay|PT|DF|deputado
+175|Eros Biondini|PL|MG|deputado
+461|Esperidião Amin|PP|SC|senador
+176|Euclydes Pettersen|REPUBLICANOS|MG|deputado
+177|Eunício Oliveira|MDB|CE|deputado
+178|Evair Vieira de Melo|PP|ES|deputado
+635|Fabiano Cazeca|PRD|MG|deputado
+463|Fabiano Contarato|PT|ES|senador
+636|Fabio Garcia|UNIÃO|MT|deputado
+637|Fábio Henrique|UNIÃO|SE|deputado
+179|Fábio Macedo|PODE|MA|deputado
+180|Fabio Reis|PSD|SE|deputado
+181|Fabio Schiochet|UNIÃO|SC|deputado
+182|Fábio Teruel|MDB|SP|deputado
+183|Fatima Pelaes|REPUBLICANOS|AP|deputado
+185|Fausto Pinato|PP|SP|deputado
+184|Fausto Santos Jr.|UNIÃO|AM|deputado
+186|Felipe Becari|UNIÃO|SP|deputado
+187|Felipe Carreras|PSB|PE|deputado
+188|Felipe Francischini|UNIÃO|PR|deputado
+638|Felipe Saliba|PRD|MG|deputado
+189|Félix Mendonça Júnior|PDT|BA|deputado
+190|Fernanda Melchionna|PSOL|RS|deputado
+639|Fernanda Pessoa|UNIÃO|CE|deputado
+191|Fernando Coelho Filho|UNIÃO|PE|deputado
+465|Fernando Dueire|MDB|PE|senador
+467|Fernando Farias|MDB|AL|senador
+192|Fernando Mineiro|PT|RN|deputado
+193|Fernando Monteiro|PSD|PE|deputado
+194|Fernando Rodolfo|PL|PE|deputado
+195|Filipe Barros|PL|PR|deputado
+196|Filipe Martins|PL|TO|deputado
+197|Flávia Morais|PDT|GO|deputado
+640|Flavinha|MDB|MT|deputado
+469|Flávio Arns|PSB|PR|senador
+471|Flávio Bolsonaro|PL|RJ|senador
+198|Flávio Nogueira|PT|PI|deputado
+199|Florentino Neto|PT|PI|deputado
+200|Franciane Bayer|REPUBLICANOS|RS|deputado
+201|Fred Costa|PRD|MG|deputado
+202|Fred Linhares|REPUBLICANOS|DF|deputado
+203|Gabriel Mota|REPUBLICANOS|RR|deputado
+204|Gabriel Nunes|PSD|BA|deputado
+205|General Girão|PL|RN|deputado
+206|General Pazuello|PL|RJ|deputado
+207|Geovania de Sá|PSDB|SC|deputado
+208|Geraldo Mendes|UNIÃO|PR|deputado
+209|Geraldo Resende|PSDB|MS|deputado
+641|Gerlen Diniz|PP|AC|deputado
+210|Gervásio Maia|PSB|PB|deputado
+211|Giacobo|PL|PR|deputado
+212|Gilberto Abramo|REPUBLICANOS|MG|deputado
+213|Gilberto Nascimento|PSD|SP|deputado
+214|Gilson Daniel|PODE|ES|deputado
+215|Gilson Marques|NOVO|SC|deputado
+216|Gilvan da Federal|PL|ES|deputado
+642|Gilvan Maximo|REPUBLICANOS|DF|deputado
+473|Giordano|PODEMOS|SP|senador
+217|Giovani Cherini|PL|RS|deputado
+218|Gisela Simona|UNIÃO|MT|deputado
+643|Glauber Braga|PSOL|RJ|deputado
+644|Gláucia Santiago|PL|MG|deputado
+219|Glaustin da Fokus|PODE|GO|deputado
+645|Gleisi Hoffmann|PT|PR|deputado
+220|Gorete Pereira|MDB|CE|deputado
+221|Greyce Elias|AVANTE|MG|deputado
+646|Guilherme Boulos|PSOL|SP|deputado
+222|Guilherme Derrite|PP|SP|deputado
+223|Guilherme Uchoa|PSB|PE|deputado
+224|Gustavo Gayer|PL|GO|deputado
+225|Gustinho Ribeiro|REPUBLICANOS|SE|deputado
+226|Gutemberg Reis|MDB|RJ|deputado
+475|Hamilton Mourão|REPUBLICANOS|RS|senador
+227|Heitor Schuch|PSB|RS|deputado
+228|Helder Salomão|PT|ES|deputado
+229|Helena Lima|MDB|RR|deputado
+647|Hélio Leite|UNIÃO|PA|deputado
+230|Helio Lopes|PL|RJ|deputado
+231|Heloísa Helena|REDE|RJ|deputado
+232|Henderson Pinto|MDB|PA|deputado
+648|Henrique Júnior|PL|MA|deputado
+233|Hercílio Coelho Diniz|MDB|MG|deputado
+649|Hildo do Candango|REPUBLICANOS|GO|deputado
+234|Hildo Rocha|MDB|MA|deputado
+235|Hugo Leal|PSD|RJ|deputado
+236|Hugo Motta|REPUBLICANOS|PB|deputado
+477|Humberto Costa|PT|PE|senador
+237|Icaro de Valmir|PL|SE|deputado
+650|Idilvan Alencar|PDT|CE|deputado
+238|Igor Timo|PSD|MG|deputado
+479|Irajá|PSD|TO|senador
+239|Ismael|PSD|SC|deputado
+152|Ismael Alexandrino|PSD|GO|deputado
+240|Isnaldo Bulhões Jr.|MDB|AL|deputado
+651|Ivan Junior|UNIÃO|MA|deputado
+241|Ivan Valente|PSOL|SP|deputado
+481|Ivete da Silveira|MDB|SC|senador
+242|Ivoneide Caetano|PT|BA|deputado
+243|Iza Arruda|MDB|PE|deputado
+483|Izalci Lucas|PL|DF|senador
+244|Jack Rocha|PT|ES|deputado
+485|Jader Barbalho|MDB|PA|senador
+245|Jadyel Alencar|REPUBLICANOS|PI|deputado
+487|Jaime Bagattoli|PL|RO|senador
+246|Jandira Feghali|PCdoB|RJ|deputado
+489|Jaques Wagner|PT|BA|senador
+491|Jayme Campos|UNIÃO|MT|senador
+247|Jeferson Rodrigues|REPUBLICANOS|GO|deputado
+248|Jefferson Campos|PL|SP|deputado
+652|Jhonatan de Jesus|REPUBLICANOS|RR|deputado
+249|Jilmar Tatto|PT|SP|deputado
+250|João Carlos Bacelar|PL|BA|deputado
+251|João Cury|MDB|SP|deputado
+252|João Daniel|PT|SE|deputado
+253|João Leão|PP|BA|deputado
+254|João Maia|PP|RN|deputado
+255|Joaquim Passarinho|PL|PA|deputado
+256|Jonas Donizette|PSB|SP|deputado
+653|Jones Moura|PSD|RJ|deputado
+257|Jorge Braz|REPUBLICANOS|RJ|deputado
+258|Jorge Goetten|REPUBLICANOS|SC|deputado
+493|Jorge Kajuru|PSB|GO|senador
+495|Jorge Seif|PL|SC|senador
+259|Jorge Solla|PT|BA|deputado
+260|José Airton Félix Cirilo|PT|CE|deputado
+261|José Guimarães|PT|CE|deputado
+266|Joseildo Ramos|PT|BA|deputado
+262|José Medeiros|PL|MT|deputado
+263|José Nelto|UNIÃO|GO|deputado
+267|Josenildo|PDT|AP|deputado
+264|José Priante|MDB|PA|deputado
+265|José Rocha|UNIÃO|BA|deputado
+654|Josias Gomes|PT|BA|deputado
+655|Josimar Maranhãozinho|PL|MA|deputado
+268|Josivaldo JP|PSD|MA|deputado
+269|Juarez Costa|MDB|MT|deputado
+271|Juliana Cardoso|PT|SP|deputado
+656|Juliana Kolankiewicz|MDB|MT|deputado
+270|Julia Zanatta|PL|SC|deputado
+272|Julio Arcoverde|PP|PI|deputado
+273|Júlio Cesar|PSD|PI|deputado
+274|Julio Cesar Ribeiro|REPUBLICANOS|DF|deputado
+275|Julio Lopes|PP|RJ|deputado
+657|Júlio Oliveira|PP|TO|deputado
+276|Juninho do Pneu|UNIÃO|RJ|deputado
+277|Junio Amaral|PL|MG|deputado
+278|Júnior Ferrari|PSD|PA|deputado
+279|Junior Lourenço|PL|MA|deputado
+280|Júnior Mano|PSB|CE|deputado
+281|Juscelino Filho|UNIÃO|MA|deputado
+497|Jussara Lima|PSD|PI|senador
+658|Katia Dias|REPUBLICANOS|MG|deputado
+282|Keniston Braga|MDB|PA|deputado
+283|Kiko Celeguim|PT|SP|deputado
+284|Kim Kataguiri|MISSÃO|SP|deputado
+500|Laércio Oliveira|PP|SE|senador
+285|Lafayette de Andrada|REPUBLICANOS|MG|deputado
+286|Laura Carneiro|PSD|RJ|deputado
+659|Lázaro Botelho|PP|TO|deputado
+660|Leandre|PSD|PR|deputado
+661|Lebrão|UNIÃO|RO|deputado
+287|Lêda Borges|PSDB|GO|deputado
+502|Leila Barros|PDT|DF|senador
+288|Lenir de Assis|PT|PR|deputado
+662|Leonardo Gadelha|PODE|PB|deputado
+290|Leonardo Monteiro|PT|MG|deputado
+291|Leônidas Cristino|PDT|CE|deputado
+289|Leo Prates|PDT|BA|deputado
+292|Leur Lomanto Júnior|UNIÃO|BA|deputado
+293|Lídice da Mata|PSB|BA|deputado
+294|Lincoln Portela|PL|MG|deputado
+295|Lindbergh Farias|PT|RJ|deputado
+663|Loreny|SOLIDARIEDADE|SP|deputado
+296|Lucas Abrahao|REDE|AP|deputado
+504|Lucas Barreto|PSD|AP|senador
+297|Lucas Ramos|PSB|PE|deputado
+298|Lucas Redecker|PSDB|RS|deputado
+299|Luciano Alves|PSD|PR|deputado
+300|Luciano Amaral|PSD|AL|deputado
+664|Luciano Azevedo|PSD|RS|deputado
+301|Luciano Bivar|UNIÃO|PE|deputado
+302|Luciano Ducci|PSB|PR|deputado
+665|Luciano Galego|PL|MA|deputado
+303|Luciano Vieira|PSDB|RJ|deputado
+304|Lucio Mosquini|MDB|RO|deputado
+666|Lucyana Genésio|PDT|MA|deputado
+307|Luisa Canziani|PSD|PR|deputado
+305|Luis Carlos Gomes|REPUBLICANOS|RJ|deputado
+506|Luis Carlos Heinze|PP|RS|senador
+306|Luis Tibé|AVANTE|MG|deputado
+317|Luiza Erundina|PSOL|SP|deputado
+667|Luiz Antonio Corrêa|PP|RJ|deputado
+308|Luiz Carlos Busato|UNIÃO|RS|deputado
+309|Luiz Carlos Hauly|PODE|PR|deputado
+310|Luiz Carlos Motta|PL|SP|deputado
+311|Luiz Couto|PT|PB|deputado
+312|Luiz Fernando Faria|PSD|MG|deputado
+668|Luiz Fernando Vampiro|MDB|SC|deputado
+313|Luiz Gastão|PSD|CE|deputado
+318|Luizianne Lins|PT|CE|deputado
+314|Luiz Lima|NOVO|RJ|deputado
+669|Luiz Marinho|PT|SP|deputado
+315|Luiz Nishimori|PSD|PR|deputado
+316|Luiz Philippe de Orleans e Bragança|PL|SP|deputado
+319|Lula da Fonte|PP|PE|deputado
+320|Magda Mofatto|PL|GO|deputado
+508|Magno Malta|PL|ES|senador
+510|Mara Gabrilli|PSD|SP|senador
+321|Marangoni|UNIÃO|SP|deputado
+323|Marcelo Álvaro Antônio|PL|MG|deputado
+670|Marcelo Calero|PSD|RJ|deputado
+512|Marcelo Castro|MDB|PI|senador
+324|Marcelo Crivella|REPUBLICANOS|RJ|deputado
+671|Marcelo Lima|PSB|SP|deputado
+325|Marcelo Moraes|PL|RS|deputado
+326|Marcelo Queiroz|PSDB|RJ|deputado
+322|Marcel van Hattem|NOVO|RS|deputado
+327|Marcio Alvino|PL|SP|deputado
+328|Márcio Biolchi|MDB|RS|deputado
+514|Marcio Bittar|PL|AC|senador
+672|Márcio Correa|MDB|GO|deputado
+329|Márcio Honaiser|PDT|MA|deputado
+330|Márcio Jerry|PCdoB|MA|deputado
+331|Márcio Marinho|REPUBLICANOS|BA|deputado
+673|Marco Bertaiolli|PSD|SP|deputado
+674|Marco Brasil|PP|PR|deputado
+332|Marcon|PT|RS|deputado
+333|Marcos Aurélio Sampaio|PSD|PI|deputado
+518|Marcos do Val|PODEMOS|ES|senador
+334|Marcos Pereira|REPUBLICANOS|SP|deputado
+335|Marcos Pollon|PL|MS|deputado
+516|Marcos Rogério|PL|RO|senador
+336|Marcos Soares|UNIÃO|RJ|deputado
+337|Marcos Tavares|PDT|RJ|deputado
+520|Margareth Buzetti|PP|MT|senador
+338|Maria Arraes|SOLIDARIEDADE|PE|deputado
+339|Maria do Rosário|PT|RS|deputado
+675|Mariana Carvalho|REPUBLICANOS|MA|deputado
+340|Maria Rosas|REPUBLICANOS|SP|deputado
+676|Marina Silva|REDE|SP|deputado
+341|Mario Frias|PL|SP|deputado
+342|Mário Heringer|PDT|MG|deputado
+343|Mário Negromonte Jr.|PP|BA|deputado
+677|Marreca Filho|PRD|MA|deputado
+344|Marussa Boldrin|MDB|GO|deputado
+345|Marx Beltrão|PP|AL|deputado
+346|Matheus Noronha|PL|CE|deputado
+347|Maurício Carvalho|UNIÃO|RO|deputado
+348|Mauricio do Vôlei|PL|MG|deputado
+349|Mauricio Marcon|PL|RS|deputado
+350|Mauricio Neves|PP|SP|deputado
+351|Mauro Benevides Filho|PDT|CE|deputado
+352|Max Lemos|PDT|RJ|deputado
+353|Meire Serafim|UNIÃO|AC|deputado
+354|Mendonça Filho|UNIÃO|PE|deputado
+355|Merlong Solano|PT|PI|deputado
+356|Mersinho Lucena|PP|PB|deputado
+357|Messias Donato|REPUBLICANOS|ES|deputado
+358|Miguel Ângelo|PT|MG|deputado
+359|Miguel Lombardi|PL|SP|deputado
+678|Milton Vieira|REPUBLICANOS|SP|deputado
+360|Misael Varella|PSD|MG|deputado
+679|Missionária Michele Collins|PP|PE|deputado
+361|Missionário José Olimpio|PL|SP|deputado
+362|Moses Rodrigues|UNIÃO|CE|deputado
+363|Murillo Gouvea|UNIÃO|RJ|deputado
+364|Murilo Galdino|REPUBLICANOS|PB|deputado
+365|Natália Bonavides|PT|RN|deputado
+680|Naumi Amorim|PSD|CE|deputado
+681|Nelinho Freitas|MDB|CE|deputado
+522|Nelsinho Trad|PSD|MS|senador
+366|Nelson Barbudo|PL|MT|deputado
+682|Nely Aquino|PODE|MG|deputado
+367|Neto Carletto|AVANTE|BA|deputado
+683|Newton Bonin|UNIÃO|PR|deputado
+368|Newton Cardoso Jr|MDB|MG|deputado
+369|Nicoletti|PL|RR|deputado
+370|Nikolas Ferreira|PL|MG|deputado
+371|Nilto Tatto|PT|SP|deputado
+684|Nitinho|PSD|SE|deputado
+372|Odair Cunha|PT|MG|deputado
+373|Olival Marques|MDB|PA|deputado
+524|Omar Aziz|PSD|AM|senador
+526|Oriovisto Guimarães|PSDB|PR|senador
+374|Orlando Silva|PCdoB|SP|deputado
+375|Osmar Terra|PL|RS|deputado
+376|Ossesio Silva|REPUBLICANOS|PE|deputado
+377|Otoni de Paula|MDB|RJ|deputado
+528|Otto Alencar|PSD|BA|senador
+685|Otto Alencar Filho|PSD|BA|deputado
+378|Padovani|UNIÃO|PR|deputado
+379|Padre João|PT|MG|deputado
+686|Pastor Claudio Mariano|UNIÃO|PA|deputado
+380|Pastor Diniz|UNIÃO|RR|deputado
+381|Pastor Eurico|PL|PE|deputado
+382|Pastor Gil|PL|MA|deputado
+383|Pastor Henrique Vieira|PSOL|RJ|deputado
+384|Pastor Sargento Isidório|AVANTE|BA|deputado
+385|Patrus Ananias|PT|MG|deputado
+687|Pauderney Avelino|UNIÃO|AM|deputado
+386|Paulão|PT|AL|deputado
+387|Paulinho da Força|SOLIDARIEDADE|SP|deputado
+688|Paulinho Freire|UNIÃO|RN|deputado
+388|Paulo Abi-Ackel|PSDB|MG|deputado
+389|Paulo Alexandre Barbosa|PSDB|SP|deputado
+390|Paulo Azi|UNIÃO|BA|deputado
+391|Paulo Folletto|PSB|ES|deputado
+392|Paulo Freire Costa|PL|SP|deputado
+393|Paulo Guedes|PT|MG|deputado
+689|Paulo Lemos|PSOL|AP|deputado
+394|Paulo Litro|PSD|PR|deputado
+395|Paulo Magalhães|PSD|BA|deputado
+396|Paulo Marinho Jr|PL|MA|deputado
+530|Paulo Paim|PT|RS|senador
+397|Paulo Pimenta|PT|RS|deputado
+690|Paulo Teixeira|PT|SP|deputado
+398|Pedro Aihara|PRD|MG|deputado
+399|Pedro Campos|PSB|PE|deputado
+691|Pedro Jr|PL|TO|deputado
+400|Pedro Lucas Fernandes|UNIÃO|MA|deputado
+401|Pedro Lupion|REPUBLICANOS|PR|deputado
+402|Pedro Paulo|PSD|RJ|deputado
+692|Pedro Tourinho|PT|SP|deputado
+403|Pedro Uczai|PT|SC|deputado
+404|Pedro Westphalen|PP|RS|deputado
+405|Pezenti|MDB|SC|deputado
+406|Pinheirinho|PP|MG|deputado
+532|Plínio Valério|PSDB|AM|senador
+407|Pompeo de Mattos|PDT|RS|deputado
+693|Priscila Costa|PL|CE|deputado
+408|Pr. Marco Feliciano|PL|SP|deputado
+534|Professora Dorinha Seabra|UNIÃO|TO|senador
+695|Professora Goreth|PDT|AP|deputado
+411|Professor Alcides|PL|GO|deputado
+413|Professora Luciene Cavalcante|PSOL|SP|deputado
+415|Professora Marcivania|PCdoB|AP|deputado
+694|Prof. Paulo Fernando|REPUBLICANOS|DF|deputado
+409|Prof. Reginaldo Veras|PV|DF|deputado
+417|Rafael Brito|MDB|AL|deputado
+418|Rafael Fera o Fiscal do Povo|PODE|RO|deputado
+420|Rafael Prudente|MDB|DF|deputado
+422|Rafael Simoes|UNIÃO|MG|deputado
+424|Raimundo Costa|PODE|BA|deputado
+426|Raimundo Santos|PSD|PA|deputado
+536|Randolfe Rodrigues|PT|AP|senador
+696|Raniery Paulino|REPUBLICANOS|PB|deputado
+428|Reginaldo Lopes|PT|MG|deputado
+697|Reginete Bispo|PT|RS|deputado
+430|Reimont|PT|RJ|deputado
+432|Reinhold Stephanes|PSD|PR|deputado
+538|Renan Calheiros|MDB|AL|senador
+698|Renan Ferreirinha|PSD|RJ|deputado
+434|Renata Abreu|PODE|SP|deputado
+436|Renilce Nicodemos|MDB|PA|deputado
+438|Renildo Calheiros|PCdoB|PE|deputado
+440|Ribamar Silva|PSD|SP|deputado
+442|Ribeiro Neto|PRD|MA|deputado
+444|Ricardo Abrão|UNIÃO|RJ|deputado
+446|Ricardo Ayres|REPUBLICANOS|TO|deputado
+448|Ricardo Barros|PP|PR|deputado
+450|Ricardo Galvão|REDE|SP|deputado
+452|Ricardo Guidi|PL|SC|deputado
+454|Ricardo Maia|MDB|BA|deputado
+456|Ricardo Salles|NOVO|SP|deputado
+699|Ricardo Silva|PSD|SP|deputado
+458|Robério Monteiro|PDT|CE|deputado
+540|Roberta Acioly|REPUBLICANOS|RR|senador
+460|Roberta Roma|PL|BA|deputado
+462|Roberto Duarte|REPUBLICANOS|AC|deputado
+464|Roberto Monteiro Pai|PL|RJ|deputado
+466|Robinson Faria|PP|RN|deputado
+468|Rodolfo Nogueira|PL|MS|deputado
+470|Rodrigo da Zaeli|PL|MT|deputado
+472|Rodrigo de Castro|UNIÃO|MG|deputado
+474|Rodrigo Estacho|PSD|PR|deputado
+476|Rodrigo Gambale|PODE|SP|deputado
+542|Rodrigo Pacheco|PSD|MG|senador
+478|Rodrigo Rollemberg|PSB|DF|deputado
+480|Rodrigo Valadares|UNIÃO|SE|deputado
+482|Rogéria Santos|REPUBLICANOS|BA|deputado
+546|Rogério Carvalho|PT|SE|senador
+484|Rogério Correia|PT|MG|deputado
+544|Rogerio Marinho|PL|RN|senador
+486|Romero Rodrigues|PODE|PB|deputado
+700|Ronaldo Nogueira|REPUBLICANOS|RS|deputado
+488|Rosana Valle|PL|SP|deputado
+701|Rosangela Gomes|REPUBLICANOS|RJ|deputado
+490|Rosangela Moro|UNIÃO|SP|deputado
+492|Rosângela Reis|PL|MG|deputado
+702|Roseana Sarney|MDB|MA|deputado
+494|Rubens Otoni|PT|GO|deputado
+496|Rubens Pereira Júnior|PT|MA|deputado
+498|Rui Falcão|PT|SP|deputado
+499|Ruy Carneiro|PODE|PB|deputado
+501|Sâmia Bomfim|PSOL|SP|deputado
+703|Samuel Santos|PODE|GO|deputado
+503|Samuel Viana|REPUBLICANOS|MG|deputado
+505|Sanderson|PL|RS|deputado
+704|Sandro Alex|PSD|PR|deputado
+507|Sargento Fahur|PL|PR|deputado
+509|Sargento Gonçalves|PL|RN|deputado
+511|Sargento Portugal|PODE|RJ|deputado
+513|Saullo Vianna|MDB|AM|deputado
+515|Saulo Pedroso|PSD|SP|deputado
+517|Sérgio Brito|PSD|BA|deputado
+548|Sergio Moro|UNIÃO|PR|senador
+554|Sérgio Petecão|PSD|AC|senador
+519|Sergio Santos Rodrigues|PODE|MG|deputado
+521|Sergio Souza|MDB|PR|deputado
+523|Sidney Leite|PSD|AM|deputado
+525|Silas Câmara|REPUBLICANOS|AM|deputado
+527|Silvia Cristina|PP|RO|deputado
+705|Silvia Waiãpi|PL|AP|deputado
+529|Silvio Antonio|PL|MA|deputado
+706|Silvio Costa Filho|REPUBLICANOS|PE|deputado
+531|Silvye Alves|UNIÃO|GO|deputado
+533|Simone Marquetto|MDB|SP|deputado
+535|Socorro Neri|PP|AC|deputado
+537|Soldado Noelio|UNIÃO|CE|deputado
+707|Sônia Guajajara|PSOL|SP|deputado
+708|Sonize Barbosa|PL|AP|deputado
+539|Soraya Santos|PL|RJ|deputado
+550|Soraya Thronicke|PODEMOS|MS|senador
+541|Sóstenes Cavalcante|PL|RJ|deputado
+543|Stefano Aguiar|PSD|MG|deputado
+552|Styvenson Valentim|PSDB|RN|senador
+545|Tabata Amaral|PSB|SP|deputado
+709|Tadeu Oliveira|PL|CE|deputado
+547|Tadeu Veneri|PT|PR|deputado
+549|Talíria Petrone|PSOL|RJ|deputado
+551|Tarcísio Motta|PSOL|RJ|deputado
+556|Teresa Leitão|PT|PE|senador
+558|Tereza Cristina|PP|MS|senador
+553|Thiago de Joaldo|PP|SE|deputado
+555|Thiago Flores|REPUBLICANOS|RO|deputado
+557|Tiago Dimas|PODE|TO|deputado
+559|Tião Medeiros|PP|PR|deputado
+561|Tiririca|PSD|SP|deputado
+563|Toninho Wandscheer|PP|PR|deputado
+565|Túlio Gadêlha|REDE|PE|deputado
+710|Ulisses Guimarães|MDB|MG|deputado
+567|Valmir Assunção|PT|BA|deputado
+570|Vanderlan Alves|REPUBLICANOS|CE|deputado
+560|Vanderlan Cardoso|PSD|GO|senador
+569|Vander Loubet|PT|MS|deputado
+562|Veneziano Vital do Rêgo|MDB|PB|senador
+572|Vermelho|PP|PR|deputado
+574|Vicentinho|PT|SP|deputado
+575|Vicentinho Júnior|PSDB|TO|deputado
+576|Vinicius Carvalho|REPUBLICANOS|SP|deputado
+577|Vinicius Gurgel|PL|AP|deputado
+578|Vitor Lippi|PSDB|SP|deputado
+579|Waldemar Oliveira|AVANTE|PE|deputado
+580|Waldenor Pereira|PT|BA|deputado
+711|Washington Quaquá|PT|RJ|deputado
+581|Weliton Prado|SOLIDARIEDADE|MG|deputado
+564|Wellington Fagundes|PL|MT|senador
+582|Wellington Roberto|PL|PB|deputado
+583|Welter|PT|PR|deputado
+566|Weverton|PDT|MA|senador
+568|Wilder Morais|PL|GO|senador
+584|Wilson Santiago|REPUBLICANOS|PB|deputado
+712|Wolmer Araújo|SOLIDARIEDADE|MA|deputado
+585|Yandra Moura|UNIÃO|SE|deputado
+713|Yury do Paredão|MDB|CE|deputado
+586|Zé Adriano|PP|AC|deputado
+592|Zeca Dirceu|PT|PR|deputado
+587|Zé Haroldo Cathedral|PSD|RR|deputado
+571|Zenaide Maia|PSD|RN|senador
+588|Zé Neto|PT|BA|deputado
+573|Zequinha Marinho|PODEMOS|PA|senador
+589|Zé Silva|SOLIDARIEDADE|MG|deputado
+590|Zé Trovão|PL|SC|deputado
+591|Zé Vitor|PL|MG|deputado
+593|Zezinho Barbary|PP|AC|deputado
+594|Zucco|PL|RS|deputado
