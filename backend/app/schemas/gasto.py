@@ -12,6 +12,6 @@ class GastoResponse(BaseModel):
     fornecedor: str | None = None
     cnpj_fornecedor: str | None = None
     documento_url: str | None = None
-    flag_atipico: bool = False
+    flag_atipico: bool | None = False
 
     model_config = ConfigDict(from_attributes=True)
