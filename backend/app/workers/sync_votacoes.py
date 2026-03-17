@@ -121,7 +121,7 @@ async def _sync_votacoes_chunk(data_inicio: str, data_fim: str) -> int:
                             VotoPolitico.votacao_id == votacao.id,
                         )
                     )
-                    if not exists.scalar_one_or_none():
+                    if not exists.scalars().first():
                         db.add(
                             VotoPolitico(
                                 politico_id=politico_id,

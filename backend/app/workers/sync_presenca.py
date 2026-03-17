@@ -10,8 +10,8 @@ from app.core.config import settings
 logger = logging.getLogger(__name__)
 
 # Câmara event type codes for plenary sessions
-# 500 = Sessão Deliberativa, 501 = Sessão Não Deliberativa
-PLENARY_EVENT_TYPES = [500, 501]
+# 110 = Sessão Deliberativa, 112 = Reunião Deliberativa
+PLENARY_EVENT_TYPES = [110, 112]
 
 
 async def fetch_eventos_plenario(data_inicio: str, data_fim: str) -> list[dict]:
