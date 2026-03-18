@@ -1,16 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
 
 interface AuthFormProps {
   title: string;
@@ -64,22 +54,44 @@ export function AuthForm({
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-muted/40 px-4 py-8">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <div className="mb-2">
-            <span className="text-2xl font-bold tracking-tight text-primary">
-              Clareza no Voto
-            </span>
+    <div className="min-h-screen flex">
+      {/* Left panel — civic-blue with branding (hidden on mobile) */}
+      <div className="hidden lg:flex lg:w-1/2 bg-civic-blue hero-pattern flex-col justify-center items-center px-12">
+        <div className="animate-fade-in text-center max-w-md">
+          <h2 className="text-4xl font-bold text-white tracking-tight mb-4">
+            Clareza no Voto
+          </h2>
+          <p className="text-white/70 text-lg leading-relaxed">
+            Transparência política ao alcance de todos. Acompanhe gastos,
+            presença e votações dos parlamentares brasileiros.
+          </p>
+          {/* Abstract pattern dots */}
+          <div className="flex justify-center gap-2 mt-10">
+            <span className="w-2 h-2 rounded-full bg-civic-amber" />
+            <span className="w-2 h-2 rounded-full bg-white/40" />
+            <span className="w-2 h-2 rounded-full bg-white/20" />
           </div>
-          <CardTitle className="text-xl">{title}</CardTitle>
+        </div>
+      </div>
+
+      {/* Right panel — form */}
+      <div className="flex-1 flex items-center justify-center bg-civic-warm-bg px-6 py-12">
+        <div className="w-full max-w-md animate-fade-in">
+          {/* Mobile branding */}
+          <div className="lg:hidden mb-8 text-center">
+            <h2 className="text-2xl font-bold text-civic-blue tracking-tight">
+              Clareza no Voto
+            </h2>
+          </div>
+
+          <h1 className="text-2xl font-bold text-foreground">{title}</h1>
           {description && (
-            <CardDescription>{description}</CardDescription>
+            <p className="text-muted-foreground mt-1 mb-6">{description}</p>
           )}
-        </CardHeader>
-        <CardContent>
+
+          {/* Success banner */}
           {successMessage && (
-            <div className="mb-4 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800 dark:border-green-800 dark:bg-green-950 dark:text-green-200">
+            <div className="mb-4 rounded-lg border border-civic-green/30 bg-civic-green-light p-3 text-sm text-civic-green">
               {successMessage}
             </div>
           )}
@@ -87,21 +99,32 @@ export function AuthForm({
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             {showNome && (
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="nome">Nome</Label>
-                <Input
+                <label
+                  htmlFor="nome"
+                  className="text-sm font-medium text-foreground"
+                >
+                  Nome
+                </label>
+                <input
                   id="nome"
                   placeholder="Seu nome completo"
                   value={nome}
                   onChange={(e) => setNome(e.target.value)}
                   required
                   autoComplete="name"
+                  className="w-full px-4 py-2.5 rounded-lg border border-border bg-white text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-civic-blue transition-shadow"
                 />
               </div>
             )}
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="email">Email</Label>
-              <Input
+              <label
+                htmlFor="email"
+                className="text-sm font-medium text-foreground"
+              >
+                Email
+              </label>
+              <input
                 id="email"
                 type="email"
                 placeholder="seu@email.com"
@@ -109,12 +132,18 @@ export function AuthForm({
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 autoComplete="email"
+                className="w-full px-4 py-2.5 rounded-lg border border-border bg-white text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-civic-blue transition-shadow"
               />
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="senha">Senha</Label>
-              <Input
+              <label
+                htmlFor="senha"
+                className="text-sm font-medium text-foreground"
+              >
+                Senha
+              </label>
+              <input
                 id="senha"
                 type="password"
                 placeholder="Sua senha"
@@ -122,14 +151,22 @@ export function AuthForm({
                 onChange={(e) => setSenha(e.target.value)}
                 required
                 minLength={6}
-                autoComplete={showConfirmSenha ? "new-password" : "current-password"}
+                autoComplete={
+                  showConfirmSenha ? "new-password" : "current-password"
+                }
+                className="w-full px-4 py-2.5 rounded-lg border border-border bg-white text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-civic-blue transition-shadow"
               />
             </div>
 
             {showConfirmSenha && (
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="confirmar-senha">Confirmar senha</Label>
-                <Input
+                <label
+                  htmlFor="confirmar-senha"
+                  className="text-sm font-medium text-foreground"
+                >
+                  Confirmar senha
+                </label>
+                <input
                   id="confirmar-senha"
                   type="password"
                   placeholder="Repita a senha"
@@ -138,43 +175,49 @@ export function AuthForm({
                   required
                   minLength={6}
                   autoComplete="new-password"
+                  className="w-full px-4 py-2.5 rounded-lg border border-border bg-white text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-civic-blue transition-shadow"
                 />
               </div>
             )}
 
+            {/* Error */}
             {error && (
-              <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200">
+              <div className="rounded-lg border border-civic-red/30 bg-civic-red-light p-3 text-sm text-civic-red">
                 {error}
               </div>
             )}
 
-            <Button type="submit" disabled={loading} size="lg" className="w-full">
+            {/* Submit */}
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-2.5 rounded-lg bg-civic-amber text-white font-semibold text-sm hover:bg-civic-amber/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed mt-2"
+            >
               {loading ? "Aguarde..." : submitLabel}
-            </Button>
+            </button>
           </form>
 
-          {/* Social login buttons */}
-          <div className="mt-6">
+          {/* Social login */}
+          <div className="mt-8">
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t" />
+                <span className="w-full border-t border-border" />
               </div>
               <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-card px-2 text-muted-foreground">
+                <span className="bg-civic-warm-bg px-2 text-muted-foreground">
                   ou continue com
                 </span>
               </div>
             </div>
 
             <div className="mt-4 grid grid-cols-2 gap-3">
-              <Button
+              <button
                 type="button"
-                variant="outline"
                 disabled
                 title="Em breve"
-                className="w-full"
+                className="flex items-center justify-center gap-2 w-full py-2.5 rounded-lg border border-border bg-white text-sm text-muted-foreground hover:bg-civic-warm-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <svg className="mr-2 size-4" viewBox="0 0 24 24">
+                <svg className="size-4" viewBox="0 0 24 24">
                   <path
                     d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
                     fill="#4285F4"
@@ -193,28 +236,30 @@ export function AuthForm({
                   />
                 </svg>
                 Google
-              </Button>
-              <Button
+              </button>
+              <button
                 type="button"
-                variant="outline"
                 disabled
                 title="Em breve"
-                className="w-full"
+                className="flex items-center justify-center gap-2 w-full py-2.5 rounded-lg border border-border bg-white text-sm text-muted-foreground hover:bg-civic-warm-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <svg className="mr-2 size-4" fill="currentColor" viewBox="0 0 24 24">
+                <svg className="size-4" fill="currentColor" viewBox="0 0 24 24">
                   <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
                 </svg>
                 GitHub
-              </Button>
+              </button>
             </div>
             <p className="mt-2 text-center text-xs text-muted-foreground">
               Login social em breve
             </p>
           </div>
 
-          {footer && <div className="mt-6 text-center text-sm">{footer}</div>}
-        </CardContent>
-      </Card>
+          {/* Footer link */}
+          {footer && (
+            <div className="mt-6 text-center text-sm">{footer}</div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

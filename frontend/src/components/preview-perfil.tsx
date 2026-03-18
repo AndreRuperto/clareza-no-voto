@@ -1,48 +1,94 @@
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { RaioXCard } from "@/components/raio-x-card";
+import { SkeletonRaioX } from "@/components/skeleton";
+import { fetchPoliticos } from "@/lib/api";
+
+interface Politico {
+  id: number;
+  nome: string;
+  partido: string | null;
+  estado: string | null;
+  cargo_atual: string;
+  foto_url: string | null;
+}
 
 export function PreviewPerfil() {
+  const [politicos, setPoliticos] = useState<Politico[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchPoliticos("cargo=deputado&per_page=3")
+      .then((data: Politico[]) => {
+        setPoliticos(Array.isArray(data) ? data.slice(0, 3) : []);
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
+
   return (
-    <section className="py-16 px-4 bg-gray-50">
-      <div className="max-w-4xl mx-auto">
-        <h2 className="text-3xl font-bold text-center mb-8">
-          Perfil do Político
-        </h2>
-        <Card className="max-w-2xl mx-auto">
-          <CardContent className="p-6">
-            <div className="flex items-center gap-4 mb-6">
-              <div className="w-16 h-16 rounded-full bg-blue-200 flex items-center justify-center text-2xl font-bold text-blue-800">
-                MS
-              </div>
-              <div>
-                <h3 className="text-xl font-bold">Maria Silva</h3>
-                <div className="flex gap-2 mt-1">
-                  <Badge variant="secondary">PT</Badge>
-                  <Badge variant="outline">SP</Badge>
-                  <Badge>Deputada</Badge>
-                </div>
-              </div>
-            </div>
-            <div className="grid grid-cols-3 gap-4 text-center">
-              <div>
-                <p className="text-2xl font-bold text-blue-600">87%</p>
-                <p className="text-sm text-gray-500">Presença</p>
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-green-600">12</p>
-                <p className="text-sm text-gray-500">Proposições</p>
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-red-600">R$ 45k</p>
-                <p className="text-sm text-gray-500">Gastos/mês</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <p className="text-center text-gray-500 mt-4">
-          Crie sua conta para ver perfis completos com votações, gastos e
-          promessas.
+    <section className="py-20 px-4 bg-civic-warm-50">
+      <div className="max-w-5xl mx-auto">
+        {/* Section title */}
+        <div className="text-center mb-4">
+          <h2 className="text-3xl font-bold text-civic-blue">
+            Veja um perfil
+          </h2>
+          <div className="w-12 h-1 bg-civic-amber rounded-full mx-auto mt-3" />
+        </div>
+        <p className="text-center text-muted-foreground mb-10 max-w-lg mx-auto">
+          Cada politico tem um raio-x completo com presenca, gastos e historico
+          etico atualizado.
         </p>
+
+        {/* Cards grid */}
+        {loading ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <SkeletonRaioX />
+            <SkeletonRaioX />
+            <SkeletonRaioX />
+          </div>
+        ) : politicos.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {politicos.map((p, i) => (
+              <div
+                key={p.id}
+                className="animate-fade-in"
+                style={{ animationDelay: `${0.1 + i * 0.1}s` }}
+              >
+                <RaioXCard
+                  politicoId={p.id}
+                  nome={p.nome}
+                  partido={p.partido}
+                  estado={p.estado}
+                  cargo_atual={p.cargo_atual}
+                  foto_url={p.foto_url}
+                />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-center text-muted-foreground py-8">
+            Nenhum politico disponivel no momento.
+          </p>
+        )}
+
+        {/* CTA */}
+        <div className="text-center mt-10">
+          <Link href="/busca">
+            <Button
+              variant="outline"
+              className="border-civic-blue/20 text-civic-blue hover:bg-civic-blue-muted/50 gap-2"
+            >
+              Explorar todos os politicos
+              <ArrowRight className="w-4 h-4" />
+            </Button>
+          </Link>
+        </div>
       </div>
     </section>
   );

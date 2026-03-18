@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { VotosBar, ResultadoBadge } from "@/components/votos-bar";
+import { EmptyState } from "@/components/empty-state";
 import { fetchVotacoes } from "@/lib/api";
 import { VOTO_CONFIG, parseDescricao, formatDate } from "@/lib/votacao-utils";
+import { Vote } from "lucide-react";
 
 interface Votacao {
   id: number;
@@ -28,59 +30,137 @@ export function TabVotacoes({ politicoId }: { politicoId: number }) {
       .finally(() => setLoading(false));
   }, [politicoId]);
 
-  if (loading) return <p className="py-8 text-center text-gray-400">Carregando votações...</p>;
+  if (loading)
+    return (
+      <div className="py-12 text-center text-muted-foreground animate-pulse-soft">
+        Carregando votacoes...
+      </div>
+    );
 
   if (data.length === 0)
-    return <p className="py-8 text-center text-gray-400">Nenhuma votação registrada.</p>;
+    return (
+      <EmptyState
+        icon={Vote}
+        title="Nenhuma votacao registrada"
+        description="Ainda nao ha votacoes registradas para este politico."
+      />
+    );
+
+  // Compute summary counts
+  const voteCounts = { sim: 0, nao: 0, abstencao: 0, outro: 0 };
+  for (const v of data) {
+    const k = v.voto?.toLowerCase() || "";
+    if (k === "sim") voteCounts.sim++;
+    else if (k === "nao" || k === "não") voteCounts.nao++;
+    else if (k === "abstencao" || k === "abstenção") voteCounts.abstencao++;
+    else voteCounts.outro++;
+  }
+  const totalVotos = data.length;
 
   return (
-    <div className="space-y-3">
-      <p className="text-sm text-gray-500 mb-4">{data.length} votação(ões) registrada(s)</p>
-      {data.map((v) => {
+    <div className="space-y-4 animate-fade-in">
+      {/* Summary bar */}
+      <div className="rounded-xl border border-muted/40 bg-card p-4">
+        <p className="text-sm font-medium text-muted-foreground mb-2">
+          <span className="text-lg font-bold text-foreground tabular-nums">{totalVotos}</span>{" "}
+          votos no total
+        </p>
+        <div className="flex h-2.5 rounded-full overflow-hidden bg-muted/30">
+          {voteCounts.sim > 0 && (
+            <div
+              className="bg-civic-green transition-all duration-700"
+              style={{ width: `${(voteCounts.sim / totalVotos) * 100}%` }}
+            />
+          )}
+          {voteCounts.abstencao > 0 && (
+            <div
+              className="bg-gray-400 transition-all duration-700"
+              style={{ width: `${(voteCounts.abstencao / totalVotos) * 100}%` }}
+            />
+          )}
+          {voteCounts.nao > 0 && (
+            <div
+              className="bg-civic-red transition-all duration-700"
+              style={{ width: `${(voteCounts.nao / totalVotos) * 100}%` }}
+            />
+          )}
+          {voteCounts.outro > 0 && (
+            <div
+              className="bg-gray-300 transition-all duration-700"
+              style={{ width: `${(voteCounts.outro / totalVotos) * 100}%` }}
+            />
+          )}
+        </div>
+        <div className="flex gap-4 mt-2 text-xs text-muted-foreground">
+          <span className="inline-flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-civic-green" /> Sim: {voteCounts.sim}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-civic-red" /> Nao: {voteCounts.nao}
+          </span>
+          {voteCounts.abstencao > 0 && (
+            <span className="inline-flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-gray-400" /> Abstencao: {voteCounts.abstencao}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Votacao cards */}
+      {data.map((v, i) => {
         const votoKey = v.voto?.toLowerCase() || "";
         const config = VOTO_CONFIG[votoKey];
         const Icon = config?.icon;
         const { titulo, votos } = parseDescricao(v.descricao || "");
 
+        const borderColor = votoKey === "sim"
+          ? "border-l-civic-green"
+          : votoKey === "nao" || votoKey === "não"
+            ? "border-l-civic-red"
+            : votoKey === "abstencao" || votoKey === "abstenção"
+              ? "border-l-civic-yellow"
+              : "border-l-gray-300";
+
         return (
           <div
             key={v.id}
-            className={`border border-l-4 rounded-lg p-4 hover:shadow-md transition-shadow bg-white ${config?.bgCard || "border-l-gray-300"}`}
+            className={`border border-l-4 rounded-xl p-4 bg-card card-hover animate-fade-in-up ${borderColor}`}
+            style={{ animationDelay: `${Math.min(i * 50, 500)}ms` }}
           >
-            {/* Header: título + voto badge */}
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex-1 min-w-0">
-                <p className="font-semibold text-gray-900 leading-snug">
-                  {v.resumo_simples || titulo}
-                </p>
-              </div>
-
-              {config && (
-                <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-semibold border shrink-0 ${config.color}`}>
-                  {Icon && <Icon className="w-4 h-4" />}
-                  {config.label}
-                </div>
-              )}
-
-              {!config && v.voto && (
-                <Badge variant="secondary" className="text-sm shrink-0">
-                  {v.voto}
-                </Badge>
-              )}
+            {/* Header: description + date badge */}
+            <div className="flex items-start justify-between gap-3">
+              <p className="font-semibold text-foreground leading-snug flex-1 min-w-0">
+                {v.resumo_simples || titulo}
+              </p>
+              <span className="shrink-0 text-xs font-medium text-muted-foreground bg-muted/50 px-2 py-0.5 rounded-full tabular-nums">
+                {formatDate(v.data)}
+              </span>
             </div>
 
-            {/* Barra de votos */}
+            {/* Vote badge */}
+            <div className="flex items-center gap-2 mt-2">
+              {config && (
+                <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${config.color}`}>
+                  {Icon && <Icon className="w-3.5 h-3.5" />}
+                  {config.label}
+                </span>
+              )}
+              {!config && v.voto && (
+                <Badge variant="secondary" className="text-xs">{v.voto}</Badge>
+              )}
+              <ResultadoBadge resultado={votos.resultado} />
+            </div>
+
+            {/* Votos bar */}
             <div className="mt-3">
               <VotosBar votos={votos} />
             </div>
 
-            {/* Footer: data, casa, resultado */}
-            <div className="flex items-center gap-3 mt-3 pt-3 border-t border-gray-100 text-sm text-gray-500">
-              <span>{formatDate(v.data)}</span>
-              <Badge variant="outline" className="text-xs font-normal">
-                {v.casa === "camara" ? "Câmara" : "Senado"}
+            {/* Footer */}
+            <div className="flex items-center gap-2 mt-3 pt-2 border-t border-muted/30 text-xs text-muted-foreground">
+              <Badge variant="outline" className="text-[10px] font-normal">
+                {v.casa === "camara" ? "Camara" : "Senado"}
               </Badge>
-              <ResultadoBadge resultado={votos.resultado} />
             </div>
           </div>
         );

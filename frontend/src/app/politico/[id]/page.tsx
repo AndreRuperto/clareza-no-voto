@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PerfilHeader } from "@/components/perfil-header";
 import { TabVotacoes } from "@/components/tab-votacoes";
@@ -11,7 +12,18 @@ import { TabPromessas } from "@/components/tab-promessas";
 import { TabImpacto } from "@/components/tab-impacto";
 import { TabEtica } from "@/components/tab-etica";
 import { Navbar } from "@/components/navbar";
+import { SkeletonProfile } from "@/components/skeleton";
 import { fetchPolitico } from "@/lib/api";
+import {
+  Vote,
+  Receipt,
+  Calendar,
+  ScrollText,
+  TrendingUp,
+  Scale,
+  AlertCircle,
+  ArrowLeft,
+} from "lucide-react";
 
 interface Politico {
   id: number;
@@ -32,7 +44,7 @@ export default function PoliticoPage() {
     if (id) {
       fetchPolitico(id)
         .then(setPolitico)
-        .catch(() => setError("Político não encontrado"));
+        .catch(() => setError("Politico nao encontrado"));
     }
   }, [id]);
 
@@ -40,8 +52,19 @@ export default function PoliticoPage() {
     return (
       <>
         <Navbar />
-        <div className="max-w-4xl mx-auto py-16 text-center">
-          <p className="text-xl text-red-500">{error}</p>
+        <div className="max-w-5xl mx-auto py-20 px-4 text-center animate-fade-in">
+          <AlertCircle className="w-12 h-12 text-civic-red mx-auto mb-4" />
+          <p className="text-xl font-semibold text-foreground mb-2">{error}</p>
+          <p className="text-sm text-muted-foreground mb-6">
+            O politico que voce procura nao foi encontrado.
+          </p>
+          <Link
+            href="/busca"
+            className="inline-flex items-center gap-2 text-civic-blue hover:underline transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Voltar para busca
+          </Link>
         </div>
       </>
     );
@@ -51,8 +74,8 @@ export default function PoliticoPage() {
     return (
       <>
         <Navbar />
-        <div className="max-w-4xl mx-auto py-16 text-center">
-          <p className="text-gray-400">Carregando...</p>
+        <div className="max-w-5xl mx-auto py-8 px-4 animate-fade-in">
+          <SkeletonProfile />
         </div>
       </>
     );
@@ -61,34 +84,56 @@ export default function PoliticoPage() {
   return (
     <>
       <Navbar />
-      <div className="max-w-4xl mx-auto py-8 px-4">
+      <div className="max-w-5xl mx-auto py-8 px-4">
         <PerfilHeader politico={politico} />
 
-        <Tabs defaultValue="votacoes">
-          <TabsList variant="line" className="flex-wrap mb-4">
-            <TabsTrigger value="votacoes">Votações</TabsTrigger>
-            <TabsTrigger value="gastos">Gastos</TabsTrigger>
-            <TabsTrigger value="presenca">Presença</TabsTrigger>
-            <TabsTrigger value="promessas">Promessas</TabsTrigger>
-            <TabsTrigger value="impacto">Impacto</TabsTrigger>
-            <TabsTrigger value="etica">Ética</TabsTrigger>
-          </TabsList>
-          <TabsContent value="votacoes">
+        <Tabs defaultValue="votacoes" className="mt-8">
+          <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+            <TabsList variant="line" className="flex-nowrap mb-6 min-w-max">
+              <TabsTrigger value="votacoes" className="inline-flex items-center gap-1.5">
+                <Vote className="w-4 h-4" />
+                <span className="hidden sm:inline">Votacoes</span>
+                <span className="sm:hidden">Votos</span>
+              </TabsTrigger>
+              <TabsTrigger value="gastos" className="inline-flex items-center gap-1.5">
+                <Receipt className="w-4 h-4" />
+                Gastos
+              </TabsTrigger>
+              <TabsTrigger value="presenca" className="inline-flex items-center gap-1.5">
+                <Calendar className="w-4 h-4" />
+                Presenca
+              </TabsTrigger>
+              <TabsTrigger value="promessas" className="inline-flex items-center gap-1.5">
+                <ScrollText className="w-4 h-4" />
+                Promessas
+              </TabsTrigger>
+              <TabsTrigger value="impacto" className="inline-flex items-center gap-1.5">
+                <TrendingUp className="w-4 h-4" />
+                Impacto
+              </TabsTrigger>
+              <TabsTrigger value="etica" className="inline-flex items-center gap-1.5">
+                <Scale className="w-4 h-4" />
+                Etica
+              </TabsTrigger>
+            </TabsList>
+          </div>
+
+          <TabsContent value="votacoes" className="animate-fade-in">
             <TabVotacoes politicoId={id} />
           </TabsContent>
-          <TabsContent value="gastos">
+          <TabsContent value="gastos" className="animate-fade-in">
             <TabGastos politicoId={id} />
           </TabsContent>
-          <TabsContent value="presenca">
+          <TabsContent value="presenca" className="animate-fade-in">
             <TabPresenca politicoId={id} />
           </TabsContent>
-          <TabsContent value="promessas">
+          <TabsContent value="promessas" className="animate-fade-in">
             <TabPromessas politicoId={id} />
           </TabsContent>
-          <TabsContent value="impacto">
+          <TabsContent value="impacto" className="animate-fade-in">
             <TabImpacto politicoId={id} />
           </TabsContent>
-          <TabsContent value="etica">
+          <TabsContent value="etica" className="animate-fade-in">
             <TabEtica politicoId={id} />
           </TabsContent>
         </Tabs>

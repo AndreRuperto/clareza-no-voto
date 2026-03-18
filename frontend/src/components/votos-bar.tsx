@@ -1,5 +1,4 @@
 import { ThumbsUp, ThumbsDown, MinusCircle } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import type { ParsedVotos } from "@/lib/votacao-utils";
 
 export function VotosBar({ votos }: { votos: ParsedVotos }) {
@@ -12,39 +11,52 @@ export function VotosBar({ votos }: { votos: ParsedVotos }) {
 
   return (
     <div className="space-y-1.5">
-      <div className="flex h-2.5 rounded-full overflow-hidden bg-gray-100">
+      {/* Proportional bar */}
+      <div className="flex h-2 rounded-full overflow-hidden bg-muted/30">
         {simPct > 0 && (
-          <div className="bg-green-500 transition-all" style={{ width: `${simPct}%` }} />
+          <div
+            className="bg-civic-green rounded-l-full transition-all duration-700 ease-out"
+            style={{ width: `${simPct}%` }}
+          />
         )}
         {abstPct > 0 && (
-          <div className="bg-gray-400 transition-all" style={{ width: `${abstPct}%` }} />
+          <div
+            className="bg-gray-400 transition-all duration-700 ease-out"
+            style={{ width: `${abstPct}%` }}
+          />
         )}
         {naoPct > 0 && (
-          <div className="bg-red-500 transition-all" style={{ width: `${naoPct}%` }} />
+          <div
+            className="bg-civic-red rounded-r-full transition-all duration-700 ease-out"
+            style={{ width: `${naoPct}%` }}
+          />
         )}
       </div>
 
-      <div className="flex items-center gap-4 text-xs">
+      {/* Legend */}
+      <div className="flex items-center gap-3 text-xs">
         {votos.sim != null && (
-          <div className="flex items-center gap-1">
-            <ThumbsUp className="w-3 h-3 text-green-600" />
-            <span className="text-green-700 font-medium">{votos.sim}</span>
-          </div>
+          <span className="inline-flex items-center gap-1 text-civic-green">
+            <span className="w-2 h-2 rounded-full bg-civic-green" />
+            <span className="font-medium tabular-nums">{votos.sim}</span>
+          </span>
         )}
         {votos.abstencao != null && votos.abstencao > 0 && (
-          <div className="flex items-center gap-1">
-            <MinusCircle className="w-3 h-3 text-gray-400" />
-            <span className="text-gray-500 font-medium">{votos.abstencao}</span>
-          </div>
+          <span className="inline-flex items-center gap-1 text-gray-500">
+            <span className="w-2 h-2 rounded-full bg-gray-400" />
+            <span className="font-medium tabular-nums">{votos.abstencao}</span>
+          </span>
         )}
         {votos.nao != null && (
-          <div className="flex items-center gap-1">
-            <ThumbsDown className="w-3 h-3 text-red-600" />
-            <span className="text-red-700 font-medium">{votos.nao}</span>
-          </div>
+          <span className="inline-flex items-center gap-1 text-civic-red">
+            <span className="w-2 h-2 rounded-full bg-civic-red" />
+            <span className="font-medium tabular-nums">{votos.nao}</span>
+          </span>
         )}
         {votos.total != null && (
-          <span className="text-gray-400 ml-auto">Total: {votos.total}</span>
+          <span className="text-muted-foreground ml-auto tabular-nums">
+            Total: {votos.total}
+          </span>
         )}
       </div>
     </div>
@@ -55,15 +67,17 @@ export function ResultadoBadge({ resultado }: { resultado?: string }) {
   if (!resultado) return null;
 
   const styles: Record<string, string> = {
-    Aprovado: "bg-green-50 text-green-700 border-green-200",
-    Mantido: "bg-blue-50 text-blue-700 border-blue-200",
-    Rejeitado: "bg-red-50 text-red-700 border-red-200",
-    Retirado: "bg-gray-50 text-gray-600 border-gray-200",
+    Aprovado: "bg-civic-green-light text-civic-green",
+    Mantido: "bg-civic-blue-light text-civic-blue",
+    Rejeitado: "bg-civic-red-light text-civic-red",
+    Retirado: "bg-muted/50 text-muted-foreground",
   };
 
   return (
-    <Badge variant="outline" className={`text-xs font-medium ${styles[resultado] || ""}`}>
+    <span
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium transition-colors ${styles[resultado] || "bg-muted/50 text-muted-foreground"}`}
+    >
       {resultado}
-    </Badge>
+    </span>
   );
 }

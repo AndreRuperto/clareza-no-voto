@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
+import { DollarSign, UserX, Users } from "lucide-react";
+import { Navbar } from "@/components/navbar";
 import { Filters } from "@/components/filters";
 import { RankingCard } from "@/components/ranking-card";
 import { RankingTable } from "@/components/ranking-table";
+import { SkeletonCard, SkeletonTable } from "@/components/skeleton";
 import { fetchRankingGastos, fetchRankingPresenca } from "@/lib/api";
 
 interface RankingItem {
@@ -67,122 +68,162 @@ export default function DashboardPage() {
   const totalPoliticos = Math.max(gastosData.length, presencaData.length);
 
   return (
-    <div className="max-w-5xl mx-auto py-8 px-4">
-      <h1 className="text-3xl font-bold mb-6">Dashboard</h1>
+    <>
+      <Navbar />
+      <main className="max-w-5xl mx-auto py-8 px-4">
+        {/* Page header */}
+        <div className="animate-fade-in mb-8">
+          <h1 className="text-3xl font-bold text-foreground tracking-tight">
+            Painel de Transparência
+          </h1>
+          <p className="text-muted-foreground mt-1">
+            Acompanhe gastos, presença e atividade dos parlamentares brasileiros
+          </p>
+        </div>
 
-      {/* Highlight Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-        <RankingCard
-          title="Maior Gastador"
-          value={
-            topGastador
-              ? `R$ ${(topGastador.total_gastos ?? 0).toLocaleString("pt-BR", {
-                  minimumFractionDigits: 2,
-                })}`
-              : "-"
-          }
-          subtitle={
-            topGastador
-              ? `${topGastador.nome} (${topGastador.partido})`
-              : "Sem dados"
-          }
-          color="text-red-600"
-        />
-        <RankingCard
-          title="Mais Faltoso"
-          value={
-            maisFaltoso ? `${maisFaltoso.percentual ?? 0}%` : "-"
-          }
-          subtitle={
-            maisFaltoso
-              ? `${maisFaltoso.nome} (${maisFaltoso.partido})`
-              : "Sem dados"
-          }
-          color="text-yellow-600"
-        />
-        <RankingCard
-          title="Políticos no Ranking"
-          value={String(totalPoliticos)}
-          subtitle="Listados com os filtros atuais"
-          color="text-blue-600"
-        />
-      </div>
-
-      {/* Filters */}
-      <Filters
-        estado={estado}
-        partido={partido}
-        casa={casa}
-        onEstadoChange={(v) => setEstado(v || "all")}
-        onPartidoChange={(v) => setPartido(v || "all")}
-        onCasaChange={(v) => setCasa(v || "all")}
-      />
-
-      {/* Rankings Tabs */}
-      <Tabs
-        defaultValue="gastos"
-        className="mt-6"
-        onValueChange={(v: string | number) => setTab(String(v))}
-      >
-        <TabsList>
-          <TabsTrigger value="gastos">Gastos</TabsTrigger>
-          <TabsTrigger value="presenca">Presença</TabsTrigger>
-        </TabsList>
-        <TabsContent value="gastos" className="mt-4">
+        {/* KPI Cards */}
+        <section className="animate-fade-in">
           {loading ? (
-            <p className="text-gray-400 py-8 text-center">Carregando...</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+              <SkeletonCard />
+              <SkeletonCard />
+              <SkeletonCard />
+            </div>
           ) : (
-            <RankingTable
-              data={gastosData}
-              valueKey="total_gastos"
-              valueLabel="Total Gastos"
-              formatValue={(v) =>
-                `R$ ${Number(v).toLocaleString("pt-BR", {
-                  minimumFractionDigits: 2,
-                })}`
-              }
-            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+              <RankingCard
+                icon={DollarSign}
+                title="Maior Gastador"
+                value={
+                  topGastador
+                    ? `R$ ${(topGastador.total_gastos ?? 0).toLocaleString("pt-BR", {
+                        minimumFractionDigits: 2,
+                      })}`
+                    : "-"
+                }
+                subtitle={
+                  topGastador
+                    ? `${topGastador.nome} (${topGastador.partido})`
+                    : "Sem dados"
+                }
+                color="text-civic-red"
+              />
+              <RankingCard
+                icon={UserX}
+                title="Mais Faltoso"
+                value={
+                  maisFaltoso ? `${maisFaltoso.percentual ?? 0}%` : "-"
+                }
+                subtitle={
+                  maisFaltoso
+                    ? `${maisFaltoso.nome} (${maisFaltoso.partido})`
+                    : "Sem dados"
+                }
+                color="text-civic-amber"
+              />
+              <RankingCard
+                icon={Users}
+                title="Políticos no Ranking"
+                value={String(totalPoliticos)}
+                subtitle="Listados com os filtros atuais"
+                color="text-civic-blue"
+              />
+            </div>
           )}
-        </TabsContent>
-        <TabsContent value="presenca" className="mt-4">
-          {loading ? (
-            <p className="text-gray-400 py-8 text-center">Carregando...</p>
-          ) : (
-            <RankingTable
-              data={presencaData}
-              valueKey="percentual"
-              valueLabel="Presença %"
-              formatValue={(v) => `${v}%`}
-            />
-          )}
-        </TabsContent>
-      </Tabs>
+        </section>
 
-      {/* Pagination */}
-      <div className="flex justify-center gap-4 mt-6">
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={page <= 1}
-          onClick={() => setPage((p) => Math.max(1, p - 1))}
-        >
-          Anterior
-        </Button>
-        <span className="text-sm text-gray-500 self-center">
-          Página {page}
-        </span>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={
-            (tab === "gastos" && gastosData.length < pageSize) ||
-            (tab === "presenca" && presencaData.length < pageSize)
-          }
-          onClick={() => setPage((p) => p + 1)}
-        >
-          Próxima
-        </Button>
-      </div>
-    </div>
+        {/* Filters */}
+        <section className="animate-fade-in mb-6">
+          <Filters
+            estado={estado}
+            partido={partido}
+            casa={casa}
+            onEstadoChange={(v) => setEstado(v || "all")}
+            onPartidoChange={(v) => setPartido(v || "all")}
+            onCasaChange={(v) => setCasa(v || "all")}
+          />
+        </section>
+
+        {/* Tabs */}
+        <section className="animate-fade-in">
+          <div className="flex border-b border-border">
+            <button
+              onClick={() => setTab("gastos")}
+              className={`px-5 py-2.5 text-sm font-medium transition-colors relative ${
+                tab === "gastos"
+                  ? "text-civic-blue"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Gastos
+              {tab === "gastos" && (
+                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-civic-blue rounded-t" />
+              )}
+            </button>
+            <button
+              onClick={() => setTab("presenca")}
+              className={`px-5 py-2.5 text-sm font-medium transition-colors relative ${
+                tab === "presenca"
+                  ? "text-civic-blue"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Presença
+              {tab === "presenca" && (
+                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-civic-blue rounded-t" />
+              )}
+            </button>
+          </div>
+
+          <div className="mt-4">
+            {loading ? (
+              <SkeletonTable />
+            ) : tab === "gastos" ? (
+              <RankingTable
+                data={gastosData}
+                valueKey="total_gastos"
+                valueLabel="Total Gastos"
+                formatValue={(v) =>
+                  `R$ ${Number(v).toLocaleString("pt-BR", {
+                    minimumFractionDigits: 2,
+                  })}`
+                }
+              />
+            ) : (
+              <RankingTable
+                data={presencaData}
+                valueKey="percentual"
+                valueLabel="Presença %"
+                formatValue={(v) => `${v}%`}
+              />
+            )}
+          </div>
+        </section>
+
+        {/* Pagination */}
+        <div className="flex items-center justify-center gap-3 mt-8 animate-fade-in">
+          <button
+            disabled={page <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            className="px-4 py-2 text-sm font-medium rounded-lg border border-border text-foreground hover:bg-civic-warm-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            Anterior
+          </button>
+          <span className="text-sm text-muted-foreground tabular-nums">
+            Página {page}
+          </span>
+          <button
+            disabled={
+              (tab === "gastos" && gastosData.length < pageSize) ||
+              (tab === "presenca" && presencaData.length < pageSize)
+            }
+            onClick={() => setPage((p) => p + 1)}
+            className="px-4 py-2 text-sm font-medium rounded-lg border border-border text-foreground hover:bg-civic-warm-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            Próxima
+          </button>
+        </div>
+      </main>
+    </>
   );
 }

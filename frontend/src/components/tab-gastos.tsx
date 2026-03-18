@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { EmptyState } from "@/components/empty-state";
+import { Receipt, AlertTriangle } from "lucide-react";
 import { fetchGastos } from "@/lib/api";
 
 interface Gasto {
@@ -12,19 +14,50 @@ interface Gasto {
   atipico?: boolean;
 }
 
+const BAR_COLORS = [
+  "bg-civic-blue",
+  "bg-civic-green",
+  "bg-civic-amber",
+  "bg-purple-500",
+  "bg-teal-500",
+  "bg-pink-500",
+  "bg-indigo-500",
+  "bg-orange-500",
+];
+
 export function TabGastos({ politicoId }: { politicoId: number }) {
   const [data, setData] = useState<Gasto[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchGastos(politicoId).then(setData).catch(() => {});
+    setLoading(true);
+    fetchGastos(politicoId)
+      .then(setData)
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, [politicoId]);
 
+  if (loading)
+    return (
+      <div className="py-12 text-center text-muted-foreground animate-pulse-soft">
+        Carregando gastos...
+      </div>
+    );
+
   if (data.length === 0)
-    return <p className="py-4 text-gray-400">Nenhum gasto registrado.</p>;
+    return (
+      <EmptyState
+        icon={Receipt}
+        title="Nenhum gasto registrado"
+        description="Ainda nao ha gastos parlamentares registrados para este politico."
+      />
+    );
 
   const total = data.reduce((s, g) => s + g.valor, 0);
+  const months = new Set(data.map((g) => g.data?.substring(0, 7))).size || 1;
+  const monthlyAvg = total / months;
 
-  // Summary by category
+  // Category breakdown
   const byCategory: Record<string, number> = {};
   for (const g of data) {
     const cat = g.categoria || "Outros";
@@ -34,74 +67,81 @@ export function TabGastos({ politicoId }: { politicoId: number }) {
   const maxCatValue = categories.length > 0 ? categories[0][1] : 1;
 
   return (
-    <div>
-      <p className="text-lg font-semibold mb-3">
-        Total: R$ {total.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
-      </p>
+    <div className="space-y-6 animate-fade-in">
+      {/* Summary */}
+      <div className="rounded-xl border border-muted/40 bg-card p-5">
+        <p className="text-3xl font-extrabold tracking-tight text-foreground tabular-nums">
+          R$ {total.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+        </p>
+        <p className="text-sm text-muted-foreground mt-1">
+          Media mensal:{" "}
+          <span className="font-semibold text-foreground tabular-nums">
+            R$ {monthlyAvg.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+          </span>
+        </p>
+      </div>
 
-      {/* Category summary */}
+      {/* Category breakdown with visual bars */}
       {categories.length > 1 && (
-        <div className="mb-6 space-y-2">
-          <p className="text-sm font-medium text-gray-500 mb-2">
+        <div className="rounded-xl border border-muted/40 bg-card p-5">
+          <h3 className="text-sm font-semibold text-muted-foreground mb-4">
             Gastos por Categoria
-          </p>
-          {categories.map(([cat, val]) => (
-            <div key={cat} className="flex items-center gap-3">
-              <span className="text-sm w-36 truncate" title={cat}>
-                {cat}
-              </span>
-              <div className="flex-1 h-4 bg-gray-100 rounded overflow-hidden">
-                <div
-                  className="h-full bg-blue-500 rounded"
-                  style={{ width: `${(val / maxCatValue) * 100}%` }}
-                />
+          </h3>
+          <div className="space-y-3">
+            {categories.map(([cat, val], idx) => (
+              <div key={cat} className="space-y-1">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-foreground font-medium truncate mr-3" title={cat}>
+                    {cat}
+                  </span>
+                  <span className="text-muted-foreground tabular-nums shrink-0">
+                    R$ {val.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                  </span>
+                </div>
+                <div className="h-3 bg-muted/30 rounded-full overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-700 ease-out ${BAR_COLORS[idx % BAR_COLORS.length]}`}
+                    style={{ width: `${(val / maxCatValue) * 100}%` }}
+                  />
+                </div>
               </div>
-              <span className="text-sm text-gray-600 w-28 text-right">
-                R$ {val.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
-              </span>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       )}
 
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b text-left text-gray-500">
-              <th className="py-2">Data</th>
-              <th className="py-2">Categoria</th>
-              <th className="py-2">Fornecedor</th>
-              <th className="py-2 text-right">Valor</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.map((g) => (
-              <tr
-                key={g.id}
-                className={`border-b ${g.atipico ? "bg-red-50" : ""}`}
-              >
-                <td className="py-2">{g.data}</td>
-                <td className="py-2">{g.categoria || "-"}</td>
-                <td className="py-2">{g.fornecedor || "-"}</td>
-                <td
-                  className={`py-2 text-right ${
-                    g.atipico ? "text-red-600 font-semibold" : ""
-                  }`}
-                >
-                  R${" "}
-                  {g.valor.toLocaleString("pt-BR", {
-                    minimumFractionDigits: 2,
-                  })}
-                  {g.atipico && (
-                    <span className="ml-1 text-xs text-red-500" title="Gasto atipico">
-                      !
-                    </span>
-                  )}
-                </td>
+      {/* Detail table */}
+      <div className="rounded-xl border border-muted/40 bg-card overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-muted/40 text-left text-muted-foreground text-xs uppercase tracking-wider">
+                <th className="py-3 px-4">Data</th>
+                <th className="py-3 px-4">Categoria</th>
+                <th className="py-3 px-4">Fornecedor</th>
+                <th className="py-3 px-4 text-right">Valor</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {data.map((g, i) => (
+                <tr
+                  key={g.id}
+                  className={`border-b border-muted/20 transition-colors hover:bg-muted/10 ${
+                    i % 2 === 0 ? "bg-transparent" : "bg-muted/5"
+                  } ${g.atipico ? "border-l-4 border-l-civic-amber" : ""}`}
+                >
+                  <td className="py-2.5 px-4 tabular-nums text-muted-foreground">{g.data}</td>
+                  <td className="py-2.5 px-4">{g.categoria || "-"}</td>
+                  <td className="py-2.5 px-4 text-muted-foreground">{g.fornecedor || "-"}</td>
+                  <td className={`py-2.5 px-4 text-right tabular-nums ${g.atipico ? "text-civic-amber font-semibold" : ""}`}>
+                    {g.atipico && <AlertTriangle className="w-3.5 h-3.5 inline mr-1 text-civic-amber" />}
+                    R$ {g.valor.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );
