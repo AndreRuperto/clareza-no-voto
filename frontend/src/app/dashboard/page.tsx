@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { DollarSign, UserX, Users } from "lucide-react";
-import { Navbar } from "@/components/navbar";
 import { Filters } from "@/components/filters";
 import { RankingCard } from "@/components/ranking-card";
 import { RankingTable } from "@/components/ranking-table";
@@ -69,7 +68,6 @@ export default function DashboardPage() {
 
   return (
     <>
-      <Navbar />
       <main className="max-w-5xl mx-auto py-8 px-4">
         {/* Page header */}
         <div className="animate-fade-in mb-8">
