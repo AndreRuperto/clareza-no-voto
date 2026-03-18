@@ -68,7 +68,7 @@ export function ResultadoBadge({ resultado }: { resultado?: string }) {
 
   const styles: Record<string, string> = {
     Aprovado: "bg-civic-green-light text-civic-green",
-    Mantido: "bg-civic-blue-light text-civic-blue",
+    Mantido: "bg-civic-blue text-white",
     Rejeitado: "bg-civic-red-light text-civic-red",
     Retirado: "bg-muted/50 text-muted-foreground",
   };
