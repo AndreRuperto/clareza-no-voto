@@ -172,16 +172,16 @@ export function RaioXCard({
         compact ? "p-3" : "p-0"
       )}
     >
-      <CardContent className={compact ? "p-0" : ""}>
+      <CardContent className={compact ? "p-0" : "p-6 sm:p-8"}>
         <div
           className={cn(
             compact
-              ? "flex items-center gap-3"
-              : "flex flex-col gap-4"
+              ? "flex items-center gap-4"
+              : "flex flex-col gap-6"
           )}
         >
           {/* Header: avatar + info */}
-          <div className={cn("flex items-center gap-3", compact && "flex-1 min-w-0")}>
+          <div className={cn("flex items-center gap-4", compact && "flex-1 min-w-0")}>
             <div
               className={cn(
                 "rounded-full ring-2 ring-[#1e3a5f]/40 shrink-0",
@@ -200,23 +200,23 @@ export function RaioXCard({
               <h3
                 className={cn(
                   "font-semibold text-[#1e3a5f] truncate",
-                  compact ? "text-sm" : "text-base"
+                  compact ? "text-sm" : "text-lg"
                 )}
               >
                 {nome}
               </h3>
-              <div className="flex flex-wrap gap-1 mt-0.5">
+              <div className="flex flex-wrap gap-1.5 mt-1">
                 {partido && (
-                  <Badge variant="secondary" className="text-[10px] h-4 px-1.5">
+                  <Badge variant="secondary" className="text-[10px] h-5 px-2">
                     {partido}
                   </Badge>
                 )}
                 {estado && (
-                  <Badge variant="outline" className="text-[10px] h-4 px-1.5">
+                  <Badge variant="outline" className="text-[10px] h-5 px-2">
                     {estado}
                   </Badge>
                 )}
-                <Badge className="text-[10px] h-4 px-1.5 bg-[#1e3a5f]">
+                <Badge className="text-[10px] h-5 px-2 bg-[#1e3a5f]">
                   {cargo_atual.charAt(0).toUpperCase() + cargo_atual.slice(1)}
                 </Badge>
               </div>
@@ -226,37 +226,37 @@ export function RaioXCard({
           {/* Metrics */}
           <div
             className={cn(
-              "grid gap-3",
+              "grid",
               compact
-                ? "grid-cols-3 ml-auto shrink-0"
-                : "grid-cols-1 sm:grid-cols-3"
+                ? "gap-4 grid-cols-3 ml-auto shrink-0"
+                : "gap-6 grid-cols-3 border-t pt-5"
             )}
           >
             {/* Presenca */}
-            <div className="flex flex-col items-center gap-1">
+            <div className="flex flex-col items-center gap-2">
               <CircularProgress
                 value={presencaPct}
-                size={compact ? 40 : 64}
-                strokeWidth={compact ? 3 : 4}
+                size={compact ? 40 : 72}
+                strokeWidth={compact ? 3 : 5}
               />
-              <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
+              <span className={cn("text-muted-foreground flex items-center gap-0.5", compact ? "text-[10px]" : "text-xs")}>
                 <Calendar className="h-3 w-3" />
-                Presenca
+                Presença
               </span>
             </div>
 
             {/* Gastos */}
-            <div className="flex flex-col items-center gap-1">
+            <div className="flex flex-col items-center gap-2">
               <div
                 className={cn(
                   "flex flex-col items-center justify-center",
-                  compact ? "h-10" : "h-16"
+                  compact ? "h-10" : "h-[72px]"
                 )}
               >
                 <span
                   className={cn(
                     "font-semibold text-[#1e3a5f] tabular-nums",
-                    compact ? "text-xs" : "text-sm"
+                    compact ? "text-xs" : "text-sm leading-tight text-center"
                   )}
                 >
                   {gastosMensal !== null
@@ -266,8 +266,8 @@ export function RaioXCard({
                 {gastosMensal !== null && (
                   <div
                     className={cn(
-                      "bg-muted/40 rounded-full overflow-hidden mt-1",
-                      compact ? "w-10 h-1" : "w-16 h-1.5"
+                      "bg-muted/40 rounded-full overflow-hidden mt-1.5",
+                      compact ? "w-10 h-1" : "w-20 h-2"
                     )}
                   >
                     <div
@@ -279,24 +279,24 @@ export function RaioXCard({
                   </div>
                 )}
               </div>
-              <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
+              <span className={cn("text-muted-foreground flex items-center gap-0.5", compact ? "text-[10px]" : "text-xs")}>
                 <Wallet className="h-3 w-3" />
                 Gastos
               </span>
             </div>
 
             {/* Etica */}
-            <div className="flex flex-col items-center gap-1">
+            <div className="flex flex-col items-center gap-2">
               <div
                 className={cn(
                   "flex items-center justify-center",
-                  compact ? "h-10" : "h-16"
+                  compact ? "h-10" : "h-[72px]"
                 )}
               >
                 {eticaCounts !== null ? (
                   <span
                     className={cn(
-                      "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-medium",
+                      "inline-flex items-center gap-1 rounded-full border px-3 py-1.5 font-medium text-center",
                       compact ? "text-[10px]" : "text-xs",
                       getEticaColor(eticaCounts.em_andamento)
                     )}
@@ -312,9 +312,9 @@ export function RaioXCard({
                   <span className="text-xs text-muted-foreground">N/D</span>
                 )}
               </div>
-              <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
+              <span className={cn("text-muted-foreground flex items-center gap-0.5", compact ? "text-[10px]" : "text-xs")}>
                 <Scale className="h-3 w-3" />
-                Etica
+                Ética
               </span>
             </div>
           </div>
