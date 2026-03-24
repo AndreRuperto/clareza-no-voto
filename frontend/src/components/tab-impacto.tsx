@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { fetchIndicadores, fetchRedesSociais } from "@/lib/api";
 import { TrendingUp, TrendingDown, Minus, ArrowUpRight, ArrowDownRight } from "lucide-react";
+import { FaInstagram, FaXTwitter, FaYoutube, FaTiktok } from "react-icons/fa6";
+import type { IconType } from "react-icons";
 
 interface RedeSocial {
   id: number;
@@ -14,11 +16,11 @@ interface RedeSocial {
   data_atualizacao: string | null;
 }
 
-const PLATFORM_CONFIG: Record<string, { label: string; color: string; icon: string }> = {
-  instagram: { label: "Instagram", color: "#E4405F", icon: "📸" },
-  twitter: { label: "X (Twitter)", color: "#000000", icon: "𝕏" },
-  youtube: { label: "YouTube", color: "#FF0000", icon: "▶" },
-  tiktok: { label: "TikTok", color: "#010101", icon: "♪" },
+const PLATFORM_CONFIG: Record<string, { label: string; color: string; bg: string; Icon: IconType }> = {
+  instagram: { label: "Instagram", color: "#fff", bg: "linear-gradient(135deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888)", Icon: FaInstagram },
+  twitter: { label: "X (Twitter)", color: "#fff", bg: "#000000", Icon: FaXTwitter },
+  youtube: { label: "YouTube", color: "#fff", bg: "#FF0000", Icon: FaYoutube },
+  tiktok: { label: "TikTok", color: "#fff", bg: "#010101", Icon: FaTiktok },
 };
 
 function formatFollowers(n: number): string {
@@ -202,21 +204,19 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
             {redes
               .sort((a, b) => (b.seguidores || 0) - (a.seguidores || 0))
               .map((r) => {
-                const cfg = PLATFORM_CONFIG[r.plataforma] || {
-                  label: r.plataforma,
-                  color: "#6b7280",
-                  icon: "🔗",
-                };
+                const cfg = PLATFORM_CONFIG[r.plataforma];
+                if (!cfg) return null;
+                const { Icon } = cfg;
                 return (
                   <div
                     key={r.id}
                     className="flex flex-col items-center gap-2 rounded-xl border border-muted/30 p-4 hover:border-muted/60 transition-colors"
                   >
                     <div
-                      className="w-10 h-10 rounded-full flex items-center justify-center text-white text-lg font-bold"
-                      style={{ backgroundColor: cfg.color }}
+                      className="w-11 h-11 rounded-full flex items-center justify-center"
+                      style={{ background: cfg.bg }}
                     >
-                      {cfg.icon}
+                      <Icon className="w-5 h-5" style={{ color: cfg.color }} />
                     </div>
                     <span className="text-lg font-bold tabular-nums text-foreground">
                       {r.seguidores ? formatFollowers(r.seguidores) : "N/D"}
