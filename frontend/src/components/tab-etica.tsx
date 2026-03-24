@@ -169,7 +169,7 @@ export function TabEtica({ politicoId }: { politicoId: number }) {
                         href={a.fonte_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-civic-blue hover:bg-civic-blue-light transition-colors"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-civic-blue text-white hover:opacity-80 transition-colors"
                       >
                         <ExternalLink className="w-3 h-3" />
                         Ver fonte
