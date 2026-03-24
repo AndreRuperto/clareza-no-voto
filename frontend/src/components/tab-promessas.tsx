@@ -13,22 +13,34 @@ const STATUS_CONFIG: Record<string, { label: string; border: string; badge: stri
     order: 0,
   },
   em_andamento: {
-    label: "Em andamento",
+    label: "Em Andamento",
     border: "border-l-civic-amber",
     badge: "bg-civic-yellow-light text-civic-amber",
     order: 1,
+  },
+  parcialmente_cumprida: {
+    label: "Parcialmente Cumprida",
+    border: "border-l-civic-amber",
+    badge: "bg-civic-yellow-light text-civic-amber",
+    order: 1,
+  },
+  nao_cumprida: {
+    label: "Não Cumprida",
+    border: "border-l-civic-red",
+    badge: "bg-civic-red-light text-civic-red",
+    order: 3,
   },
   descumprida: {
     label: "Descumprida",
     border: "border-l-civic-red",
     badge: "bg-civic-red-light text-civic-red",
-    order: 2,
+    order: 3,
   },
   impossivel_avaliar: {
-    label: "Impossível avaliar",
+    label: "Impossível Avaliar",
     border: "border-l-gray-400",
     badge: "bg-muted/50 text-muted-foreground",
-    order: 3,
+    order: 4,
   },
 };
 
