@@ -106,7 +106,7 @@ export function TabPresenca({ politicoId }: { politicoId: number }) {
     <div className="space-y-6 animate-fade-in">
       {/* Summary row */}
       <div className="flex flex-col sm:flex-row items-center gap-6 rounded-xl border border-muted/40 bg-card p-5">
-        <CircularProgress value={pct} size={96} strokeWidth={5} />
+        <CircularProgress value={pct} size={140} strokeWidth={7} />
         <div className="flex gap-6 text-center sm:text-left">
           <div>
             <p className="text-2xl font-bold text-foreground tabular-nums">
