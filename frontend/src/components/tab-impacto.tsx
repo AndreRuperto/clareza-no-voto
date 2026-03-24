@@ -2,8 +2,30 @@
 
 import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
-import { fetchIndicadores } from "@/lib/api";
+import { fetchIndicadores, fetchRedesSociais } from "@/lib/api";
 import { TrendingUp, TrendingDown, Minus, ArrowUpRight, ArrowDownRight } from "lucide-react";
+
+interface RedeSocial {
+  id: number;
+  plataforma: string;
+  username: string | null;
+  seguidores: number | null;
+  engajamento_medio: number | null;
+  data_atualizacao: string | null;
+}
+
+const PLATFORM_CONFIG: Record<string, { label: string; color: string; icon: string }> = {
+  instagram: { label: "Instagram", color: "#E4405F", icon: "📸" },
+  twitter: { label: "X (Twitter)", color: "#000000", icon: "𝕏" },
+  youtube: { label: "YouTube", color: "#FF0000", icon: "▶" },
+  tiktok: { label: "TikTok", color: "#010101", icon: "♪" },
+};
+
+function formatFollowers(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(".", ",")}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(0)}k`;
+  return n.toLocaleString("pt-BR");
+}
 
 interface Indicador {
   id: number;
@@ -117,13 +139,19 @@ function TrendBadge({ current, previous }: { current: number; previous: number }
 
 export function TabImpacto({ politicoId }: { politicoId: number }) {
   const [data, setData] = useState<Indicador[]>([]);
+  const [redes, setRedes] = useState<RedeSocial[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     setLoading(true);
-    fetchIndicadores(politicoId)
-      .then(setData)
-      .catch(() => {})
+    Promise.all([
+      fetchIndicadores(politicoId).catch(() => []),
+      fetchRedesSociais(politicoId).catch(() => []),
+    ])
+      .then(([ind, rs]) => {
+        setData(ind);
+        setRedes(rs);
+      })
       .finally(() => setLoading(false));
   }, [politicoId]);
 
@@ -134,7 +162,7 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
       </div>
     );
 
-  if (data.length === 0)
+  if (data.length === 0 && redes.length === 0)
     return (
       <EmptyState
         icon={TrendingUp}
@@ -157,8 +185,59 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
 
   const colors = ["#2563eb", "#16a34a", "#d97706", "#dc2626", "#7c3aed", "#0891b2"];
 
+  const totalSeguidores = redes.reduce((sum, r) => sum + (r.seguidores || 0), 0);
+
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-fade-in">
+    <div className="space-y-6 animate-fade-in">
+      {/* Redes Sociais */}
+      {redes.length > 0 && (
+        <div className="rounded-xl border border-muted/40 bg-card p-5">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-semibold text-foreground">Redes Sociais</h3>
+            <span className="text-xs text-muted-foreground">
+              Total: <span className="font-semibold text-foreground">{formatFollowers(totalSeguidores)}</span> seguidores
+            </span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {redes
+              .sort((a, b) => (b.seguidores || 0) - (a.seguidores || 0))
+              .map((r) => {
+                const cfg = PLATFORM_CONFIG[r.plataforma] || {
+                  label: r.plataforma,
+                  color: "#6b7280",
+                  icon: "🔗",
+                };
+                return (
+                  <div
+                    key={r.id}
+                    className="flex flex-col items-center gap-2 rounded-xl border border-muted/30 p-4 hover:border-muted/60 transition-colors"
+                  >
+                    <div
+                      className="w-10 h-10 rounded-full flex items-center justify-center text-white text-lg font-bold"
+                      style={{ backgroundColor: cfg.color }}
+                    >
+                      {cfg.icon}
+                    </div>
+                    <span className="text-lg font-bold tabular-nums text-foreground">
+                      {r.seguidores ? formatFollowers(r.seguidores) : "N/D"}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground font-medium">
+                      {cfg.label}
+                    </span>
+                    {r.engajamento_medio && (
+                      <span className="text-[10px] text-muted-foreground">
+                        ~{formatFollowers(r.engajamento_medio)}/post
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+          </div>
+        </div>
+      )}
+
+      {/* Indicadores */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       {Object.entries(grouped).map(([nome, indicators], gi) => {
         const latest = indicators[indicators.length - 1];
         const previous = indicators.length >= 2 ? indicators[indicators.length - 2] : null;
@@ -243,6 +322,7 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
           </div>
         );
       })}
+      </div>
     </div>
   );
 }

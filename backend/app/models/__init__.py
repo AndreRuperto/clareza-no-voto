@@ -6,6 +6,7 @@ from app.models.promessa import Promessa
 from app.models.indicador import IndicadorImpacto
 from app.models.etica import ApontamentoEtico
 from app.models.usuario import Usuario, usuario_politico_seguido
+from app.models.rede_social import RedeSocial
 
 __all__ = [
     "Politico",
@@ -18,4 +19,5 @@ __all__ = [
     "ApontamentoEtico",
     "Usuario",
     "usuario_politico_seguido",
+    "RedeSocial",
 ]

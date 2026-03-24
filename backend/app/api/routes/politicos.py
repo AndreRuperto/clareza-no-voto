@@ -111,3 +111,27 @@ async def get_politico_indicadores(
     if not politico:
         raise HTTPException(status_code=404, detail="Politico nao encontrado")
     return await get_indicadores(db, uf=politico.estado)
+
+
+@router.get("/politicos/{politico_id}/redes-sociais")
+async def get_politico_redes_sociais(
+    politico_id: int, db: AsyncSession = Depends(get_db)
+):
+    from sqlalchemy import select
+    from app.models.rede_social import RedeSocial
+
+    result = await db.execute(
+        select(RedeSocial).where(RedeSocial.politico_id == politico_id)
+    )
+    rows = result.scalars().all()
+    return [
+        {
+            "id": r.id,
+            "plataforma": r.plataforma,
+            "username": r.username,
+            "seguidores": r.seguidores,
+            "engajamento_medio": r.engajamento_medio,
+            "data_atualizacao": str(r.data_atualizacao) if r.data_atualizacao else None,
+        }
+        for r in rows
+    ]

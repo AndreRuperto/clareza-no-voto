@@ -84,6 +84,7 @@ export const fetchPresenca = (id: number) => apiFetch(`/politicos/${id}/presenca
 export const fetchPromessas = (id: number) => apiFetch(`/politicos/${id}/promessas`);
 export const fetchEtica = (id: number) => apiFetch(`/politicos/${id}/etica`);
 export const fetchIndicadores = (id: number) => apiFetch(`/politicos/${id}/indicadores`);
+export const fetchRedesSociais = (id: number) => apiFetch(`/politicos/${id}/redes-sociais`);
 
 // Auth
 export const registerUser = (data: { email: string; senha: string; nome: string }) =>
