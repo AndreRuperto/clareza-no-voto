@@ -10,7 +10,6 @@ interface PresencaItem {
   id: number;
   data: string;
   presente: boolean;
-  justificativa: string | null;
 }
 
 function groupByMonth(items: PresencaItem[]): Record<string, PresencaItem[]> {
@@ -119,7 +118,6 @@ export function TabPresenca({ politicoId }: { politicoId: number }) {
               <tr className="border-b border-muted/40 text-left text-muted-foreground text-xs uppercase tracking-wider">
                 <th className="py-3 px-4">Data</th>
                 <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4">Justificativa</th>
               </tr>
             </thead>
             <tbody>
@@ -141,9 +139,6 @@ export function TabPresenca({ politicoId }: { politicoId: number }) {
                         Ausente
                       </span>
                     )}
-                  </td>
-                  <td className="py-2.5 px-4 text-muted-foreground">
-                    {p.justificativa || "-"}
                   </td>
                 </tr>
               ))}
