@@ -32,7 +32,7 @@ export function PreviewPerfil() {
 
   return (
     <section className="py-20 px-4 bg-civic-warm-50">
-      <div className="max-w-5xl mx-auto">
+      <div className="max-w-6xl mx-auto">
         {/* Section title */}
         <div className="text-center mb-4">
           <h2 className="text-3xl font-bold text-civic-blue">
@@ -53,7 +53,7 @@ export function PreviewPerfil() {
             <SkeletonRaioX />
           </div>
         ) : politicos.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {politicos.map((p, i) => (
               <div
                 key={p.id}

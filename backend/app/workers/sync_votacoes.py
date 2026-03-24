@@ -10,12 +10,31 @@ from app.core.config import settings
 logger = logging.getLogger(__name__)
 
 
-def parse_votacao_camara(raw: dict) -> dict:
+def parse_votacao_camara(raw: dict, detalhe: dict | None = None) -> dict:
+    # Build resumo_simples from proposicoesAfetadas ementa or descUltimaAberturaVotacao
+    resumo = None
+    if detalhe:
+        afetadas = detalhe.get("proposicoesAfetadas") or []
+        if afetadas:
+            ementa = afetadas[0].get("ementa", "")
+            sigla = afetadas[0].get("siglaTipo", "")
+            numero = afetadas[0].get("numero", "")
+            ano = afetadas[0].get("ano", "")
+            prefixo = f"{sigla} {numero}/{ano}" if sigla and numero else ""
+            resumo = f"{prefixo}: {ementa}".strip(": ") if ementa else prefixo or None
+        if not resumo:
+            resumo = detalhe.get("descUltimaAberturaVotacao")
+
+    aprovacao = raw.get("aprovacao")
+    resultado = "aprovado" if aprovacao == 1 else "rejeitado" if aprovacao == 0 else str(aprovacao) if aprovacao is not None else None
+
     return {
+        "id_externo": str(raw.get("id", "")),
         "proposicao_id": str(raw["proposicao"]["id"]) if raw.get("proposicao") and raw["proposicao"].get("id") else None,
         "data": date.fromisoformat(raw.get("data", "").split("T")[0]) if raw.get("data") else None,
         "descricao": raw.get("descricao"),
-        "resultado": str(raw["aprovacao"]) if raw.get("aprovacao") is not None else None,
+        "resumo_simples": resumo,
+        "resultado": resultado,
         "casa": "camara",
     }
 
@@ -55,6 +74,15 @@ async def fetch_votacoes_camara(data_inicio: str, data_fim: str) -> list[dict]:
     return all_votacoes
 
 
+async def fetch_votacao_detalhe(client: httpx.AsyncClient, votacao_id: str) -> dict | None:
+    try:
+        response = await client.get(f"{settings.CAMARA_API_BASE_URL}/votacoes/{votacao_id}")
+        response.raise_for_status()
+        return response.json().get("dados", {})
+    except httpx.HTTPError:
+        return None
+
+
 async def fetch_votos(votacao_id: str) -> list[dict]:
     url = f"{settings.CAMARA_API_BASE_URL}/votacoes/{votacao_id}/votos"
 
@@ -87,48 +115,65 @@ async def _sync_votacoes_chunk(data_inicio: str, data_fim: str) -> int:
         )
         politico_map = {row.id_externo_camara: row.id for row in result.all()}
 
-        for raw in raw_votacoes:
-            parsed = parse_votacao_camara(raw)
-            if not parsed["data"]:
-                continue
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            for raw in raw_votacoes:
+                votacao_ext_id = str(raw.get("id", ""))
 
-            votacao_ext_id = str(raw.get("id", ""))
-            existing = await db.execute(
-                select(Votacao).where(
-                    Votacao.descricao == parsed["descricao"],
-                    Votacao.data == parsed["data"],
-                    Votacao.casa == "camara",
+                # Fetch detail to get ementa from proposicoesAfetadas
+                detalhe = await fetch_votacao_detalhe(client, votacao_ext_id)
+                parsed = parse_votacao_camara(raw, detalhe)
+                if not parsed["data"]:
+                    continue
+
+                # Match by id_externo first, fallback to descricao+data
+                existing = await db.execute(
+                    select(Votacao).where(Votacao.id_externo == parsed["id_externo"])
                 )
-            )
-            votacao = existing.scalars().first()
-            if not votacao:
-                votacao = Votacao(**parsed)
-                db.add(votacao)
-                await db.flush()
-
-            try:
-                votos = await fetch_votos(votacao_ext_id)
-            except httpx.HTTPError:
-                continue
-
-            for voto_raw in votos:
-                voto = parse_voto(voto_raw)
-                politico_id = politico_map.get(voto["id_externo_camara"])
-                if politico_id and voto["voto"]:
-                    exists = await db.execute(
-                        select(VotoPolitico).where(
-                            VotoPolitico.politico_id == politico_id,
-                            VotoPolitico.votacao_id == votacao.id,
+                votacao = existing.scalars().first()
+                if not votacao:
+                    existing = await db.execute(
+                        select(Votacao).where(
+                            Votacao.descricao == parsed["descricao"],
+                            Votacao.data == parsed["data"],
+                            Votacao.casa == "camara",
                         )
                     )
-                    if not exists.scalars().first():
-                        db.add(
-                            VotoPolitico(
-                                politico_id=politico_id,
-                                votacao_id=votacao.id,
-                                voto=voto["voto"],
+                    votacao = existing.scalars().first()
+                if votacao:
+                    if not votacao.id_externo:
+                        votacao.id_externo = parsed["id_externo"]
+                    if not votacao.resumo_simples and parsed.get("resumo_simples"):
+                        votacao.resumo_simples = parsed["resumo_simples"]
+                    if votacao.resultado in (None, "1", "0", "True", "False") and parsed.get("resultado"):
+                        votacao.resultado = parsed["resultado"]
+                else:
+                    votacao = Votacao(**parsed)
+                    db.add(votacao)
+                    await db.flush()
+
+                try:
+                    votos = await fetch_votos(votacao_ext_id)
+                except httpx.HTTPError:
+                    continue
+
+                for voto_raw in votos:
+                    voto = parse_voto(voto_raw)
+                    politico_id = politico_map.get(voto["id_externo_camara"])
+                    if politico_id and voto["voto"]:
+                        exists = await db.execute(
+                            select(VotoPolitico).where(
+                                VotoPolitico.politico_id == politico_id,
+                                VotoPolitico.votacao_id == votacao.id,
                             )
                         )
+                        if not exists.scalars().first():
+                            db.add(
+                                VotoPolitico(
+                                    politico_id=politico_id,
+                                    votacao_id=votacao.id,
+                                    voto=voto["voto"],
+                                )
+                            )
 
         await db.commit()
 

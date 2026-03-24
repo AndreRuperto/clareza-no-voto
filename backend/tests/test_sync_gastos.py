@@ -1,4 +1,5 @@
 import pytest
+from datetime import date
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from app.workers.sync_gastos import fetch_gastos_deputado, parse_gasto
@@ -15,7 +16,7 @@ def test_parse_gasto():
     }
     result = parse_gasto(raw, politico_id=42)
     assert result["politico_id"] == 42
-    assert result["data"] == "2024-06-15"
+    assert result["data"] == date(2024, 6, 15)
     assert result["valor"] == 1500.50
     assert result["categoria"] == "ALIMENTACAO"
     assert result["fornecedor"] == "Restaurante X"

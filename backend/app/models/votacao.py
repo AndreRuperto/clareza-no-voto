@@ -7,6 +7,7 @@ class Votacao(Base):
     __tablename__ = "votacoes"
 
     id = Column(Integer, primary_key=True, index=True)
+    id_externo = Column(String(100), nullable=True, unique=True, index=True)
     proposicao_id = Column(String(100), nullable=True)
     data = Column(Date, nullable=False)
     descricao = Column(Text, nullable=True)

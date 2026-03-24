@@ -1,4 +1,5 @@
 import pytest
+from datetime import date
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from app.workers.sync_votacoes import (
@@ -14,11 +15,18 @@ def test_parse_votacao_camara():
         "proposicao": {"id": "PL-100-2024"},
         "data": "2024-06-15T14:30:00",
         "descricao": "Votacao do PL 100/2024",
-        "aprovacao": True,
+        "aprovacao": 1,
     }
-    result = parse_votacao_camara(raw)
-    assert result["data"] == "2024-06-15"
+    detalhe = {
+        "proposicoesAfetadas": [
+            {"siglaTipo": "PL", "numero": 100, "ano": 2024, "ementa": "Altera regras de aposentadoria"}
+        ],
+    }
+    result = parse_votacao_camara(raw, detalhe)
+    assert result["data"] == date(2024, 6, 15)
     assert result["descricao"] == "Votacao do PL 100/2024"
+    assert result["resumo_simples"] == "PL 100/2024: Altera regras de aposentadoria"
+    assert result["resultado"] == "aprovado"
     assert result["casa"] == "camara"
 
 
@@ -26,7 +34,19 @@ def test_parse_votacao_camara_no_proposicao():
     raw = {"id": "1", "data": "2024-01-01T00:00:00"}
     result = parse_votacao_camara(raw)
     assert result["proposicao_id"] is None
-    assert result["data"] == "2024-01-01"
+    assert result["data"] == date(2024, 1, 1)
+    assert result["resumo_simples"] is None
+
+
+def test_parse_votacao_camara_with_desc_abertura():
+    raw = {"id": "2", "data": "2024-03-10T10:00:00", "aprovacao": 0}
+    detalhe = {
+        "proposicoesAfetadas": [],
+        "descUltimaAberturaVotacao": "Votação em turno único.",
+    }
+    result = parse_votacao_camara(raw, detalhe)
+    assert result["resumo_simples"] == "Votação em turno único."
+    assert result["resultado"] == "rejeitado"
 
 
 def test_parse_voto():
