@@ -29,7 +29,7 @@ const STATUS_CONFIG: Record<string, { label: string; border: string; badge: stri
     iconBg: "bg-civic-yellow-light text-civic-amber",
   },
   concluido: {
-    label: "Concluido",
+    label: "Concluído",
     border: "border-l-civic-amber",
     badge: "bg-civic-yellow-light text-civic-amber",
     iconBg: "bg-civic-yellow-light text-civic-amber",
@@ -94,8 +94,8 @@ export function TabEtica({ politicoId }: { politicoId: number }) {
     return (
       <EmptyState
         icon={Scale}
-        title="Nenhum apontamento etico registrado"
-        description="Nao ha apontamentos eticos para este politico."
+        title="Nenhum apontamento ético registrado"
+        description="Não há apontamentos éticos para este político."
       />
     );
 

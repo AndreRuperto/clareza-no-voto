@@ -10,13 +10,13 @@ const steps = [
   {
     num: 2,
     title: "Analise",
-    desc: "Rankings, gastos, presenca e etica — tudo com dados oficiais atualizados.",
+    desc: "Rankings, gastos, presença e ética — tudo com dados oficiais atualizados.",
     icon: BarChart3,
   },
   {
     num: 3,
     title: "Acompanhe",
-    desc: "Siga politicos e receba atualizacoes sobre votacoes, gastos e presenca.",
+    desc: "Siga políticos e receba atualizações sobre votações, gastos e presença.",
     icon: Bell,
   },
 ];

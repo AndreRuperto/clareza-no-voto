@@ -260,7 +260,7 @@ export function RaioXCard({
                   )}
                 >
                   {gastosMensal !== null
-                    ? `${formatCurrency(gastosMensal)}/mes`
+                    ? `${formatCurrency(gastosMensal)}/mês`
                     : "N/D"}
                 </span>
                 {gastosMensal !== null && (

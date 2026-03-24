@@ -81,7 +81,7 @@ export function TabPresenca({ politicoId }: { politicoId: number }) {
   if (loading)
     return (
       <div className="py-12 text-center text-muted-foreground animate-pulse-soft">
-        Carregando presenca...
+        Carregando presença...
       </div>
     );
 
@@ -89,8 +89,8 @@ export function TabPresenca({ politicoId }: { politicoId: number }) {
     return (
       <EmptyState
         icon={Calendar}
-        title="Nenhuma presenca registrada"
-        description="Ainda nao ha registros de presenca para este politico."
+        title="Nenhuma presença registrada"
+        description="Ainda não há registros de presença para este político."
       />
     );
 
@@ -112,7 +112,7 @@ export function TabPresenca({ politicoId }: { politicoId: number }) {
             <p className="text-2xl font-bold text-foreground tabular-nums">
               {presentes} de {total}
             </p>
-            <p className="text-sm text-muted-foreground">sessoes</p>
+            <p className="text-sm text-muted-foreground">sessões</p>
           </div>
           <div>
             <p className="text-2xl font-bold text-civic-red tabular-nums">{faltas}</p>
@@ -123,7 +123,7 @@ export function TabPresenca({ politicoId }: { politicoId: number }) {
 
       {/* Heatmap grid */}
       <div className="rounded-xl border border-muted/40 bg-card p-5">
-        <h3 className="text-sm font-semibold text-muted-foreground mb-4">Mapa de presenca</h3>
+        <h3 className="text-sm font-semibold text-muted-foreground mb-4">Mapa de presença</h3>
         <div className="space-y-3">
           {months.map((month) => (
             <div key={month} className="flex items-center gap-2">

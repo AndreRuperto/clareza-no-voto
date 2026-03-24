@@ -41,8 +41,8 @@ export function PreviewPerfil() {
           <div className="w-12 h-1 bg-civic-amber rounded-full mx-auto mt-3" />
         </div>
         <p className="text-center text-muted-foreground mb-10 max-w-lg mx-auto">
-          Cada politico tem um raio-x completo com presenca, gastos e historico
-          etico atualizado.
+          Cada político tem um raio-x completo com presença, gastos e histórico
+          ético atualizado.
         </p>
 
         {/* Cards grid */}
@@ -73,7 +73,7 @@ export function PreviewPerfil() {
           </div>
         ) : (
           <p className="text-center text-muted-foreground py-8">
-            Nenhum politico disponivel no momento.
+            Nenhum político disponível no momento.
           </p>
         )}
 
@@ -84,7 +84,7 @@ export function PreviewPerfil() {
               variant="outline"
               className="border-civic-blue/20 text-civic-blue hover:bg-civic-blue-muted/50 gap-2"
             >
-              Explorar todos os politicos
+              Explorar todos os políticos
               <ArrowRight className="w-4 h-4" />
             </Button>
           </Link>

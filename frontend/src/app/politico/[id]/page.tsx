@@ -44,7 +44,7 @@ export default function PoliticoPage() {
     if (id) {
       fetchPolitico(id)
         .then(setPolitico)
-        .catch(() => setError("Politico nao encontrado"));
+        .catch(() => setError("Político não encontrado"));
     }
   }, [id]);
 
@@ -56,7 +56,7 @@ export default function PoliticoPage() {
           <AlertCircle className="w-12 h-12 text-civic-red mx-auto mb-4" />
           <p className="text-xl font-semibold text-foreground mb-2">{error}</p>
           <p className="text-sm text-muted-foreground mb-6">
-            O politico que voce procura nao foi encontrado.
+            O político que você procura não foi encontrado.
           </p>
           <Link
             href="/busca"
@@ -92,7 +92,7 @@ export default function PoliticoPage() {
             <TabsList variant="line" className="flex-nowrap mb-6 min-w-max">
               <TabsTrigger value="votacoes" className="inline-flex items-center gap-1.5">
                 <Vote className="w-4 h-4" />
-                <span className="hidden sm:inline">Votacoes</span>
+                <span className="hidden sm:inline">Votações</span>
                 <span className="sm:hidden">Votos</span>
               </TabsTrigger>
               <TabsTrigger value="gastos" className="inline-flex items-center gap-1.5">
@@ -101,7 +101,7 @@ export default function PoliticoPage() {
               </TabsTrigger>
               <TabsTrigger value="presenca" className="inline-flex items-center gap-1.5">
                 <Calendar className="w-4 h-4" />
-                Presenca
+                Presença
               </TabsTrigger>
               <TabsTrigger value="promessas" className="inline-flex items-center gap-1.5">
                 <ScrollText className="w-4 h-4" />
@@ -113,7 +113,7 @@ export default function PoliticoPage() {
               </TabsTrigger>
               <TabsTrigger value="etica" className="inline-flex items-center gap-1.5">
                 <Scale className="w-4 h-4" />
-                Etica
+                Ética
               </TabsTrigger>
             </TabsList>
           </div>

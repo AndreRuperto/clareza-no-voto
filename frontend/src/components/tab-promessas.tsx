@@ -25,7 +25,7 @@ const STATUS_CONFIG: Record<string, { label: string; border: string; badge: stri
     order: 2,
   },
   impossivel_avaliar: {
-    label: "Impossivel avaliar",
+    label: "Impossível avaliar",
     border: "border-l-gray-400",
     badge: "bg-muted/50 text-muted-foreground",
     order: 3,
@@ -65,7 +65,7 @@ export function TabPromessas({ politicoId }: { politicoId: number }) {
       <EmptyState
         icon={ScrollText}
         title="Nenhuma promessa cadastrada"
-        description="Ainda nao ha promessas registradas para este politico."
+        description="Ainda não há promessas registradas para este político."
       />
     );
 

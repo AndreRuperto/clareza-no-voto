@@ -189,7 +189,7 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
               {eticaSummary.condenado > 0 ? (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-civic-red-light text-civic-red">
                   <Scale className="w-3 h-3" />
-                  {eticaSummary.condenado} {eticaSummary.condenado === 1 ? "condenacao" : "condenacoes"}
+                  {eticaSummary.condenado} {eticaSummary.condenado === 1 ? "condenação" : "condenações"}
                 </span>
               ) : eticaSummary.em_andamento > 0 ? (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-civic-yellow-light text-civic-amber">
@@ -216,7 +216,7 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
           ) : (
             <div className="w-12 h-12 rounded-full skeleton animate-pulse-soft" />
           )}
-          <span className="text-xs text-muted-foreground font-medium">Presenca</span>
+          <span className="text-xs text-muted-foreground font-medium">Presença</span>
         </div>
 
         {/* Gastos */}
@@ -227,7 +227,7 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
               <span className="text-sm font-bold tabular-nums text-foreground">
                 R$ {gastosMensal}
               </span>
-              <span className="text-[10px] text-muted-foreground">por mes</span>
+              <span className="text-[10px] text-muted-foreground">por mês</span>
             </>
           ) : (
             <div className="h-12 w-20 skeleton animate-pulse-soft rounded" />
@@ -246,13 +246,13 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
                 {eticaCount}
               </span>
               <span className="text-[10px] text-muted-foreground">
-                {eticaCount === 1 ? "pendencia" : "pendencias"}
+                {eticaCount === 1 ? "pendência" : "pendências"}
               </span>
             </>
           ) : (
             <div className="h-12 w-12 skeleton animate-pulse-soft rounded" />
           )}
-          <span className="text-xs text-muted-foreground font-medium">Etica</span>
+          <span className="text-xs text-muted-foreground font-medium">Ética</span>
         </div>
       </div>
     </div>

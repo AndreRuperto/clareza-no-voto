@@ -9,9 +9,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Clareza no Voto — Transparencia Politica",
+  title: "Clareza no Voto — Transparência Política",
   description:
-    "Acompanhe votacoes, gastos, presenca e promessas dos politicos brasileiros.",
+    "Acompanhe votações, gastos, presença e promessas dos políticos brasileiros.",
 };
 
 export default function RootLayout({

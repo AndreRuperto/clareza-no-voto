@@ -33,7 +33,7 @@ export function TabVotacoes({ politicoId }: { politicoId: number }) {
   if (loading)
     return (
       <div className="py-12 text-center text-muted-foreground animate-pulse-soft">
-        Carregando votacoes...
+        Carregando votações...
       </div>
     );
 
@@ -41,8 +41,8 @@ export function TabVotacoes({ politicoId }: { politicoId: number }) {
     return (
       <EmptyState
         icon={Vote}
-        title="Nenhuma votacao registrada"
-        description="Ainda nao ha votacoes registradas para este politico."
+        title="Nenhuma votação registrada"
+        description="Ainda não há votações registradas para este político."
       />
     );
 
@@ -96,11 +96,11 @@ export function TabVotacoes({ politicoId }: { politicoId: number }) {
             <span className="w-2 h-2 rounded-full bg-civic-green" /> Sim: {voteCounts.sim}
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-civic-red" /> Nao: {voteCounts.nao}
+            <span className="w-2 h-2 rounded-full bg-civic-red" /> Não: {voteCounts.nao}
           </span>
           {voteCounts.abstencao > 0 && (
             <span className="inline-flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-gray-400" /> Abstencao: {voteCounts.abstencao}
+              <span className="w-2 h-2 rounded-full bg-gray-400" /> Abstenção: {voteCounts.abstencao}
             </span>
           )}
         </div>
@@ -159,7 +159,7 @@ export function TabVotacoes({ politicoId }: { politicoId: number }) {
             {/* Footer */}
             <div className="flex items-center gap-2 mt-3 pt-2 border-t border-muted/30 text-xs text-muted-foreground">
               <Badge variant="outline" className="text-[10px] font-normal">
-                {v.casa === "camara" ? "Camara" : "Senado"}
+                {v.casa === "camara" ? "Câmara" : "Senado"}
               </Badge>
             </div>
           </div>
