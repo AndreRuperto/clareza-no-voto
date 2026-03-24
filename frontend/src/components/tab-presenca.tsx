@@ -19,6 +19,9 @@ function groupByMonth(items: PresencaItem[]): Record<string, PresencaItem[]> {
     if (!grouped[month]) grouped[month] = [];
     grouped[month].push(item);
   }
+  for (const key of Object.keys(grouped)) {
+    grouped[key].sort((a, b) => a.data.localeCompare(b.data));
+  }
   return grouped;
 }
 
