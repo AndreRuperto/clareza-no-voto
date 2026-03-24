@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { CircularProgress } from "@/components/circular-progress";
 import { EmptyState } from "@/components/empty-state";
 import { Calendar } from "lucide-react";
@@ -27,6 +27,40 @@ function formatMonth(ym: string): string {
   const names = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
   const m = parseInt(month, 10);
   return `${names[m - 1] || month}/${year}`;
+}
+
+function formatDate(dateStr: string): string {
+  const [year, month, day] = dateStr.split("-");
+  return `${day}/${month}/${year}`;
+}
+
+function PresencaDot({ item, delay }: { item: PresencaItem; delay: number }) {
+  const [show, setShow] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  return (
+    <div className="relative" ref={ref}>
+      <div
+        onMouseEnter={() => setShow(true)}
+        onMouseLeave={() => setShow(false)}
+        className={`w-3.5 h-3.5 rounded-sm cursor-pointer transition-transform hover:scale-150 animate-fade-in ${
+          item.presente ? "bg-civic-green" : "bg-civic-red"
+        }`}
+        style={{ animationDelay: `${delay * 20}ms` }}
+      />
+      {show && (
+        <div className="absolute z-50 bottom-full left-1/2 -translate-x-1/2 mb-2 pointer-events-none">
+          <div className="bg-foreground text-background text-xs rounded-lg px-3 py-2 shadow-lg whitespace-nowrap">
+            <p className="font-semibold">{formatDate(item.data)}</p>
+            <p className={item.presente ? "text-green-300" : "text-red-300"}>
+              {item.presente ? "Presente" : "Ausente"}
+            </p>
+          </div>
+          <div className="w-2 h-2 bg-foreground rotate-45 mx-auto -mt-1" />
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function TabPresenca({ politicoId }: { politicoId: number }) {
@@ -95,14 +129,7 @@ export function TabPresenca({ politicoId }: { politicoId: number }) {
               </span>
               <div className="flex flex-wrap gap-1">
                 {byMonth[month].map((p, i) => (
-                  <div
-                    key={p.id}
-                    title={`${p.data} - ${p.presente ? "Presente" : "Ausente"}`}
-                    className={`w-3 h-3 rounded-sm animate-fade-in ${
-                      p.presente ? "bg-civic-green" : "bg-civic-red"
-                    }`}
-                    style={{ animationDelay: `${i * 20}ms` }}
-                  />
+                  <PresencaDot key={p.id} item={p} delay={i} />
                 ))}
               </div>
             </div>
@@ -110,42 +137,6 @@ export function TabPresenca({ politicoId }: { politicoId: number }) {
         </div>
       </div>
 
-      {/* Detail table */}
-      <div className="rounded-xl border border-muted/40 bg-card overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-muted/40 text-left text-muted-foreground text-xs uppercase tracking-wider">
-                <th className="py-3 px-4">Data</th>
-                <th className="py-3 px-4">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.map((p, i) => (
-                <tr
-                  key={p.id}
-                  className={`border-b border-muted/20 transition-colors hover:bg-muted/10 ${
-                    i % 2 === 0 ? "bg-transparent" : "bg-muted/5"
-                  }`}
-                >
-                  <td className="py-2.5 px-4 tabular-nums">{p.data}</td>
-                  <td className="py-2.5 px-4">
-                    {p.presente ? (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-civic-green-light text-civic-green">
-                        Presente
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-civic-red-light text-civic-red">
-                        Ausente
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
     </div>
   );
 }
