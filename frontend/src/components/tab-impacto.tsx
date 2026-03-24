@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { fetchIndicadores } from "@/lib/api";
-import { TrendingUp } from "lucide-react";
+import { TrendingUp, TrendingDown, Minus, ArrowUpRight, ArrowDownRight } from "lucide-react";
 
 interface Indicador {
   id: number;
@@ -22,7 +22,97 @@ function formatValue(nome: string, valor: number): string {
   if (lower.includes("taxa") || lower.includes("percentual") || lower.includes("%")) {
     return `${valor.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
   }
+  if (valor >= 1_000_000) {
+    return `${(valor / 1_000_000).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}M`;
+  }
+  if (valor >= 1_000) {
+    return `${(valor / 1_000).toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 1 })}k`;
+  }
   return valor.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+}
+
+function formatFullValue(nome: string, valor: number): string {
+  const lower = nome.toLowerCase();
+  if (lower.includes("pib") || lower.includes("renda") || lower.includes("salario")) {
+    return `R$ ${valor.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+  if (lower.includes("taxa") || lower.includes("percentual") || lower.includes("%")) {
+    return `${valor.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+  }
+  return valor.toLocaleString("pt-BR");
+}
+
+/* Tiny sparkline SVG */
+function Sparkline({ values, color }: { values: number[]; color: string }) {
+  if (values.length < 2) return null;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const range = max - min || 1;
+  const w = 120;
+  const h = 40;
+  const pad = 4;
+
+  const points = values.map((v, i) => {
+    const x = pad + (i / (values.length - 1)) * (w - pad * 2);
+    const y = h - pad - ((v - min) / range) * (h - pad * 2);
+    return `${x},${y}`;
+  });
+
+  return (
+    <svg width={w} height={h} className="shrink-0">
+      {/* Area fill */}
+      <defs>
+        <linearGradient id={`grad-${color.replace("#", "")}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity={0.2} />
+          <stop offset="100%" stopColor={color} stopOpacity={0} />
+        </linearGradient>
+      </defs>
+      <polygon
+        points={`${pad},${h - pad} ${points.join(" ")} ${w - pad},${h - pad}`}
+        fill={`url(#grad-${color.replace("#", "")})`}
+      />
+      <polyline
+        points={points.join(" ")}
+        fill="none"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {/* Last point dot */}
+      {(() => {
+        const last = points[points.length - 1].split(",");
+        return <circle cx={last[0]} cy={last[1]} r={3} fill={color} />;
+      })()}
+    </svg>
+  );
+}
+
+function TrendBadge({ current, previous }: { current: number; previous: number }) {
+  if (previous === 0) return null;
+  const pct = ((current - previous) / Math.abs(previous)) * 100;
+  const isUp = pct > 0;
+  const isFlat = Math.abs(pct) < 0.5;
+
+  if (isFlat) {
+    return (
+      <span className="inline-flex items-center gap-0.5 text-[11px] font-medium text-muted-foreground">
+        <Minus className="w-3 h-3" />
+        estável
+      </span>
+    );
+  }
+
+  return (
+    <span
+      className={`inline-flex items-center gap-0.5 text-[11px] font-medium ${
+        isUp ? "text-emerald-600" : "text-red-500"
+      }`}
+    >
+      {isUp ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
+      {Math.abs(pct).toFixed(1)}%
+    </span>
+  );
 }
 
 export function TabImpacto({ politicoId }: { politicoId: number }) {
@@ -48,8 +138,8 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
     return (
       <EmptyState
         icon={TrendingUp}
-        title="Nenhum indicador disponivel"
-        description="Ainda nao ha indicadores de impacto para este politico."
+        title="Nenhum indicador disponível"
+        description="Ainda não há indicadores de impacto para este político."
       />
     );
 
@@ -60,36 +150,99 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
     grouped[ind.nome].push(ind);
   }
 
+  // Sort each group by year asc
+  for (const key of Object.keys(grouped)) {
+    grouped[key].sort((a, b) => a.ano - b.ano);
+  }
+
+  const colors = ["#2563eb", "#16a34a", "#d97706", "#dc2626", "#7c3aed", "#0891b2"];
+
   return (
-    <div className="space-y-6 animate-fade-in">
-      {Object.entries(grouped).map(([nome, indicators]) => (
-        <div key={nome}>
-          <h3 className="text-base font-bold text-foreground mb-3">{nome}</h3>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-            {indicators
-              .sort((a, b) => b.ano - a.ano)
-              .map((ind, i) => (
-                <div
-                  key={ind.id}
-                  className="border-l-4 border-l-civic-blue rounded-xl border border-muted/40 bg-card p-4 card-hover animate-fade-in-up"
-                  style={{ animationDelay: `${i * 50}ms` }}
-                >
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-civic-blue-light text-civic-blue mb-2 tabular-nums">
-                    {ind.uf} {ind.ano}
-                  </span>
-                  <p className="text-xl font-bold tabular-nums text-foreground">
-                    {formatValue(nome, ind.valor)}
-                  </p>
-                  {ind.fonte && (
-                    <p className="text-[10px] text-muted-foreground mt-1 truncate" title={ind.fonte}>
-                      {ind.fonte}
-                    </p>
-                  )}
+    <div className="space-y-4 animate-fade-in">
+      {Object.entries(grouped).map(([nome, indicators], gi) => {
+        const latest = indicators[indicators.length - 1];
+        const previous = indicators.length >= 2 ? indicators[indicators.length - 2] : null;
+        const values = indicators.map((i) => i.valor);
+        const color = colors[gi % colors.length];
+        const isGrowing = previous ? latest.valor > previous.valor : false;
+
+        return (
+          <div
+            key={nome}
+            className="rounded-xl border border-muted/40 bg-card p-5 animate-fade-in-up card-hover"
+            style={{ animationDelay: `${gi * 60}ms` }}
+          >
+            {/* Header row */}
+            <div className="flex items-start justify-between gap-4 mb-4">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 mb-1">
+                  <div
+                    className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: `${color}15` }}
+                  >
+                    {isGrowing ? (
+                      <TrendingUp className="w-4 h-4" style={{ color }} />
+                    ) : (
+                      <TrendingDown className="w-4 h-4" style={{ color }} />
+                    )}
+                  </div>
+                  <h3 className="text-sm font-semibold text-foreground truncate">{nome}</h3>
                 </div>
-              ))}
+                {indicators[0].fonte && (
+                  <p className="text-[11px] text-muted-foreground ml-10 truncate" title={indicators[0].fonte}>
+                    Fonte: {indicators[0].fonte}
+                  </p>
+                )}
+              </div>
+              <Sparkline values={values} color={color} />
+            </div>
+
+            {/* Current value + trend */}
+            <div className="flex items-baseline gap-3 ml-10 mb-4">
+              <span
+                className="text-2xl font-bold tabular-nums"
+                style={{ color }}
+                title={formatFullValue(nome, latest.valor)}
+              >
+                {formatValue(nome, latest.valor)}
+              </span>
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {latest.uf} {latest.ano}
+              </span>
+              {previous && <TrendBadge current={latest.valor} previous={previous.valor} />}
+            </div>
+
+            {/* Timeline pills */}
+            <div className="flex flex-wrap gap-2 ml-10">
+              {indicators.map((ind, i) => {
+                const isLatest = i === indicators.length - 1;
+                return (
+                  <div
+                    key={ind.id}
+                    className={`flex flex-col items-center px-3 py-1.5 rounded-lg text-center transition-colors ${
+                      isLatest
+                        ? "bg-muted/60 ring-1 ring-muted"
+                        : "bg-muted/20 hover:bg-muted/40"
+                    }`}
+                    title={formatFullValue(nome, ind.valor)}
+                  >
+                    <span className="text-[10px] font-medium text-muted-foreground tabular-nums">
+                      {ind.ano}
+                    </span>
+                    <span
+                      className={`text-xs font-semibold tabular-nums ${
+                        isLatest ? "text-foreground" : "text-muted-foreground"
+                      }`}
+                    >
+                      {formatValue(nome, ind.valor)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
