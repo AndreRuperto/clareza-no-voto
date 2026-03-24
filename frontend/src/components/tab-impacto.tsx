@@ -158,7 +158,7 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
   const colors = ["#2563eb", "#16a34a", "#d97706", "#dc2626", "#7c3aed", "#0891b2"];
 
   return (
-    <div className="space-y-4 animate-fade-in">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-fade-in">
       {Object.entries(grouped).map(([nome, indicators], gi) => {
         const latest = indicators[indicators.length - 1];
         const previous = indicators.length >= 2 ? indicators[indicators.length - 2] : null;
