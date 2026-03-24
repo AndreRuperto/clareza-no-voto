@@ -107,6 +107,17 @@ async def sync_indicadores_now(admin: Usuario = Depends(get_admin_user)):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@router.post("/redes-sociais")
+async def sync_redes_sociais_now(admin: Usuario = Depends(get_admin_user)):
+    """Scrape follower counts from TikTok, Instagram, YouTube."""
+    from app.workers.sync_redes_sociais import _sync_all_redes
+    try:
+        await _sync_all_redes()
+        return {"message": "Redes sociais atualizadas"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @router.post("/all")
 async def sync_all_now(admin: Usuario = Depends(get_admin_user)):
     from app.workers.sync_camara import _sync_deputados
@@ -158,4 +169,10 @@ async def sync_all_now(admin: Usuario = Depends(get_admin_user)):
         results["indicadores"] = "ok"
     except Exception as e:
         results["indicadores"] = f"erro: {e}"
+    try:
+        from app.workers.sync_redes_sociais import _sync_all_redes
+        await _sync_all_redes()
+        results["redes_sociais"] = "ok"
+    except Exception as e:
+        results["redes_sociais"] = f"erro: {e}"
     return {"message": "Sync completo", "results": results}
