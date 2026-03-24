@@ -97,7 +97,7 @@ export function TabPresenca({ politicoId }: { politicoId: number }) {
   const pct = total > 0 ? Math.round((presentes / total) * 100) : 0;
 
   const byMonth = groupByMonth(data);
-  const months = Object.keys(byMonth).sort();
+  const months = Object.keys(byMonth).sort().reverse();
 
   return (
     <div className="space-y-6 animate-fade-in">
