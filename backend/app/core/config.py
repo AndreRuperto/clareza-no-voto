@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     CAMARA_API_BASE_URL: str = "https://dadosabertos.camara.leg.br/api/v2"
     SENADO_API_BASE_URL: str = "https://legis.senado.leg.br/dadosabertos"
     CORS_ORIGINS: str = "http://localhost:3000"
+    YOUTUBE_API_KEY: str = ""
 
     class Config:
         env_file = str(_env_file) if _env_file.exists() else ".env"

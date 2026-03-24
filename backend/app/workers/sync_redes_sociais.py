@@ -118,28 +118,45 @@ async def scrape_instagram(client: httpx.AsyncClient, username: str) -> int | No
 
 
 async def scrape_youtube(client: httpx.AsyncClient, username: str) -> int | None:
-    """Scrape YouTube subscriber count from channel page."""
+    """Get YouTube subscriber count via Data API v3."""
+    from app.core.config import settings
+
+    api_key = getattr(settings, "YOUTUBE_API_KEY", None)
+    if not api_key:
+        return None
+
     username = username.lstrip("@")
-    if not username.startswith("@"):
-        username = f"@{username}"
     try:
+        # Try by handle first
         r = await client.get(
-            f"https://www.youtube.com/{username}",
-            headers={"User-Agent": BROWSER_UA},
+            "https://www.googleapis.com/youtube/v3/channels",
+            params={"part": "statistics", "forHandle": username, "key": api_key},
         )
-        m = re.search(r'"subscriberCountText":"(.*?)"', r.text)
-        if m:
-            return _parse_abbreviated(m.group(1))
+        data = r.json()
+        items = data.get("items", [])
+
+        # If not found by handle, try as channel ID (starts with UC)
+        if not items and username.startswith("UC"):
+            r = await client.get(
+                "https://www.googleapis.com/youtube/v3/channels",
+                params={"part": "statistics", "id": username, "key": api_key},
+            )
+            items = r.json().get("items", [])
+
+        if items:
+            count = int(items[0]["statistics"].get("subscriberCount", 0))
+            if count > 0:
+                return count
     except Exception as e:
-        logger.warning("YouTube scrape failed for %s: %s", username, e)
+        logger.warning("YouTube API failed for %s: %s", username, e)
     return None
 
 
 SCRAPERS = {
     "tiktok": scrape_tiktok,
     "instagram": scrape_instagram,
-    # youtube: 100% client-side rendered, no data in HTML without API key
-    # twitter/X: blocked without auth
+    "youtube": scrape_youtube,
+    # twitter/X: blocked without auth — $100/mês minimum
 }
 
 
