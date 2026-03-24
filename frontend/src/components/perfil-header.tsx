@@ -169,7 +169,7 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
           {/* Badges */}
           <div className="flex gap-2 mt-2 flex-wrap">
             {politico.partido && (
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-civic-blue-light text-civic-blue">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-civic-blue text-white">
                 {politico.partido}
               </span>
             )}
