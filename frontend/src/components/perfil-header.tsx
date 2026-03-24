@@ -208,51 +208,51 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
       </div>
 
       {/* Raio-X metrics */}
-      <div className="grid grid-cols-3 gap-3 sm:gap-4">
+      <div className="grid grid-cols-3 gap-3 sm:gap-5">
         {/* Presenca */}
-        <div className="flex flex-col items-center gap-1.5 rounded-xl border border-muted/40 bg-card p-3 card-hover">
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-muted/40 bg-card p-5 sm:p-6 card-hover">
           {presencaPct !== null ? (
-            <CircularProgress value={presencaPct} size={48} strokeWidth={3} />
+            <CircularProgress value={presencaPct} size={80} strokeWidth={5} />
           ) : (
-            <div className="w-12 h-12 rounded-full skeleton animate-pulse-soft" />
+            <div className="w-20 h-20 rounded-full skeleton animate-pulse-soft" />
           )}
-          <span className="text-xs text-muted-foreground font-medium">Presença</span>
+          <span className="text-sm text-muted-foreground font-medium">Presença</span>
         </div>
 
         {/* Gastos */}
-        <div className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-muted/40 bg-card p-3 card-hover">
+        <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-muted/40 bg-card p-5 sm:p-6 card-hover">
           {gastosMensal !== null ? (
             <>
-              <DollarSign className="w-5 h-5 text-civic-amber" />
-              <span className="text-sm font-bold tabular-nums text-foreground">
+              <DollarSign className="w-8 h-8 text-civic-amber" />
+              <span className="text-lg sm:text-xl font-bold tabular-nums text-foreground">
                 R$ {gastosMensal}
               </span>
-              <span className="text-[10px] text-muted-foreground">por mês</span>
+              <span className="text-xs text-muted-foreground">por mês</span>
             </>
           ) : (
-            <div className="h-12 w-20 skeleton animate-pulse-soft rounded" />
+            <div className="h-20 w-24 skeleton animate-pulse-soft rounded" />
           )}
-          <span className="text-xs text-muted-foreground font-medium">Gastos</span>
+          <span className="text-sm text-muted-foreground font-medium">Gastos</span>
         </div>
 
         {/* Etica */}
-        <div className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-muted/40 bg-card p-3 card-hover">
+        <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-muted/40 bg-card p-5 sm:p-6 card-hover">
           {eticaSummary !== null ? (
             <>
               <AlertTriangle
-                className={`w-5 h-5 ${eticaCount > 0 ? "text-civic-red" : "text-civic-green"}`}
+                className={`w-8 h-8 ${eticaCount > 0 ? "text-civic-red" : "text-civic-green"}`}
               />
-              <span className="text-sm font-bold tabular-nums text-foreground">
+              <span className="text-xl font-bold tabular-nums text-foreground">
                 {eticaCount}
               </span>
-              <span className="text-[10px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {eticaCount === 1 ? "pendência" : "pendências"}
               </span>
             </>
           ) : (
-            <div className="h-12 w-12 skeleton animate-pulse-soft rounded" />
+            <div className="h-20 w-16 skeleton animate-pulse-soft rounded" />
           )}
-          <span className="text-xs text-muted-foreground font-medium">Ética</span>
+          <span className="text-sm text-muted-foreground font-medium">Ética</span>
         </div>
       </div>
     </div>
