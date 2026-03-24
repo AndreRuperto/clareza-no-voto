@@ -80,41 +80,59 @@ async def scrape_tiktok(client: httpx.AsyncClient, username: str) -> int | None:
     return None
 
 
-async def scrape_instagram(client: httpx.AsyncClient, username: str) -> int | None:
-    """Scrape Instagram follower count from public profile meta tags."""
-    username = username.lstrip("@")
+async def _ig_mobile_api(client: httpx.AsyncClient, username: str) -> int | None:
+    """Get exact follower count from Instagram mobile API (rate limited)."""
+    try:
+        r = await client.get(
+            f"https://i.instagram.com/api/v1/users/web_profile_info/?username={username}",
+            headers={
+                "User-Agent": "Instagram 275.0.0.27.98 Android",
+                "X-IG-App-ID": "567067343352427",
+            },
+        )
+        if r.status_code == 200:
+            user = r.json().get("data", {}).get("user", {})
+            count = user.get("edge_followed_by", {}).get("count")
+            if count:
+                return int(count)
+    except Exception:
+        pass
+    return None
+
+
+async def _ig_og_description(client: httpx.AsyncClient, username: str) -> int | None:
+    """Get approximate follower count from og:description (Googlebot)."""
     try:
         r = await client.get(
             f"https://www.instagram.com/{username}/",
             headers={"User-Agent": GOOGLEBOT_UA, "Accept": "text/html"},
         )
-        # Try JSON embedded data
-        m = re.search(r'"edge_followed_by":\{"count":(\d+)\}', r.text)
-        if m:
-            return int(m.group(1))
-        m = re.search(r'"follower_count":(\d+)', r.text)
-        if m:
-            return int(m.group(1))
         # og:description: "22M Followers, 2,340 Following..."
         m = re.search(r'og:description.*?content="(.*?)"', r.text)
         if not m:
             m = re.search(r'content="(.*?)".*?og:description', r.text)
         if m:
-            desc = m.group(1)
-            fm = re.search(r'([\d,.]+\s*[MmKk]?)\s*[Ff]ollowers', desc)
+            fm = re.search(r'([\d,.]+\s*[MmKk]?)\s*[Ff]ollowers', m.group(1))
             if fm:
                 return _parse_abbreviated(fm.group(1))
         # Fallback: anywhere in HTML
         m = re.search(r'([\d,.]+\s*[MmKk]?)\s*[Ff]ollowers', r.text)
         if m:
             return _parse_abbreviated(m.group(1))
-        # pt-BR: "21,6 mi de seguidores"
-        m = re.search(r'([\d,.]+\s*(?:mi|mil))\s*(?:de\s+)?seguidores', r.text, re.IGNORECASE)
-        if m:
-            return _parse_abbreviated(m.group(1))
-    except Exception as e:
-        logger.warning("Instagram scrape failed for %s: %s", username, e)
+    except Exception:
+        pass
     return None
+
+
+async def scrape_instagram(client: httpx.AsyncClient, username: str) -> int | None:
+    """Get Instagram followers: exact via mobile API, fallback to og:description."""
+    username = username.lstrip("@")
+    # Try exact count first
+    exact = await _ig_mobile_api(client, username)
+    if exact:
+        return exact
+    # Fallback to approximate
+    return await _ig_og_description(client, username)
 
 
 async def scrape_youtube(client: httpx.AsyncClient, username: str) -> int | None:
@@ -222,8 +240,9 @@ async def _sync_all_redes():
                         f"{count:,}",
                     )
 
-                # Rate limit: wait between requests
-                await asyncio.sleep(2)
+                # Rate limit: Instagram mobile API is strict
+                delay = 8 if rec.plataforma == "instagram" else 2
+                await asyncio.sleep(delay)
 
         await db.commit()
         logger.info("Updated %d/%d redes sociais", updated, len(records))
