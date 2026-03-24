@@ -107,7 +107,9 @@ export function TabPromessas({ politicoId }: { politicoId: number }) {
             {(p.data_promessa || p.fonte_url) && (
               <div className="flex items-center gap-3 mt-3 pt-2 border-t border-muted/30 text-xs text-muted-foreground">
                 {p.data_promessa && (
-                  <span className="tabular-nums">{p.data_promessa}</span>
+                  <span className="tabular-nums">
+                    {p.data_promessa.split("-").reverse().join("/")}
+                  </span>
                 )}
                 {p.fonte_url && (
                   <a
