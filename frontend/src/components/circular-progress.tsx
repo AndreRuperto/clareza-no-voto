@@ -63,8 +63,8 @@ export function CircularProgress({
         />
       </svg>
       <span
-        className="absolute text-xs font-semibold tabular-nums"
-        style={{ color }}
+        className="absolute font-semibold tabular-nums"
+        style={{ color, fontSize: `${Math.max(12, size * 0.18)}px` }}
       >
         {Math.round(clamped)}%
       </span>
