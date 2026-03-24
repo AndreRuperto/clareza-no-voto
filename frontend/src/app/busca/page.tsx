@@ -7,7 +7,7 @@ import Link from "next/link";
 import { Navbar } from "@/components/navbar";
 import { EmptyState } from "@/components/empty-state";
 import { Skeleton } from "@/components/skeleton";
-import { searchPoliticos } from "@/lib/api";
+import { searchPoliticos, fetchPoliticos } from "@/lib/api";
 
 interface Politico {
   id: number;
@@ -42,8 +42,21 @@ function BuscaContent() {
   const q = searchParams.get("q") || "";
   const [query, setQuery] = useState(q);
   const [resultados, setResultados] = useState<Politico[]>([]);
+  const [allPoliticos, setAllPoliticos] = useState<Politico[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
+  const [loadingAll, setLoadingAll] = useState(true);
+
+  // Load all politicians alphabetically on mount
+  useEffect(() => {
+    fetchPoliticos("limit=600&sort=nome")
+      .then((data: Politico[]) => {
+        const sorted = [...data].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+        setAllPoliticos(sorted);
+      })
+      .catch(() => {})
+      .finally(() => setLoadingAll(false));
+  }, []);
 
   useEffect(() => {
     setQuery(q);
@@ -55,6 +68,9 @@ function BuscaContent() {
           setSearched(true);
         })
         .finally(() => setLoading(false));
+    } else {
+      setResultados([]);
+      setSearched(false);
     }
   }, [q]);
 
@@ -169,6 +185,71 @@ function BuscaContent() {
               ))}
             </div>
           </>
+        )}
+
+        {/* Alphabetical listing when no search */}
+        {!loading && !searched && !loadingAll && allPoliticos.length > 0 && (
+          <>
+            <p className="text-sm text-muted-foreground mb-4">
+              {allPoliticos.length} políticos — ordem alfabética
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {allPoliticos.map((p, i) => (
+                <Link
+                  key={p.id}
+                  href={`/politico/${p.id}`}
+                  className="block animate-fade-in"
+                  style={{ animationDelay: `${Math.min(i, 20) * 30}ms` }}
+                >
+                  <div className="card-hover rounded-xl bg-white ring-1 ring-border p-5 h-full">
+                    <div className="flex items-center gap-4">
+                      {p.foto_url ? (
+                        <img
+                          src={p.foto_url}
+                          alt={p.nome}
+                          className="w-16 h-16 rounded-full object-cover shrink-0 ring-2 ring-civic-blue-muted"
+                        />
+                      ) : (
+                        <div className="w-16 h-16 rounded-full bg-civic-blue-muted flex items-center justify-center text-civic-blue font-bold text-xl shrink-0">
+                          {p.nome.charAt(0)}
+                        </div>
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-semibold text-foreground truncate">
+                          {p.nome}
+                        </h3>
+                        <div className="flex flex-wrap gap-1.5 mt-2">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-civic-blue-muted text-civic-blue">
+                            {p.cargo_atual.charAt(0).toUpperCase() +
+                              p.cargo_atual.slice(1)}
+                          </span>
+                          {p.partido && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-civic-warm-100 text-foreground/70">
+                              {p.partido}
+                            </span>
+                          )}
+                          {p.estado && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-civic-warm-100 text-foreground/70">
+                              {p.estado}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </>
+        )}
+
+        {/* Loading all */}
+        {!searched && loadingAll && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <SkeletonResultCard key={i} />
+            ))}
+          </div>
         )}
 
         <div className="mt-8 text-center">
