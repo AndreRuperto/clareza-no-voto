@@ -152,11 +152,37 @@ async def scrape_youtube(client: httpx.AsyncClient, username: str) -> int | None
     return None
 
 
+async def scrape_twitter(client: httpx.AsyncClient, username: str) -> int | None:
+    """Get Twitter/X follower count via API v2 (requires Project-enrolled bearer token)."""
+    from app.core.config import settings
+
+    bearer = getattr(settings, "TWITTER_BEARER_TOKEN", None)
+    if not bearer:
+        return None
+
+    username = username.lstrip("@")
+    try:
+        r = await client.get(
+            f"https://api.x.com/2/users/by/username/{username}",
+            params={"user.fields": "public_metrics"},
+            headers={"Authorization": f"Bearer {bearer}"},
+        )
+        if r.status_code == 200:
+            data = r.json().get("data", {})
+            return data.get("public_metrics", {}).get("followers_count")
+        if r.status_code == 403:
+            logger.warning("Twitter API 403 — app not enrolled in a Project yet")
+            return None
+    except Exception as e:
+        logger.warning("Twitter API failed for %s: %s", username, e)
+    return None
+
+
 SCRAPERS = {
     "tiktok": scrape_tiktok,
     "instagram": scrape_instagram,
     "youtube": scrape_youtube,
-    # twitter/X: blocked without auth — $100/mês minimum
+    "twitter": scrape_twitter,
 }
 
 
