@@ -182,7 +182,9 @@ SCRAPERS = {
     "tiktok": scrape_tiktok,
     "instagram": scrape_instagram,
     "youtube": scrape_youtube,
-    "twitter": scrape_twitter,
+    # twitter: Free plan only allows posting, not reading. Basic plan ($200/mês)
+    # required for user lookup. Keeping scraper code for future use.
+    # "twitter": scrape_twitter,
 }
 
 
