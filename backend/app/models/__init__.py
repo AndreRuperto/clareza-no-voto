@@ -7,6 +7,9 @@ from app.models.indicador import IndicadorImpacto
 from app.models.etica import ApontamentoEtico
 from app.models.usuario import Usuario, usuario_politico_seguido
 from app.models.rede_social import RedeSocial
+from app.models.financiamento import FinanciamentoCampanha
+from app.models.emenda import EmendaParlamentar
+from app.models.processo import ProcessoJudicial
 
 __all__ = [
     "Politico",
@@ -20,4 +23,7 @@ __all__ = [
     "Usuario",
     "usuario_politico_seguido",
     "RedeSocial",
+    "FinanciamentoCampanha",
+    "EmendaParlamentar",
+    "ProcessoJudicial",
 ]

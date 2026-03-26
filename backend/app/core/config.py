@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     CORS_ORIGINS: str = "http://localhost:3000"
     YOUTUBE_API_KEY: str = ""
     TWITTER_BEARER_TOKEN: str = ""
+    TSE_API_BASE_URL: str = "https://divulgacandcontas.tse.jus.br/divulga/rest/v1"
+    TRANSFEREGOV_API_BASE_URL: str = "https://api.transferegov.gestao.gov.br"
+    DATAJUD_API_KEY: str = ""
 
     class Config:
         env_file = str(_env_file) if _env_file.exists() else ".env"

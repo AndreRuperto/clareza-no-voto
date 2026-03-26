@@ -4,18 +4,24 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.schemas.emenda import EmendaParlamentarResponse
 from app.schemas.etica import ApontamentoEticoResponse
+from app.schemas.financiamento import FinanciamentoCampanhaResponse
 from app.schemas.gasto import GastoResponse
 from app.schemas.indicador import IndicadorImpactoResponse
 from app.schemas.politico import PoliticoDetail, PoliticoResponse
 from app.schemas.presenca import PresencaResponse
+from app.schemas.processo import ProcessoJudicialResponse
 from app.schemas.promessa import PromessaResponse
 from app.schemas.votacao import VotacaoResponse
 from app.services.politico_detail_service import (
+    get_emendas,
     get_etica,
+    get_financiamento,
     get_gastos,
     get_indicadores,
     get_presenca,
+    get_processos,
     get_promessas,
     get_votacoes,
 )
@@ -111,6 +117,40 @@ async def get_politico_indicadores(
     if not politico:
         raise HTTPException(status_code=404, detail="Politico nao encontrado")
     return await get_indicadores(db, uf=politico.estado)
+
+
+@router.get(
+    "/politicos/{politico_id}/financiamento",
+    response_model=list[FinanciamentoCampanhaResponse],
+)
+async def get_politico_financiamento(
+    politico_id: int,
+    ano: int | None = None,
+    db: AsyncSession = Depends(get_db),
+):
+    return await get_financiamento(db, politico_id, ano)
+
+
+@router.get(
+    "/politicos/{politico_id}/emendas",
+    response_model=list[EmendaParlamentarResponse],
+)
+async def get_politico_emendas(
+    politico_id: int,
+    ano: int | None = None,
+    db: AsyncSession = Depends(get_db),
+):
+    return await get_emendas(db, politico_id, ano)
+
+
+@router.get(
+    "/politicos/{politico_id}/processos",
+    response_model=list[ProcessoJudicialResponse],
+)
+async def get_politico_processos(
+    politico_id: int, db: AsyncSession = Depends(get_db)
+):
+    return await get_processos(db, politico_id)
 
 
 @router.get("/politicos/{politico_id}/redes-sociais")

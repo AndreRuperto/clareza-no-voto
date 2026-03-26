@@ -118,6 +118,39 @@ async def sync_redes_sociais_now(admin: Usuario = Depends(get_admin_user)):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@router.post("/financiamento")
+async def sync_financiamento_now(admin: Usuario = Depends(get_admin_user)):
+    """Sync campaign finance data from TSE DivulgaCandContas."""
+    from app.workers.sync_financiamento import _sync_financiamento
+    try:
+        count = await _sync_financiamento()
+        return {"message": f"Financiamento sincronizado: {count} novos registros"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/emendas")
+async def sync_emendas_now(admin: Usuario = Depends(get_admin_user)):
+    """Sync parliamentary amendments from TransfereGov."""
+    from app.workers.sync_emendas import _sync_emendas
+    try:
+        count = await _sync_emendas()
+        return {"message": f"Emendas sincronizadas: {count} novos registros"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/processos")
+async def sync_processos_now(admin: Usuario = Depends(get_admin_user)):
+    """Sync judicial processes from DataJud/CNJ."""
+    from app.workers.sync_processos import _sync_processos
+    try:
+        count = await _sync_processos()
+        return {"message": f"Processos sincronizados: {count} novos registros"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @router.post("/all")
 async def sync_all_now(admin: Usuario = Depends(get_admin_user)):
     from app.workers.sync_camara import _sync_deputados
@@ -175,4 +208,22 @@ async def sync_all_now(admin: Usuario = Depends(get_admin_user)):
         results["redes_sociais"] = "ok"
     except Exception as e:
         results["redes_sociais"] = f"erro: {e}"
+    try:
+        from app.workers.sync_financiamento import _sync_financiamento
+        await _sync_financiamento()
+        results["financiamento"] = "ok"
+    except Exception as e:
+        results["financiamento"] = f"erro: {e}"
+    try:
+        from app.workers.sync_emendas import _sync_emendas
+        await _sync_emendas()
+        results["emendas"] = "ok"
+    except Exception as e:
+        results["emendas"] = f"erro: {e}"
+    try:
+        from app.workers.sync_processos import _sync_processos
+        await _sync_processos()
+        results["processos"] = "ok"
+    except Exception as e:
+        results["processos"] = f"erro: {e}"
     return {"message": "Sync completo", "results": results}

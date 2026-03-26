@@ -3,11 +3,14 @@ from datetime import date
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.emenda import EmendaParlamentar
 from app.models.etica import ApontamentoEtico
+from app.models.financiamento import FinanciamentoCampanha
 from app.models.gasto import Gasto
 from app.models.indicador import IndicadorImpacto
 from app.models.politico import Politico
 from app.models.presenca import Presenca
+from app.models.processo import ProcessoJudicial
 from app.models.promessa import Promessa
 from app.models.votacao import VotoPolitico, Votacao
 
@@ -82,5 +85,43 @@ async def get_indicadores(db: AsyncSession, uf: str | None = None) -> list[Indic
     if uf:
         stmt = stmt.where(IndicadorImpacto.uf == uf)
     stmt = stmt.order_by(IndicadorImpacto.ano.desc())
+    result = await db.execute(stmt)
+    return list(result.scalars().all())
+
+
+async def get_financiamento(
+    db: AsyncSession, politico_id: int, ano: int | None = None
+) -> list[FinanciamentoCampanha]:
+    stmt = select(FinanciamentoCampanha).where(
+        FinanciamentoCampanha.politico_id == politico_id
+    )
+    if ano:
+        stmt = stmt.where(FinanciamentoCampanha.ano_eleicao == ano)
+    stmt = stmt.order_by(FinanciamentoCampanha.ano_eleicao.desc())
+    result = await db.execute(stmt)
+    return list(result.scalars().all())
+
+
+async def get_emendas(
+    db: AsyncSession, politico_id: int, ano: int | None = None
+) -> list[EmendaParlamentar]:
+    stmt = select(EmendaParlamentar).where(
+        EmendaParlamentar.politico_id == politico_id
+    )
+    if ano:
+        stmt = stmt.where(EmendaParlamentar.ano == ano)
+    stmt = stmt.order_by(EmendaParlamentar.ano.desc())
+    result = await db.execute(stmt)
+    return list(result.scalars().all())
+
+
+async def get_processos(
+    db: AsyncSession, politico_id: int
+) -> list[ProcessoJudicial]:
+    stmt = (
+        select(ProcessoJudicial)
+        .where(ProcessoJudicial.politico_id == politico_id)
+        .order_by(ProcessoJudicial.data_ultima_atualizacao.desc())
+    )
     result = await db.execute(stmt)
     return list(result.scalars().all())
