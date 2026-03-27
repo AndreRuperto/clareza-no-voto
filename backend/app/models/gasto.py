@@ -1,10 +1,13 @@
-from sqlalchemy import Column, Integer, String, Date, Float, Boolean, ForeignKey, Text
+from sqlalchemy import Column, Integer, String, Date, Float, Boolean, ForeignKey, Text, UniqueConstraint
 
 from app.core.database import Base
 
 
 class Gasto(Base):
     __tablename__ = "gastos"
+    __table_args__ = (
+        UniqueConstraint("politico_id", "data", "valor", "cnpj_fornecedor", name="uq_gasto_politico_data_valor_cnpj"),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
     politico_id = Column(Integer, ForeignKey("politicos.id"), nullable=False, index=True)

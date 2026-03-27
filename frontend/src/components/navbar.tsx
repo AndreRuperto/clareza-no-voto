@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { useState } from "react";
@@ -41,7 +42,13 @@ export function Navbar() {
       <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2 group">
-          <span className="w-1 h-6 bg-civic-amber rounded-full transition-transform group-hover:scale-y-125" />
+          <Image
+            src="/logo-icon.jpeg"
+            alt="Clareza no Voto"
+            width={36}
+            height={36}
+            className="rounded-md transition-transform group-hover:scale-105"
+          />
           <span className="text-xl font-bold text-civic-blue tracking-tight">
             Clareza no Voto
           </span>

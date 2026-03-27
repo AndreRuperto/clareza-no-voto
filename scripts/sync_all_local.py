@@ -20,6 +20,9 @@ DB_URL = "postgresql://postgres:ovxSFCqMuLAmNmGJBRGKwXvdDXODUbOC@mainline.proxy.
 CAMARA_API = "https://dadosabertos.camara.leg.br/api/v2"
 SENADO_API = "https://legis.senado.leg.br/dadosabertos"
 IBGE_BASE_URL = "https://servicodados.ibge.gov.br/api/v3"
+TSE_API = "https://divulgacandcontas.tse.jus.br/divulga/rest/v1"
+TRANSFEREGOV_API = "https://api.transferegov.gestao.gov.br"
+DATAJUD_API_KEY = "cDZHYzlZa0JadVREZDJCendQbXY6SkJlTzNjLV9TRENyQk1RdnFKZGRQdw=="
 
 CURRENT_LEG = 57
 HISTORICAL_LEGS = [56, 55]
@@ -279,6 +282,15 @@ async def sync_gastos(pool: asyncpg.Pool, client: httpx.AsyncClient) -> int:
         rows = await conn.fetch(
             "SELECT id, id_externo_camara FROM politicos WHERE cargo_atual='deputado' AND id_externo_camara IS NOT NULL ORDER BY id"
         )
+        # Load existing gastos keys to avoid duplicates
+        existing_rows = await conn.fetch(
+            "SELECT politico_id, data, valor, cnpj_fornecedor FROM gastos WHERE EXTRACT(YEAR FROM data) = $1",
+            current_year,
+        )
+        existing_keys = {
+            (r["politico_id"], r["data"], float(r["valor"]), r["cnpj_fornecedor"])
+            for r in existing_rows
+        }
 
     total = 0
     for row in tqdm(rows, desc="Gastos", unit="dep"):
@@ -301,6 +313,10 @@ async def sync_gastos(pool: asyncpg.Pool, client: httpx.AsyncClient) -> int:
                 except ValueError:
                     continue
 
+                key = (politico_id, gasto_date, valor, raw.get("cnpjCpfFornecedor"))
+                if key in existing_keys:
+                    continue
+
                 await conn.execute(
                     """INSERT INTO gastos (politico_id, data, valor, categoria, fornecedor, cnpj_fornecedor, documento_url)
                        VALUES ($1,$2,$3,$4,$5,$6,$7)""",
@@ -308,6 +324,7 @@ async def sync_gastos(pool: asyncpg.Pool, client: httpx.AsyncClient) -> int:
                     raw.get("tipoDespesa"), raw.get("nomeFornecedor"),
                     raw.get("cnpjCpfFornecedor"), raw.get("urlDocumento"),
                 )
+                existing_keys.add(key)
                 total += 1
 
         await asyncio.sleep(0.3)
@@ -629,6 +646,332 @@ async def sync_indicadores(pool: asyncpg.Pool, client: httpx.AsyncClient) -> int
     return total
 
 
+# ── 9. Financiamento de Campanha (TSE) ─────────────────────────────────────
+
+ELEICAO_CODES = {
+    2022: {"deputado_federal": "2040602022", "senador": "2040602022"},
+    2018: {"deputado_federal": "2022802018", "senador": "2022802018"},
+}
+CARGO_CODES = {"deputado_federal": 6, "senador": 5}
+
+
+def _map_cargo(cargo_atual: str) -> str | None:
+    if cargo_atual == "deputado":
+        return "deputado_federal"
+    if cargo_atual == "senador":
+        return "senador"
+    return None
+
+
+def _match_nome(nome_db: str, candidatos: list[dict]) -> dict | None:
+    nome_norm = _normalize_name(nome_db)
+    for c in candidatos:
+        if _normalize_name(c.get("nomeUrna") or "") == nome_norm:
+            return c
+    for c in candidatos:
+        if _normalize_name(c.get("nomeCompleto") or "") == nome_norm:
+            return c
+    for c in candidatos:
+        urna = _normalize_name(c.get("nomeUrna") or "")
+        completo = _normalize_name(c.get("nomeCompleto") or "")
+        if nome_norm in urna or nome_norm in completo:
+            return c
+    for c in candidatos:
+        urna = _normalize_name(c.get("nomeUrna") or "")
+        if urna and urna in nome_norm:
+            return c
+    return None
+
+
+async def sync_financiamento(pool: asyncpg.Pool, client: httpx.AsyncClient) -> int:
+    anos = [2022, 2018]
+
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            "SELECT id, nome, cargo_atual, estado FROM politicos WHERE cargo_atual IN ('deputado', 'senador')"
+        )
+        existing_rows = await conn.fetch(
+            "SELECT politico_id, ano_eleicao FROM financiamentos_campanha"
+        )
+        existing = {(r["politico_id"], r["ano_eleicao"]) for r in existing_rows}
+
+    _cache: dict[tuple, list[dict]] = {}
+    total = 0
+
+    for row in tqdm(rows, desc="Financiamento", unit="pol"):
+        politico_id, nome, cargo_atual, estado = row["id"], row["nome"], row["cargo_atual"], row["estado"]
+        cargo_name = _map_cargo(cargo_atual)
+        if not cargo_name:
+            continue
+        cargo_code = CARGO_CODES[cargo_name]
+        uf = estado or "BR"
+
+        for ano in anos:
+            if (politico_id, ano) in existing:
+                continue
+
+            eleicao_id = ELEICAO_CODES.get(ano, {}).get(cargo_name)
+            if not eleicao_id:
+                continue
+
+            cache_key = (ano, cargo_name, uf)
+            try:
+                if cache_key not in _cache:
+                    url = f"{TSE_API}/candidatura/listar/{ano}/{uf}/{eleicao_id}/{cargo_code}/candidatos"
+                    resp = await api_get(client, url)
+                    _cache[cache_key] = resp.json().get("candidatos", []) if resp.status_code != 404 else []
+                    await asyncio.sleep(1.0)
+
+                candidatos = _cache[cache_key]
+                match = _match_nome(nome, candidatos)
+                if not match:
+                    continue
+
+                cand_id = match.get("id")
+                if not cand_id:
+                    continue
+
+                detail_url = f"{TSE_API}/candidatura/buscar/{ano}/{uf}/{eleicao_id}/candidato/{cand_id}"
+                dresp = await api_get(client, detail_url)
+                await asyncio.sleep(1.0)
+                if not dresp.text:
+                    continue
+                detail = dresp.json()
+
+                async with pool.acquire() as conn:
+                    await conn.execute(
+                        """INSERT INTO financiamentos_campanha
+                           (politico_id, ano_eleicao, cargo_disputado, numero_candidato,
+                            total_receitas, total_despesas, doacoes_pf, doacoes_pj,
+                            fundo_partidario, fundo_eleitoral, limite_gastos,
+                            divida_campanha, bens_declarados, situacao_candidatura, fonte_url)
+                           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)""",
+                        politico_id, ano, cargo_name, str(detail.get("numero") or ""),
+                        float(detail.get("gastoCampanha1T", 0) or 0),
+                        float(detail.get("gastoCampanha", 0) or 0),
+                        0, 0, 0, 0, None, 0,
+                        float(detail.get("totalDeBens", 0) or 0) or None,
+                        detail.get("descricaoSituacao"),
+                        f"https://divulgacandcontas.tse.jus.br/divulga/#/candidato/{ano}/{cand_id}",
+                    )
+                existing.add((politico_id, ano))
+                total += 1
+
+            except httpx.HTTPError:
+                continue
+
+    return total
+
+
+# ── 10. Emendas Parlamentares (TransfereGov) ──────────────────────────────
+
+async def sync_emendas(pool: asyncpg.Pool, client: httpx.AsyncClient) -> int:
+    anos = [2024, 2023]
+
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            "SELECT id, nome FROM politicos WHERE cargo_atual IN ('deputado', 'senador')"
+        )
+        existing_rows = await conn.fetch(
+            "SELECT id_plano_acao FROM emendas_parlamentares WHERE id_plano_acao IS NOT NULL"
+        )
+        existing_ids = {r["id_plano_acao"] for r in existing_rows}
+
+    total = 0
+    for row in tqdm(rows, desc="Emendas", unit="pol"):
+        politico_id, nome = row["id"], row["nome"]
+        for ano in anos:
+            try:
+                all_emendas = []
+                pagina = 1
+                while True:
+                    url = f"{TRANSFEREGOV_API}/transferenciasespeciais/plano_acao_especial"
+                    params = {
+                        "nome_parlamentar_emenda_plano_acao": f"ilike.*{nome}*",
+                        "ano_plano_acao": f"eq.{ano}",
+                        "limit": 15,
+                        "offset": (pagina - 1) * 15,
+                    }
+                    resp = await api_get(client, url, params=params)
+                    batch = resp.json()
+                    all_emendas.extend(batch)
+                    if len(batch) < 15:
+                        break
+                    pagina += 1
+
+                for raw in all_emendas:
+                    id_plano = raw.get("id_plano_acao")
+                    if id_plano in existing_ids:
+                        continue
+
+                    nome_parlamentar = raw.get("nome_parlamentar_emenda_plano_acao", "")
+                    if not nome_parlamentar:
+                        continue
+                    nome_parts = _normalize_name(nome).split()
+                    parlamentar_parts = _normalize_name(nome_parlamentar).split()
+                    sobrenome = nome_parts[-1] if nome_parts else ""
+                    if sobrenome not in parlamentar_parts:
+                        continue
+
+                    async with pool.acquire() as conn:
+                        await conn.execute(
+                            """INSERT INTO emendas_parlamentares
+                               (politico_id, id_plano_acao, codigo_plano_acao, ano,
+                                numero_emenda, situacao, valor_custeio, valor_investimento,
+                                cnpj_beneficiario, nome_beneficiario, uf_beneficiario,
+                                area_politica_publica)
+                               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)""",
+                            politico_id, id_plano,
+                            raw.get("codigo_plano_acao"), raw.get("ano_plano_acao"),
+                            raw.get("numero_emenda_parlamentar_plano_acao"),
+                            raw.get("situacao_plano_acao"),
+                            float(raw.get("valor_custeio_plano_acao", 0) or 0),
+                            float(raw.get("valor_investimento_plano_acao", 0) or 0),
+                            raw.get("cnpj_beneficiario_plano_acao"),
+                            raw.get("nome_beneficiario_plano_acao"),
+                            raw.get("uf_beneficiario_plano_acao"),
+                            (raw.get("codigo_descricao_areas_politicas_publicas_plano_acao") or "")[:500] or None,
+                        )
+                    existing_ids.add(id_plano)
+                    total += 1
+
+            except httpx.HTTPError:
+                continue
+            await asyncio.sleep(1.0)
+
+    return total
+
+
+# ── 11. Processos Judiciais (DataJud) ──────────────────────────────────────
+
+TRIBUNAIS = ["stj", "tse", "trf1", "trf3"]
+
+
+async def sync_processos(pool: asyncpg.Pool, client: httpx.AsyncClient) -> int:
+    if not DATAJUD_API_KEY:
+        tqdm.write("  ⚠ DATAJUD_API_KEY not configured, skipping processos")
+        return 0
+
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            "SELECT id, nome FROM politicos WHERE cargo_atual IN ('deputado', 'senador')"
+        )
+        existing_rows = await conn.fetch(
+            "SELECT politico_id, numero_processo FROM processos_judiciais"
+        )
+        existing = {(r["politico_id"], r["numero_processo"]) for r in existing_rows}
+
+    total = 0
+    for row in tqdm(rows, desc="Processos", unit="pol"):
+        politico_id, nome = row["id"], row["nome"]
+        nome_upper = nome.strip().upper()
+
+        for tribunal in TRIBUNAIS:
+            try:
+                url = f"https://api-publica.datajud.cnj.jus.br/api_publica_{tribunal}/_search"
+                headers = {
+                    "Authorization": f"APIKey {DATAJUD_API_KEY}",
+                    "Content-Type": "application/json",
+                }
+                body = {
+                    "query": {"multi_match": {
+                        "query": nome,
+                        "fields": ["numeroProcesso", "classe.nome", "assuntos.nome", "orgaoJulgador.nome"],
+                    }},
+                    "size": 10,
+                }
+                resp_raw = await client.post(url, json=body, headers=headers, timeout=30.0)
+                if resp_raw.status_code == 404:
+                    continue
+                resp_raw.raise_for_status()
+                hits = resp_raw.json().get("hits", {}).get("hits", [])
+
+                for hit in hits:
+                    raw = hit["_source"]
+                    numero = re.sub(r"[.\-/]", "", raw.get("numeroProcesso", ""))
+                    if not numero or (politico_id, numero) in existing:
+                        continue
+
+                    # Verify name is in parties
+                    found = False
+                    for polo_key in ("poloAtivo", "poloPassivo"):
+                        for parte in raw.get(polo_key, []):
+                            if nome_upper in (parte.get("nome") or "").upper():
+                                found = True
+                                break
+                        if found:
+                            break
+                    has_polo = any(raw.get(k) for k in ("poloAtivo", "poloPassivo"))
+                    if has_polo and not found:
+                        continue
+
+                    # Determine polo
+                    polo = None
+                    for parte in raw.get("poloAtivo", []):
+                        if nome_upper in (parte.get("nome") or "").upper():
+                            polo = "ativo"
+                            break
+                    if not polo:
+                        for parte in raw.get("poloPassivo", []):
+                            if nome_upper in (parte.get("nome") or "").upper():
+                                polo = "passivo"
+                                break
+
+                    assuntos = raw.get("assuntos", [])
+                    assunto = None
+                    if assuntos:
+                        first = assuntos[0]
+                        if isinstance(first, dict):
+                            assunto = first.get("nome")
+                        elif isinstance(first, str):
+                            assunto = first
+
+                    movimentos = raw.get("movimentos", [])
+                    ultima_mov = None
+                    if movimentos:
+                        sorted_movs = sorted(movimentos, key=lambda m: m.get("dataHora", ""), reverse=True)
+                        ultima_mov = sorted_movs[0].get("nome")
+
+                    data_ajuiz = None
+                    if raw.get("dataAjuizamento"):
+                        try:
+                            data_ajuiz = date.fromisoformat(raw["dataAjuizamento"].split("T")[0])
+                        except (ValueError, AttributeError):
+                            pass
+
+                    data_atualizacao = None
+                    if raw.get("dataHoraUltimaAtualizacao"):
+                        try:
+                            data_atualizacao = date.fromisoformat(raw["dataHoraUltimaAtualizacao"].split("T")[0])
+                        except (ValueError, AttributeError):
+                            pass
+
+                    async with pool.acquire() as conn:
+                        await conn.execute(
+                            """INSERT INTO processos_judiciais
+                               (politico_id, numero_processo, numero_formatado, tribunal,
+                                classe, assunto, orgao_julgador, data_ajuizamento,
+                                data_ultima_atualizacao, grau, polo, descricao_movimentacao)
+                               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)""",
+                            politico_id, numero,
+                            (raw.get("formato") or {}).get("numero"),
+                            tribunal.upper(),
+                            (raw.get("classe") or {}).get("nome"),
+                            assunto,
+                            (raw.get("orgaoJulgador") or {}).get("nome"),
+                            data_ajuiz, data_atualizacao,
+                            raw.get("grau"), polo, ultima_mov,
+                        )
+                    existing.add((politico_id, numero))
+                    total += 1
+
+            except httpx.HTTPError:
+                continue
+            await asyncio.sleep(2.0)
+
+    return total
+
+
 # ── Main ────────────────────────────────────────────────────────────────────
 
 # Minimum record counts to consider a sync "already populated"
@@ -642,6 +985,9 @@ SKIP_THRESHOLDS = {
     "presenca_historico": ("presencas", "data < (CURRENT_DATE - INTERVAL '90 days')", 30000),
     "presenca_senado": ("presencas", "sessao_id LIKE 'senado-%'", 100),
     "indicadores": ("indicadores_impacto", "1=1", 200),
+    "financiamento": ("financiamentos_campanha", "1=1", 300),
+    "emendas": ("emendas_parlamentares", "1=1", 100),
+    "processos": ("processos_judiciais", "1=1", 50),
 }
 
 SYNC_STEPS = [
@@ -654,6 +1000,9 @@ SYNC_STEPS = [
     ("presenca_historico", sync_presenca_historico),
     ("presenca_senado", sync_presenca_senado),
     ("indicadores", sync_indicadores),
+    ("financiamento", sync_financiamento),
+    ("emendas", sync_emendas),
+    ("processos", sync_processos),
 ]
 
 

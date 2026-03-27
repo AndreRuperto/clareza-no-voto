@@ -1,10 +1,13 @@
-from sqlalchemy import Column, Integer, String, Date, Boolean, ForeignKey, Text
+from sqlalchemy import Column, Integer, String, Date, Boolean, ForeignKey, Text, UniqueConstraint
 
 from app.core.database import Base
 
 
 class Presenca(Base):
     __tablename__ = "presencas"
+    __table_args__ = (
+        UniqueConstraint("politico_id", "sessao_id", name="uq_presenca_politico_sessao"),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
     politico_id = Column(Integer, ForeignKey("politicos.id"), nullable=False, index=True)

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 export function Footer() {
@@ -8,7 +9,13 @@ export function Footer() {
           {/* Brand */}
           <div>
             <div className="flex items-center gap-2 mb-3">
-              <span className="w-1 h-5 bg-civic-amber rounded-full" />
+              <Image
+                src="/logo-icon.jpeg"
+                alt="Clareza no Voto"
+                width={32}
+                height={32}
+                className="rounded-md"
+              />
               <span className="text-lg font-bold text-white">
                 Clareza no Voto
               </span>

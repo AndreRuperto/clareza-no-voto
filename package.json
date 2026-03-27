@@ -1,0 +1,21 @@
+{
+  "name": "clareza-no-voto",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -n back,front -c blue,green \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:backend": "docker compose up --build",
+    "dev:frontend": "cd frontend && npm run dev",
+    "stop": "docker compose down",
+    "stop:clean": "docker compose down -v",
+    "build": "cd frontend && npm run build",
+    "lint": "cd frontend && npm run lint",
+    "db:migrate": "cd backend && alembic upgrade head",
+    "logs": "docker compose logs -f",
+    "logs:backend": "docker compose logs -f backend",
+    "logs:worker": "docker compose logs -f worker"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
