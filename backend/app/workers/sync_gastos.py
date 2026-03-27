@@ -61,6 +61,15 @@ async def _sync_gastos_batch(offset: int = 0, limit: int = 50) -> int:
 
     logger.info("Syncing gastos for %d deputados (offset=%d)", len(deputados), offset)
 
+    # Load existing keys to avoid duplicates
+    async with async_session() as db:
+        from sqlalchemy import text
+        rows = (await db.execute(
+            text("SELECT politico_id, data, valor, cnpj_fornecedor FROM gastos WHERE EXTRACT(YEAR FROM data) = :yr"),
+            {"yr": current_year},
+        )).all()
+        existing_keys = {(r[0], r[1], float(r[2]), r[3]) for r in rows}
+
     async with async_session() as db:
         for politico_id, id_externo in deputados:
             try:
@@ -68,7 +77,11 @@ async def _sync_gastos_batch(offset: int = 0, limit: int = 50) -> int:
                 for raw in raw_gastos:
                     parsed = parse_gasto(raw, politico_id)
                     if parsed["data"] and parsed["valor"]:
+                        key = (politico_id, parsed["data"], parsed["valor"], parsed["cnpj_fornecedor"])
+                        if key in existing_keys:
+                            continue
                         db.add(Gasto(**parsed))
+                        existing_keys.add(key)
             except httpx.HTTPError as e:
                 logger.warning("Failed to fetch gastos for %s: %s", id_externo, e)
                 continue
@@ -95,21 +108,36 @@ async def _sync_gastos_camara():
 
     logger.info("Syncing gastos for %d deputados", len(deputados))
 
+    # Load existing keys to avoid duplicates
     async with async_session() as db:
+        from sqlalchemy import text
+        rows = (await db.execute(
+            text("SELECT politico_id, data, valor, cnpj_fornecedor FROM gastos WHERE EXTRACT(YEAR FROM data) = :yr"),
+            {"yr": current_year},
+        )).all()
+        existing_keys = {(r[0], r[1], float(r[2]), r[3]) for r in rows}
+
+    async with async_session() as db:
+        count = 0
         for politico_id, id_externo in deputados:
             try:
                 raw_gastos = await fetch_gastos_deputado(id_externo, current_year)
                 for raw in raw_gastos:
                     parsed = parse_gasto(raw, politico_id)
                     if parsed["data"] and parsed["valor"]:
+                        key = (politico_id, parsed["data"], parsed["valor"], parsed["cnpj_fornecedor"])
+                        if key in existing_keys:
+                            continue
                         db.add(Gasto(**parsed))
+                        existing_keys.add(key)
+                        count += 1
             except httpx.HTTPError as e:
                 logger.warning("Failed to fetch gastos for %s: %s", id_externo, e)
                 continue
 
         await db.commit()
 
-    logger.info("Gastos sync complete")
+    logger.info("Gastos sync complete: %d new records", count)
 
 
 try:

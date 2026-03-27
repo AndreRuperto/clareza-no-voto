@@ -80,7 +80,15 @@ def parse_processo(raw: dict, politico_id: int, tribunal: str, nome: str) -> dic
                 break
 
     assuntos = raw.get("assuntos", [])
-    assunto_str = assuntos[0].get("nome") if assuntos else None
+    assunto_str = None
+    if assuntos:
+        first = assuntos[0]
+        if isinstance(first, dict):
+            assunto_str = first.get("nome")
+        elif isinstance(first, list) and first and isinstance(first[0], dict):
+            assunto_str = first[0].get("nome")
+        elif isinstance(first, str):
+            assunto_str = first
 
     movimentos = raw.get("movimentos", [])
     ultima_mov = None
@@ -156,54 +164,68 @@ async def _sync_processos() -> int:
 
     logger.info("Found %d politicos to sync processos", len(politicos))
 
+    BATCH_SIZE = 50
+
     async with async_session() as db:
-        # Load existing process numbers to avoid duplicates
         existing_result = await db.execute(
-            select(
-                ProcessoJudicial.politico_id,
-                ProcessoJudicial.numero_processo,
-            )
+            select(ProcessoJudicial.politico_id, ProcessoJudicial.numero_processo)
         )
         existing = {(r[0], r[1]) for r in existing_result.all()}
 
-        count = 0
-        for politico_id, nome, cargo_atual in politicos:
-            for tribunal in TRIBUNAIS_PRIORITARIOS:
-                try:
-                    resultados = await buscar_processos(tribunal, nome, size=10)
+    count = 0
+    for i in range(0, len(politicos), BATCH_SIZE):
+        batch = politicos[i : i + BATCH_SIZE]
+        batch_count = 0
 
-                    for raw in resultados:
-                        numero = _clean_numero(raw.get("numeroProcesso", ""))
-                        if not numero:
-                            continue
+        async with async_session() as db:
+            for politico_id, nome, cargo_atual in batch:
+                for tribunal in TRIBUNAIS_PRIORITARIOS:
+                    try:
+                        resultados = await buscar_processos(tribunal, nome, size=10)
 
-                        if (politico_id, numero) in existing:
-                            continue
+                        for raw in resultados:
+                            numero = _clean_numero(raw.get("numeroProcesso", ""))
+                            if not numero:
+                                continue
 
-                        # Verify the politician is actually a party in this process
-                        if not _nome_presente_no_processo(nome, raw):
-                            continue
+                            if (politico_id, numero) in existing:
+                                continue
 
-                        parsed = parse_processo(raw, politico_id, tribunal, nome)
-                        db.add(ProcessoJudicial(**parsed))
-                        existing.add((politico_id, numero))
-                        count += 1
-                        logger.info(
-                            "Added processo: %s @ %s (%s)",
-                            nome, tribunal.upper(), numero,
+                            has_polo_data = any(
+                                raw.get(k) for k in ("poloAtivo", "poloPassivo")
+                            )
+                            if has_polo_data and not _nome_presente_no_processo(nome, raw):
+                                continue
+
+                            try:
+                                parsed = parse_processo(raw, politico_id, tribunal, nome)
+                                db.add(ProcessoJudicial(**parsed))
+                                existing.add((politico_id, numero))
+                                batch_count += 1
+                                logger.info(
+                                    "Added processo: %s @ %s (%s)",
+                                    nome, tribunal.upper(), numero,
+                                )
+                            except Exception as e:
+                                logger.warning("Failed to parse processo for %s: %s", nome, e)
+                                continue
+
+                    except httpx.HTTPError as e:
+                        logger.warning(
+                            "Failed to search processos for %s @ %s: %s",
+                            nome, tribunal, e,
                         )
+                        continue
 
-                except httpx.HTTPError as e:
-                    logger.warning(
-                        "Failed to search processos for %s @ %s: %s",
-                        nome, tribunal, e,
-                    )
-                    continue
+                    await asyncio.sleep(2.0)
 
-                # Rate limit: 30 req/60s
-                await asyncio.sleep(2.0)
+            await db.commit()
 
-        await db.commit()
+        count += batch_count
+        logger.info(
+            "Batch %d-%d committed: %d processos (total: %d)",
+            i, i + len(batch), batch_count, count,
+        )
 
     logger.info("Processos sync complete: %d new records", count)
     return count

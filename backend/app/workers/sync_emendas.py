@@ -62,9 +62,9 @@ def parse_emenda(raw: dict, politico_id: int) -> dict:
         "cnpj_beneficiario": raw.get("cnpj_beneficiario_plano_acao"),
         "nome_beneficiario": raw.get("nome_beneficiario_plano_acao"),
         "uf_beneficiario": raw.get("uf_beneficiario_plano_acao"),
-        "area_politica_publica": raw.get(
-            "codigo_descricao_areas_politicas_publicas_plano_acao"
-        ),
+        "area_politica_publica": (
+            raw.get("codigo_descricao_areas_politicas_publicas_plano_acao") or ""
+        )[:500] or None,
     }
 
 

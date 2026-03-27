@@ -1,6 +1,6 @@
 import asyncio
 import logging
-from datetime import date
+import re
 
 import httpx
 from sqlalchemy import select
@@ -9,115 +9,119 @@ from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
-# TSE election codes by year (ordinary elections)
+# TSE full election IDs by year (ordinary elections)
 ELEICAO_CODES = {
-    2022: {"presidente": "544", "governador": "546", "senador": "546", "deputado_federal": "546"},
-    2024: {"prefeito": "619", "vereador": "619"},
-    2020: {"prefeito": "426", "vereador": "426"},
-    2018: {"presidente": "297", "governador": "299", "senador": "299", "deputado_federal": "299"},
+    2022: {"deputado_federal": "2040602022", "senador": "2040602022"},
+    2018: {"deputado_federal": "2022802018", "senador": "2022802018"},
 }
 
-# Cargo codes used by TSE API
 CARGO_CODES = {
-    "presidente": 1,
-    "governador": 3,
-    "senador": 5,
     "deputado_federal": 6,
-    "deputado_estadual": 7,
-    "prefeito": 11,
-    "vereador": 13,
+    "senador": 5,
 }
 
 
-def _map_cargo_to_tse(cargo_atual: str) -> list[tuple[str, int]]:
-    """Map our cargo_atual to TSE cargo names and codes."""
+def _normalize(name: str) -> str:
+    return re.sub(r"\s+", " ", name.strip().upper())
+
+
+def _map_cargo(cargo_atual: str) -> str | None:
     if cargo_atual == "deputado":
-        return [("deputado_federal", CARGO_CODES["deputado_federal"])]
+        return "deputado_federal"
     if cargo_atual == "senador":
-        return [("senador", CARGO_CODES["senador"])]
-    return []
+        return "senador"
+    return None
 
 
-async def fetch_candidato_financiamento(
-    ano: int, eleicao_id: str, cargo_code: int, candidato_id: str
-) -> dict | None:
-    """Fetch campaign finance data for a candidate from TSE DivulgaCandContas API."""
-    url = (
-        f"{settings.TSE_API_BASE_URL}/prestador/consulta"
-        f"/{eleicao_id}/{ano}/-1/{cargo_code}/90/90/{candidato_id}"
-    )
-
-    async with httpx.AsyncClient(timeout=30.0) as client:
-        response = await client.get(url)
-        if response.status_code == 404:
-            return None
-        response.raise_for_status()
-        return response.json()
-
-
-async def fetch_candidatos_lista(
-    ano: int, eleicao_id: str, cargo_code: int, uf: str = "-1"
+async def _fetch_candidatos_uf(
+    client: httpx.AsyncClient, ano: int, eleicao_id: str, cargo_code: int, uf: str
 ) -> list[dict]:
-    """List candidates for a given election/position to find id_candidato."""
-    # municipio=-1 means national/state level
+    """Fetch candidate list for a UF. Returns list of candidate summaries."""
     url = (
         f"{settings.TSE_API_BASE_URL}/candidatura/listar"
         f"/{ano}/{uf}/{eleicao_id}/{cargo_code}/candidatos"
     )
-
-    async with httpx.AsyncClient(timeout=30.0) as client:
-        response = await client.get(url)
-        if response.status_code == 404:
-            return []
-        response.raise_for_status()
-        data = response.json()
-        return data.get("candidatos", [])
+    response = await client.get(url)
+    if response.status_code == 404:
+        return []
+    response.raise_for_status()
+    return response.json().get("candidatos", [])
 
 
-async def buscar_candidato_por_nome(
-    ano: int, eleicao_id: str, cargo_code: int, nome: str, uf: str = "-1"
+async def _fetch_candidato_detail(
+    client: httpx.AsyncClient, ano: int, uf: str, eleicao_id: str, candidato_id: str
 ) -> dict | None:
-    """Search candidate list by name to find their TSE candidato ID."""
-    candidatos = await fetch_candidatos_lista(ano, eleicao_id, cargo_code, uf)
-    nome_upper = nome.strip().upper()
+    """Fetch full candidate details including financial data."""
+    url = (
+        f"{settings.TSE_API_BASE_URL}/candidatura/buscar"
+        f"/{ano}/{uf}/{eleicao_id}/candidato/{candidato_id}"
+    )
+    response = await client.get(url)
+    if response.status_code == 404:
+        return None
+    response.raise_for_status()
+    text = response.text
+    if not text:
+        return None
+    return response.json()
 
+
+def _match_nome(nome_db: str, candidatos: list[dict]) -> dict | None:
+    """Find best match for a politician name in TSE candidate list."""
+    nome_norm = _normalize(nome_db)
+
+    # Exact match on nomeUrna
     for c in candidatos:
-        nome_urna = (c.get("nomeUrna") or "").upper()
-        nome_completo = (c.get("nomeCompleto") or "").upper()
-        if nome_upper in nome_urna or nome_upper in nome_completo or nome_urna in nome_upper:
+        if _normalize(c.get("nomeUrna") or "") == nome_norm:
+            return c
+
+    # Exact match on nomeCompleto
+    for c in candidatos:
+        if _normalize(c.get("nomeCompleto") or "") == nome_norm:
+            return c
+
+    # Partial: DB name contained in nomeUrna or nomeCompleto
+    for c in candidatos:
+        urna = _normalize(c.get("nomeUrna") or "")
+        completo = _normalize(c.get("nomeCompleto") or "")
+        if nome_norm in urna or nome_norm in completo:
+            return c
+
+    # Partial: nomeUrna contained in DB name
+    for c in candidatos:
+        urna = _normalize(c.get("nomeUrna") or "")
+        if urna and urna in nome_norm:
             return c
 
     return None
 
 
-def parse_financiamento(raw: dict, politico_id: int, ano: int, cargo: str) -> dict:
-    """Parse TSE prestacao de contas response into our model fields."""
-    pc = raw.get("dadosConsolidados", raw)
-
+def _parse_detail(detail: dict, politico_id: int, ano: int, cargo: str) -> dict:
+    """Parse candidate detail response into FinanciamentoCampanha fields."""
     return {
         "politico_id": politico_id,
         "ano_eleicao": ano,
         "cargo_disputado": cargo,
-        "numero_candidato": raw.get("numeroCandidato"),
-        "total_receitas": float(pc.get("totalRecebido", 0) or 0),
-        "total_despesas": float(pc.get("totalDespesas", 0) or 0),
-        "doacoes_pf": float(pc.get("totalRecebidoPF", 0) or 0),
-        "doacoes_pj": float(pc.get("totalRecebidoPJ", 0) or 0),
-        "fundo_partidario": float(pc.get("totalRecebidoFP", 0) or 0),
-        "fundo_eleitoral": float(pc.get("totalRecebidoFEFC", 0) or 0),
-        "limite_gastos": float(pc.get("limiteDeGastos", 0) or 0) or None,
-        "divida_campanha": float(pc.get("totalDivida", 0) or 0),
-        "bens_declarados": float(pc.get("totalBens", 0) or 0) or None,
-        "situacao_candidatura": raw.get("descricaoSituacao"),
+        "numero_candidato": str(detail.get("numero") or ""),
+        "total_receitas": float(detail.get("gastoCampanha1T", 0) or 0),
+        "total_despesas": float(detail.get("gastoCampanha", 0) or 0),
+        "doacoes_pf": 0,
+        "doacoes_pj": 0,
+        "fundo_partidario": 0,
+        "fundo_eleitoral": 0,
+        "limite_gastos": None,
+        "divida_campanha": 0,
+        "bens_declarados": float(detail.get("totalDeBens", 0) or 0) or None,
+        "situacao_candidatura": detail.get("descricaoSituacao"),
         "fonte_url": (
             f"https://divulgacandcontas.tse.jus.br/divulga/#/"
-            f"candidato/{ano}/{raw.get('id', '')}"
+            f"candidato/{ano}/{detail.get('id', '')}"
         ),
     }
 
 
 async def _sync_financiamento(anos: list[int] | None = None) -> int:
-    """Sync campaign finance data from TSE for all politicians with id_externo_tse."""
+    """Sync campaign finance from TSE candidate profiles."""
     from app.core.database import async_session
     from app.models.financiamento import FinanciamentoCampanha
     from app.models.politico import Politico
@@ -130,86 +134,78 @@ async def _sync_financiamento(anos: list[int] | None = None) -> int:
     async with async_session() as db:
         result = await db.execute(
             select(
-                Politico.id,
-                Politico.nome,
-                Politico.cargo_atual,
-                Politico.estado,
-                Politico.id_externo_tse,
-            ).where(
-                Politico.cargo_atual.in_(["deputado", "senador"]),
-            )
+                Politico.id, Politico.nome, Politico.cargo_atual, Politico.estado,
+            ).where(Politico.cargo_atual.in_(["deputado", "senador"]))
         )
         politicos = result.all()
 
     logger.info("Found %d politicos to sync financiamento", len(politicos))
-    count = 0
 
     async with async_session() as db:
-        # Load existing records to avoid duplicates
         existing_result = await db.execute(
-            select(
-                FinanciamentoCampanha.politico_id,
-                FinanciamentoCampanha.ano_eleicao,
-            )
+            select(FinanciamentoCampanha.politico_id, FinanciamentoCampanha.ano_eleicao)
         )
         existing = {(r[0], r[1]) for r in existing_result.all()}
 
-        for politico_id, nome, cargo_atual, estado, id_tse in politicos:
-            cargo_mappings = _map_cargo_to_tse(cargo_atual)
+        # Cache: (ano, cargo, uf) -> candidate list
+        _cache: dict[tuple, list[dict]] = {}
+        count = 0
 
-            for ano in anos:
-                for cargo_name, cargo_code in cargo_mappings:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            for politico_id, nome, cargo_atual, estado in politicos:
+                cargo_name = _map_cargo(cargo_atual)
+                if not cargo_name:
+                    continue
+
+                cargo_code = CARGO_CODES[cargo_name]
+                uf = estado or "BR"
+
+                for ano in anos:
                     if (politico_id, ano) in existing:
                         continue
 
-                    eleicao_codes = ELEICAO_CODES.get(ano, {})
-                    eleicao_id = eleicao_codes.get(cargo_name)
+                    eleicao_id = ELEICAO_CODES.get(ano, {}).get(cargo_name)
                     if not eleicao_id:
                         continue
 
+                    cache_key = (ano, cargo_name, uf)
                     try:
-                        # If we have a TSE id, try direct lookup
-                        if id_tse:
-                            raw = await fetch_candidato_financiamento(
-                                ano, eleicao_id, cargo_code, id_tse
+                        if cache_key not in _cache:
+                            candidatos = await _fetch_candidatos_uf(
+                                client, ano, eleicao_id, cargo_code, uf
                             )
+                            _cache[cache_key] = candidatos
+                            await asyncio.sleep(1.0)
                         else:
-                            # Search by name
-                            uf = estado or "-1"
-                            candidato = await buscar_candidato_por_nome(
-                                ano, eleicao_id, cargo_code, nome, uf
-                            )
-                            if not candidato:
-                                continue
-                            cand_id = candidato.get("id")
-                            if not cand_id:
-                                continue
-                            raw = await fetch_candidato_financiamento(
-                                ano, eleicao_id, cargo_code, str(cand_id)
-                            )
+                            candidatos = _cache[cache_key]
 
-                        if not raw:
+                        match = _match_nome(nome, candidatos)
+                        if not match:
                             continue
 
-                        parsed = parse_financiamento(raw, politico_id, ano, cargo_name)
+                        cand_id = match.get("id")
+                        if not cand_id:
+                            continue
+
+                        detail = await _fetch_candidato_detail(
+                            client, ano, uf, eleicao_id, str(cand_id)
+                        )
+                        await asyncio.sleep(1.0)
+
+                        if not detail:
+                            continue
+
+                        parsed = _parse_detail(detail, politico_id, ano, cargo_name)
                         db.add(FinanciamentoCampanha(**parsed))
                         existing.add((politico_id, ano))
                         count += 1
-                        logger.info(
-                            "Added financiamento: %s (%s, %d)", nome, cargo_name, ano
-                        )
+                        logger.info("Added financiamento: %s (%s, %d)", nome, cargo_name, ano)
 
                     except httpx.HTTPError as e:
-                        logger.warning(
-                            "Failed to fetch financiamento for %s (%d): %s",
-                            nome, ano, e,
-                        )
+                        logger.warning("Failed financiamento for %s (%d): %s", nome, ano, e)
                         continue
 
-                    # Rate limit: ~30 req/60s
-                    await asyncio.sleep(2.0)
-
-        await db.commit()
+            await db.commit()
 
     logger.info("Financiamento sync complete: %d new records", count)
     return count
