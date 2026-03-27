@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.schemas.emenda import EmendaParlamentarResponse
 from app.schemas.etica import ApontamentoEticoResponse
+from app.schemas.noticia import NoticiaResponse
 from app.schemas.financiamento import FinanciamentoCampanhaResponse
 from app.schemas.gasto import GastoResponse
 from app.schemas.indicador import IndicadorImpactoResponse
@@ -20,6 +21,7 @@ from app.services.politico_detail_service import (
     get_financiamento,
     get_gastos,
     get_indicadores,
+    get_noticias,
     get_presenca,
     get_processos,
     get_promessas,
@@ -65,6 +67,18 @@ async def get_politico_votacoes(
     politico_id: int, db: AsyncSession = Depends(get_db)
 ):
     return await get_votacoes(db, politico_id)
+
+
+@router.get(
+    "/politicos/{politico_id}/noticias", response_model=list[NoticiaResponse]
+)
+async def get_politico_noticias(
+    politico_id: int,
+    page: int = Query(1, ge=1),
+    per_page: int = Query(20, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+):
+    return await get_noticias(db, politico_id, page, per_page)
 
 
 @router.get("/politicos/{politico_id}/gastos", response_model=list[GastoResponse])

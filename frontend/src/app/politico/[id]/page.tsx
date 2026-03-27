@@ -11,11 +11,13 @@ import { TabPresenca } from "@/components/tab-presenca";
 import { TabPromessas } from "@/components/tab-promessas";
 import { TabImpacto } from "@/components/tab-impacto";
 import { TabEtica } from "@/components/tab-etica";
+import { TabNoticias } from "@/components/tab-noticias";
 import { Navbar } from "@/components/navbar";
 import { SkeletonProfile } from "@/components/skeleton";
 import { fetchPolitico } from "@/lib/api";
 import {
   Vote,
+  Newspaper,
   Receipt,
   Calendar,
   ScrollText,
@@ -95,6 +97,10 @@ export default function PoliticoPage() {
                 <span className="hidden sm:inline">Votações</span>
                 <span className="sm:hidden">Votos</span>
               </TabsTrigger>
+              <TabsTrigger value="noticias" className="inline-flex items-center gap-1.5">
+                <Newspaper className="w-4 h-4" />
+                Notícias
+              </TabsTrigger>
               <TabsTrigger value="gastos" className="inline-flex items-center gap-1.5">
                 <Receipt className="w-4 h-4" />
                 Gastos
@@ -120,6 +126,9 @@ export default function PoliticoPage() {
 
           <TabsContent value="votacoes" className="animate-fade-in">
             <TabVotacoes politicoId={id} />
+          </TabsContent>
+          <TabsContent value="noticias" className="animate-fade-in">
+            <TabNoticias politicoId={id} />
           </TabsContent>
           <TabsContent value="gastos" className="animate-fade-in">
             <TabGastos politicoId={id} />

@@ -151,6 +151,21 @@ async def sync_processos_now(admin: Usuario = Depends(get_admin_user)):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@router.post("/noticias")
+async def sync_noticias_now(
+    offset: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
+    admin: Usuario = Depends(get_admin_user),
+):
+    """Sync news from Google News RSS for politicians in batches."""
+    from app.workers.sync_noticias import _sync_noticias
+    try:
+        count = await _sync_noticias(offset=offset, limit=limit)
+        return {"message": f"Noticias sincronizadas: {count} novas (offset={offset}, limit={limit})"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @router.post("/all")
 async def sync_all_now(admin: Usuario = Depends(get_admin_user)):
     from app.workers.sync_camara import _sync_deputados

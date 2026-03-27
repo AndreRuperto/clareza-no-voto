@@ -10,6 +10,7 @@ from app.models.rede_social import RedeSocial
 from app.models.financiamento import FinanciamentoCampanha
 from app.models.emenda import EmendaParlamentar
 from app.models.processo import ProcessoJudicial
+from app.models.noticia import Noticia
 
 __all__ = [
     "Politico",
@@ -26,4 +27,5 @@ __all__ = [
     "FinanciamentoCampanha",
     "EmendaParlamentar",
     "ProcessoJudicial",
+    "Noticia",
 ]

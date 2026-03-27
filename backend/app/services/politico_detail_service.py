@@ -10,6 +10,7 @@ from app.models.gasto import Gasto
 from app.models.indicador import IndicadorImpacto
 from app.models.politico import Politico
 from app.models.presenca import Presenca
+from app.models.noticia import Noticia
 from app.models.processo import ProcessoJudicial
 from app.models.promessa import Promessa
 from app.models.votacao import VotoPolitico, Votacao
@@ -122,6 +123,20 @@ async def get_processos(
         select(ProcessoJudicial)
         .where(ProcessoJudicial.politico_id == politico_id)
         .order_by(ProcessoJudicial.data_ultima_atualizacao.desc())
+    )
+    result = await db.execute(stmt)
+    return list(result.scalars().all())
+
+
+async def get_noticias(
+    db: AsyncSession, politico_id: int, page: int = 1, per_page: int = 20
+) -> list[Noticia]:
+    stmt = (
+        select(Noticia)
+        .where(Noticia.politico_id == politico_id)
+        .order_by(Noticia.data_publicacao.desc())
+        .offset((page - 1) * per_page)
+        .limit(per_page)
     )
     result = await db.execute(stmt)
     return list(result.scalars().all())
