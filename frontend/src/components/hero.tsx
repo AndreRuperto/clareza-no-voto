@@ -23,10 +23,10 @@ export function Hero() {
       <div className="max-w-5xl mx-auto px-4 py-20 md:py-28 flex flex-col items-center text-center">
         {/* Logo */}
         <Image
-          src="/logo-full.png"
+          src="/logo_improved.png"
           alt="Clareza no Voto"
-          width={250}
-          height={250}
+          width={150}
+          height={150}
           className="animate-fade-in-up rounded-2xl mb-6"
           priority
         />

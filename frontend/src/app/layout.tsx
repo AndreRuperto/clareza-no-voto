@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     title: "Clareza no Voto — Transparência Política",
     description:
       "Saiba o que seu político faz de verdade. Votações, gastos, presença e ética — tudo num só lugar.",
-    images: [{ url: "/logo-full.jpeg", width: 1024, height: 1024 }],
+    images: [{ url: "/logo_improved.png", width: 1024, height: 1024 }],
   },
 };
 
@@ -31,7 +31,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR">
-      <body className={`${inter.variable} font-sans antialiased`}>
+      <body className={`${inter.variable} font-sans antialiased`} suppressHydrationWarning>
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>

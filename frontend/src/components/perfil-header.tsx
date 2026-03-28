@@ -5,8 +5,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Scale, Heart, HeartOff, AlertTriangle, DollarSign } from "lucide-react";
+import { FaInstagram, FaXTwitter, FaYoutube, FaTiktok } from "react-icons/fa6";
+import type { IconType } from "react-icons";
 import { useAuth } from "@/lib/auth";
-import { seguirPolitico, deixarDeSeguir, checkSeguindo, fetchEtica, fetchPresenca, fetchGastos } from "@/lib/api";
+import { seguirPolitico, deixarDeSeguir, checkSeguindo, fetchEtica, fetchPresenca, fetchGastos, fetchRedesSociais } from "@/lib/api";
 import { CircularProgress } from "@/components/circular-progress";
 
 interface ApontamentoEtico {
@@ -21,6 +23,20 @@ interface EticaSummary {
   arquivado: number;
   total: number;
 }
+
+interface RedeSocial {
+  id: number;
+  plataforma: string;
+  username: string | null;
+  seguidores: number | null;
+}
+
+const SOCIAL_CONFIG: Record<string, { Icon: IconType; bg: string; color: string; baseUrl: string }> = {
+  instagram: { Icon: FaInstagram, bg: "linear-gradient(135deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888)", color: "#fff", baseUrl: "https://instagram.com/" },
+  twitter: { Icon: FaXTwitter, bg: "#000", color: "#fff", baseUrl: "https://x.com/" },
+  youtube: { Icon: FaYoutube, bg: "#FF0000", color: "#fff", baseUrl: "https://youtube.com/@" },
+  tiktok: { Icon: FaTiktok, bg: "#010101", color: "#fff", baseUrl: "https://tiktok.com/@" },
+};
 
 interface PerfilHeaderProps {
   politico: {
@@ -51,6 +67,7 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
   const [eticaSummary, setEticaSummary] = useState<EticaSummary | null>(null);
   const [presencaPct, setPresencaPct] = useState<number | null>(null);
   const [gastosMensal, setGastosMensal] = useState<string | null>(null);
+  const [redes, setRedes] = useState<RedeSocial[]>([]);
 
   useEffect(() => {
     fetchEtica(politico.id)
@@ -83,6 +100,12 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
           setGastosMensal(avg.toLocaleString("pt-BR", { maximumFractionDigits: 0 }));
         }
       })
+      .catch(() => {});
+  }, [politico.id]);
+
+  useEffect(() => {
+    fetchRedesSociais(politico.id)
+      .then((data: RedeSocial[]) => setRedes(data))
       .catch(() => {});
   }, [politico.id]);
 
@@ -137,9 +160,36 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
         {/* Name, badges, ethics */}
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-3">
-            <h1 className="text-3xl font-extrabold tracking-tight text-foreground leading-tight">
-              {politico.nome}
-            </h1>
+            <div className="flex items-center gap-3 flex-wrap">
+              <h1 className="text-3xl font-extrabold tracking-tight text-foreground leading-tight">
+                {politico.nome}
+              </h1>
+              {redes.length > 0 && (
+                <div className="flex items-center gap-1.5">
+                  {redes
+                    .filter((r) => SOCIAL_CONFIG[r.plataforma])
+                    .sort((a, b) => (b.seguidores || 0) - (a.seguidores || 0))
+                    .map((r) => {
+                      const cfg = SOCIAL_CONFIG[r.plataforma];
+                      const { Icon } = cfg;
+                      const url = r.username ? `${cfg.baseUrl}${r.username}` : "#";
+                      return (
+                        <a
+                          key={r.id}
+                          href={url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title={`${r.plataforma}: @${r.username || ""}`}
+                          className="w-7 h-7 rounded-full flex items-center justify-center transition-transform hover:scale-110"
+                          style={{ background: cfg.bg }}
+                        >
+                          <Icon className="w-3.5 h-3.5" style={{ color: cfg.color }} />
+                        </a>
+                      );
+                    })}
+                </div>
+              )}
+            </div>
             {token && (
               <Button
                 variant={seguindo ? "outline" : "default"}
@@ -181,29 +231,27 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-civic-blue text-white">
               {politico.cargo_atual.charAt(0).toUpperCase() + politico.cargo_atual.slice(1)}
             </span>
+            {eticaSummary && (
+              <>
+                {eticaSummary.condenado > 0 ? (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-civic-red-light text-civic-red">
+                    <Scale className="w-3 h-3" />
+                    {eticaSummary.condenado} {eticaSummary.condenado === 1 ? "condenação" : "condenações"}
+                  </span>
+                ) : eticaSummary.em_andamento > 0 ? (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-civic-yellow-light text-civic-amber">
+                    <Scale className="w-3 h-3" />
+                    {eticaSummary.em_andamento} em andamento
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-civic-green-light text-civic-green">
+                    <Scale className="w-3 h-3" />
+                    Ficha limpa
+                  </span>
+                )}
+              </>
+            )}
           </div>
-
-          {/* Ethics summary */}
-          {eticaSummary && (
-            <div className="mt-2">
-              {eticaSummary.condenado > 0 ? (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-civic-red-light text-civic-red">
-                  <Scale className="w-3 h-3" />
-                  {eticaSummary.condenado} {eticaSummary.condenado === 1 ? "condenação" : "condenações"}
-                </span>
-              ) : eticaSummary.em_andamento > 0 ? (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-civic-yellow-light text-civic-amber">
-                  <Scale className="w-3 h-3" />
-                  {eticaSummary.em_andamento} em andamento
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-civic-green-light text-civic-green">
-                  <Scale className="w-3 h-3" />
-                  Ficha limpa
-                </span>
-              )}
-            </div>
-          )}
         </div>
       </div>
 

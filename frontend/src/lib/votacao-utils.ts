@@ -66,6 +66,6 @@ export function parseDescricao(descricao: string): { titulo: string; votos: Pars
 }
 
 export function formatDate(dateStr: string) {
-  const d = new Date(dateStr + "T00:00:00");
-  return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
+  const [year, month, day] = dateStr.split("-");
+  return `${day}/${month}/${year}`;
 }

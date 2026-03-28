@@ -216,86 +216,72 @@ export function TabEtica({ politicoId }: { politicoId: number }) {
           <h3 className="text-base font-semibold text-foreground mb-4 flex items-center gap-2">
             <Gavel className="w-4 h-4" />
             Processos Judiciais
+            <span className="text-sm font-normal text-muted-foreground">
+              ({processos.length})
+            </span>
           </h3>
 
-          <div className="relative">
-            {/* Vertical line */}
-            <div className="absolute left-5 top-0 bottom-0 w-px bg-muted/40" />
-
-            <div className="space-y-4">
-              {processos.map((p, i) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {processos.map((p, i) => {
+              const isReu = p.polo === "passivo";
+              return (
                 <div
                   key={p.id}
-                  className="relative pl-12 animate-fade-in-up"
-                  style={{ animationDelay: `${Math.min(i * 60, 500)}ms` }}
+                  className="rounded-xl border bg-card p-4 card-hover animate-fade-in-up"
+                  style={{ animationDelay: `${Math.min(i * 40, 400)}ms` }}
                 >
-                  {/* Timeline dot with icon */}
-                  <div className="absolute left-2.5 top-4 w-5 h-5 rounded-full flex items-center justify-center bg-purple-100 text-purple-600 dark:bg-purple-900/40 dark:text-purple-400">
-                    <Gavel className="w-3 h-3" />
+                  {/* Top row: tribunal + polo */}
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-foreground/10 text-foreground">
+                      {p.tribunal}
+                    </span>
+                    {p.polo && (
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                          isReu
+                            ? "bg-civic-red-light text-civic-red"
+                            : "bg-civic-blue-muted text-civic-blue"
+                        }`}
+                      >
+                        {isReu ? "Réu" : "Autor"}
+                      </span>
+                    )}
+                    {p.grau && (
+                      <span className="text-[11px] text-muted-foreground">{p.grau}</span>
+                    )}
                   </div>
 
-                  {/* Card */}
-                  <div className="border border-l-4 border-l-purple-500 rounded-xl p-4 bg-card card-hover">
-                    {/* Header: numero + tribunal badge */}
-                    <div className="flex items-start justify-between gap-3">
-                      <span className="text-sm font-semibold text-foreground font-mono">
-                        {p.numero_formatado || p.numero_processo}
+                  {/* Classe (main title) */}
+                  <p className="font-semibold text-sm text-foreground leading-snug">
+                    {p.classe || "Processo"}
+                  </p>
+
+                  {/* Assunto */}
+                  {p.assunto && (
+                    <p className="text-xs text-muted-foreground mt-0.5">{p.assunto}</p>
+                  )}
+
+                  {/* Last movement */}
+                  {p.descricao_movimentacao && (
+                    <p className="text-xs text-muted-foreground mt-2 px-2 py-1.5 rounded bg-muted/20 leading-relaxed">
+                      {p.descricao_movimentacao}
+                    </p>
+                  )}
+
+                  {/* Footer */}
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-3 pt-2 border-t border-muted/20 text-[11px] text-muted-foreground">
+                    <span className="font-mono tabular-nums">
+                      {p.numero_formatado || p.numero_processo}
+                    </span>
+                    {p.data_ultima_atualizacao && (
+                      <span className="tabular-nums">
+                        Atualizado: {formatDate(p.data_ultima_atualizacao)}
                       </span>
-                      {p.tribunal && (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold shrink-0 bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300">
-                          {p.tribunal}
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Classe & Assunto */}
-                    <div className="mt-2 space-y-1">
-                      {p.classe && (
-                        <p className="text-sm text-foreground/80">
-                          <span className="font-medium">Classe:</span> {p.classe}
-                        </p>
-                      )}
-                      {p.assunto && (
-                        <p className="text-sm text-foreground/80">
-                          <span className="font-medium">Assunto:</span> {p.assunto}
-                        </p>
-                      )}
-                      {p.orgao_julgador && (
-                        <p className="text-sm text-muted-foreground">
-                          <span className="font-medium">Orgao julgador:</span> {p.orgao_julgador}
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Polo & Movimentacao */}
-                    {p.polo && (
-                      <p className="mt-2 text-sm text-muted-foreground">
-                        <span className="font-medium">Polo:</span> {p.polo}
-                      </p>
                     )}
-                    {p.descricao_movimentacao && (
-                      <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-                        {p.descricao_movimentacao}
-                      </p>
-                    )}
-
-                    {/* Footer: dates */}
-                    <div className="flex items-center gap-3 mt-3 pt-2 border-t border-muted/30 text-xs text-muted-foreground">
-                      {p.data_ajuizamento && (
-                        <span className="tabular-nums">
-                          Ajuizado em {formatDate(p.data_ajuizamento)}
-                        </span>
-                      )}
-                      {p.data_ultima_atualizacao && (
-                        <span className="tabular-nums">
-                          Atualizado em {formatDate(p.data_ultima_atualizacao)}
-                        </span>
-                      )}
-                    </div>
                   </div>
                 </div>
-              ))}
-            </div>
+              );
+            })}
           </div>
         </div>
       )}
