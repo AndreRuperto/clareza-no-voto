@@ -81,6 +81,35 @@ async def sync_presenca_now(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@router.post("/gastos-senado")
+async def sync_gastos_senado_now(
+    ano: int = Query(None, description="Year (default: current year)"),
+    admin: Usuario = Depends(get_admin_user),
+):
+    """Sync CEAPS expenses for senators from bulk CSV files."""
+    from app.workers.sync_gastos_senado import _sync_gastos_senado
+    try:
+        count = await _sync_gastos_senado(ano=ano)
+        return {"message": f"Gastos Senado sincronizados: {count} novos registros"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/votacoes-senado")
+async def sync_votacoes_senado_now(
+    data_inicio: str = Query(None, description="YYYY-MM-DD (default: 60 days ago)"),
+    data_fim: str = Query(None, description="YYYY-MM-DD (default: today)"),
+    admin: Usuario = Depends(get_admin_user),
+):
+    """Sync votacoes from Senado API with individual senator votes."""
+    from app.workers.sync_votacoes_senado import _sync_votacoes_senado
+    try:
+        count = await _sync_votacoes_senado(data_inicio=data_inicio, data_fim=data_fim)
+        return {"message": f"Votações Senado sincronizadas: {count} novas votações (de {data_inicio} a {data_fim})"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @router.post("/presenca-senado")
 async def sync_presenca_senado_now(
     data_inicio: str = Query(None, description="YYYY-MM-DD (default: 60 days ago)"),
@@ -217,6 +246,18 @@ async def sync_all_now(admin: Usuario = Depends(get_admin_user)):
         results["indicadores"] = "ok"
     except Exception as e:
         results["indicadores"] = f"erro: {e}"
+    try:
+        from app.workers.sync_gastos_senado import _sync_gastos_senado
+        await _sync_gastos_senado()
+        results["gastos_senado"] = "ok"
+    except Exception as e:
+        results["gastos_senado"] = f"erro: {e}"
+    try:
+        from app.workers.sync_votacoes_senado import _sync_votacoes_senado
+        await _sync_votacoes_senado()
+        results["votacoes_senado"] = "ok"
+    except Exception as e:
+        results["votacoes_senado"] = f"erro: {e}"
     try:
         from app.workers.sync_redes_sociais import _sync_all_redes
         await _sync_all_redes()

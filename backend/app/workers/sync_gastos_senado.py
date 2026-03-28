@@ -1,0 +1,148 @@
+import asyncio
+import logging
+from datetime import date, datetime
+
+import httpx
+from sqlalchemy import select
+
+from app.core.config import settings
+
+logger = logging.getLogger(__name__)
+
+CEAPS_API_URL = "https://adm.senado.gov.br/adm-dadosabertos/api/v1/senadores/despesas_ceaps/{year}"
+
+
+def _normalize(name: str) -> str:
+    import unicodedata
+    nfkd = unicodedata.normalize("NFKD", name)
+    return "".join(c for c in nfkd if not unicodedata.combining(c)).upper().strip()
+
+
+def _parse_date(date_str: str) -> date | None:
+    if not date_str:
+        return None
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y"):
+        try:
+            return datetime.strptime(date_str.strip(), fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+async def _sync_gastos_senado(ano: int = 2024) -> int:
+    """Sync CEAPS senator expenses from the Senado open data API."""
+    from app.core.database import async_session
+    from app.models.gasto import Gasto
+    from app.models.politico import Politico
+
+    logger.info("Starting CEAPS sync for year %d", ano)
+
+    # Fetch all senators
+    async with async_session() as db:
+        result = await db.execute(
+            select(Politico.id, Politico.nome, Politico.id_externo_senado)
+            .where(Politico.cargo_atual == "senador")
+        )
+        senadores = result.all()
+
+    # Build name lookup: normalized name -> politico_id
+    name_map: dict[str, int] = {}
+    code_map: dict[int, int] = {}
+    for pid, nome, id_senado in senadores:
+        name_map[_normalize(nome)] = pid
+        if id_senado:
+            code_map[int(id_senado)] = pid
+
+    logger.info("Loaded %d senators for matching", len(senadores))
+
+    # Fetch CEAPS data from API
+    url = CEAPS_API_URL.format(year=ano)
+    async with httpx.AsyncClient(follow_redirects=True, timeout=60) as client:
+        response = await client.get(url)
+        if response.status_code != 200:
+            logger.error("Failed to fetch CEAPS data: %d", response.status_code)
+            return 0
+        records = response.json()
+
+    logger.info("Fetched %d CEAPS records for %d", len(records), ano)
+
+    # Load existing gastos to avoid duplicates
+    async with async_session() as db:
+        existing_result = await db.execute(
+            select(Gasto.politico_id, Gasto.data, Gasto.valor, Gasto.fornecedor)
+            .join(Politico, Politico.id == Gasto.politico_id)
+            .where(Politico.cargo_atual == "senador")
+        )
+        existing = {
+            (r[0], str(r[1]), round(float(r[2]), 2), (r[3] or "")[:50])
+            for r in existing_result.all()
+        }
+
+    count = 0
+    batch = []
+
+    async with async_session() as db:
+        for rec in records:
+            cod_senador = rec.get("codSenador")
+            nome_senador = rec.get("nomeSenador", "")
+            valor = rec.get("valorReembolsado", 0)
+            if not valor or valor <= 0:
+                continue
+
+            # Match to politico_id
+            politico_id = code_map.get(cod_senador)
+            if not politico_id:
+                politico_id = name_map.get(_normalize(nome_senador))
+            if not politico_id:
+                continue
+
+            data = _parse_date(rec.get("data", ""))
+            if not data:
+                continue
+
+            fornecedor = (rec.get("fornecedor") or "")[:255]
+            dedup_key = (politico_id, str(data), round(float(valor), 2), fornecedor[:50])
+            if dedup_key in existing:
+                continue
+
+            batch.append(Gasto(
+                politico_id=politico_id,
+                data=data,
+                valor=float(valor),
+                categoria=(rec.get("tipoDespesa") or "Outros")[:100],
+                fornecedor=fornecedor,
+                documento_url=None,
+            ))
+            existing.add(dedup_key)
+            count += 1
+
+            if len(batch) >= 500:
+                db.add_all(batch)
+                await db.flush()
+                batch = []
+
+        if batch:
+            db.add_all(batch)
+
+        await db.commit()
+
+    logger.info("CEAPS sync complete for %d: %d new records", ano, count)
+    return count
+
+
+try:
+    from app.workers.celery_app import celery_app
+
+    if celery_app is not None:
+
+        @celery_app.task(bind=True, max_retries=3)
+        def sync_gastos_senado(self, ano: int = 2024):
+            """Sync CEAPS senator expenses."""
+            try:
+                asyncio.run(_sync_gastos_senado(ano))
+            except Exception as exc:
+                logger.error("Failed to sync CEAPS: %s", exc)
+                self.retry(countdown=60 * (self.request.retries + 1), exc=exc)
+
+except ImportError:
+    pass
