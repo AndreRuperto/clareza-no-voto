@@ -191,6 +191,33 @@ async def sync_vereadores_tse_now(admin: Usuario = Depends(get_admin_user)):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@router.post("/redes-vereadores-tse")
+async def sync_redes_vereadores_tse_now(admin: Usuario = Depends(get_admin_user)):
+    """Import social media links for vereadores from TSE 2024 bulk CSV data."""
+    from app.workers.sync_redes_vereadores_tse import _sync_redes_vereadores_tse
+    try:
+        count = await _sync_redes_vereadores_tse()
+        return {"message": f"Redes vereadores TSE sincronizadas: {count} novos registros"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/financiamento-vereadores-tse")
+async def sync_financiamento_vereadores_tse_now(
+    limit: int = Query(None, description="Max candidates to process (for testing)"),
+    admin: Usuario = Depends(get_admin_user),
+):
+    """Import campaign finance for vereadores from TSE bulk CSV data."""
+    from app.workers.sync_financiamento_vereadores_tse import (
+        _sync_financiamento_vereadores_tse,
+    )
+    try:
+        count = await _sync_financiamento_vereadores_tse(limit=limit)
+        return {"message": f"Financiamento vereadores TSE sincronizado: {count} novos registros"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @router.post("/noticias")
 async def sync_noticias_now(
     offset: int = Query(0, ge=0),
