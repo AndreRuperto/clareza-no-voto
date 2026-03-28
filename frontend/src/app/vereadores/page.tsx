@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { MapPin, ArrowDownAZ, ArrowDownWideNarrow } from "lucide-react";
 import Link from "next/link";
 import { Navbar } from "@/components/navbar";
 import { Skeleton } from "@/components/skeleton";
-import { fetchMunicipios, fetchPoliticos } from "@/lib/api";
+import { BrazilMap } from "@/components/brazil-map";
+import { fetchMunicipios, fetchPoliticos, fetchVereadoresCountByState } from "@/lib/api";
 
 const ESTADOS = [
   "AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB",
@@ -48,6 +49,16 @@ export default function VereadoresPage() {
   const [loadingMunicipios, setLoadingMunicipios] = useState(false);
   const [partido, setPartido] = useState("");
   const [sort, setSort] = useState<SortOption>("nome");
+  const [stateData, setStateData] = useState<Record<string, number>>({});
+
+  const selectorRef = useRef<HTMLDivElement>(null);
+
+  // Load vereador counts by state on mount
+  useEffect(() => {
+    fetchVereadoresCountByState()
+      .then((data) => setStateData(data))
+      .catch(() => setStateData({}));
+  }, []);
 
   // Load municipios when UF changes
   useEffect(() => {
@@ -76,6 +87,15 @@ export default function VereadoresPage() {
       .catch(() => setVereadores([]))
       .finally(() => setLoading(false));
   }, [uf, municipio]);
+
+  // Handle map state click
+  const handleMapSelectUf = useCallback((selectedUf: string) => {
+    setUf(selectedUf);
+    // Scroll to the selector area
+    setTimeout(() => {
+      selectorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 100);
+  }, []);
 
   // Unique partidos for filter
   const partidos = useMemo(() => {
@@ -106,16 +126,32 @@ export default function VereadoresPage() {
 
       {/* Hero header */}
       <div className="bg-civic-blue hero-pattern py-10 px-4">
-        <div className="max-w-4xl mx-auto animate-fade-in">
-          <div className="flex items-center gap-2 mb-4">
+        <div className="max-w-5xl mx-auto animate-fade-in">
+          <div className="flex items-center gap-2 mb-2">
             <MapPin className="w-6 h-6 text-white/80" />
             <h1 className="text-2xl font-bold text-white">
               Vereadores do seu Municipio
             </h1>
           </div>
+          <p className="text-white/70 text-sm">
+            Clique em um estado no mapa ou selecione abaixo para explorar os vereadores.
+          </p>
+        </div>
+      </div>
 
-          {/* Selects row */}
-          <div className="flex flex-col sm:flex-row gap-3 max-w-xl">
+      {/* Map section */}
+      <div className="max-w-4xl mx-auto px-4 py-8">
+        <BrazilMap
+          selectedUf={uf || null}
+          onSelectUf={handleMapSelectUf}
+          stateData={stateData}
+        />
+      </div>
+
+      {/* Selector section */}
+      <div ref={selectorRef} className="bg-civic-blue-muted/40 py-8 px-4 border-t border-border">
+        <div className="max-w-4xl mx-auto">
+          <div className="flex flex-col sm:flex-row gap-3 max-w-xl mx-auto">
             <select
               value={uf}
               onChange={(e) => setUf(e.target.value)}
@@ -125,6 +161,7 @@ export default function VereadoresPage() {
               {ESTADOS.map((estado) => (
                 <option key={estado} value={estado}>
                   {estado}
+                  {stateData[estado] ? ` (${stateData[estado].toLocaleString("pt-BR")} vereadores)` : ""}
                 </option>
               ))}
             </select>
@@ -275,7 +312,7 @@ export default function VereadoresPage() {
           <div className="text-center py-12">
             <MapPin className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
             <p className="text-muted-foreground">
-              Selecione um estado e municipio para ver os vereadores.
+              Selecione um estado no mapa acima ou nos seletores para ver os vereadores.
             </p>
           </div>
         )}

@@ -27,7 +27,7 @@ from app.services.politico_detail_service import (
     get_promessas,
     get_votacoes,
 )
-from app.services.politico_service import get_politico, list_municipios, list_politicos, search_politicos
+from app.services.politico_service import count_vereadores_by_state, get_politico, list_municipios, list_politicos, search_politicos
 
 router = APIRouter(tags=["politicos"])
 
@@ -44,6 +44,13 @@ async def get_politicos(
     db: AsyncSession = Depends(get_db),
 ):
     return await list_politicos(db, cargo, partido, estado, nome, municipio, page, per_page)
+
+
+@router.get("/vereadores/count-by-state")
+async def get_vereadores_count_by_state(
+    db: AsyncSession = Depends(get_db),
+):
+    return await count_vereadores_by_state(db)
 
 
 @router.get("/municipios")

@@ -104,21 +104,6 @@ export function Filters({
         </Select>
       </div>
 
-      {/* Casa */}
-      <div className="flex flex-col gap-1">
-        <label className="text-xs font-medium text-muted-foreground">Casa</label>
-        <Select value={casa} onValueChange={onCasaChange}>
-          <SelectTrigger className="w-[140px] focus:ring-civic-blue">
-            <span>{casa === "all" ? "Todas" : casa === "camara" ? "Câmara" : "Senado"}</span>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todas</SelectItem>
-            <SelectItem value="camara">Câmara</SelectItem>
-            <SelectItem value="senado">Senado</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
       {/* Cargo */}
       {onCargoChange && (
         <div className="flex flex-col gap-1">
@@ -135,7 +120,6 @@ export function Filters({
               <SelectItem value="all">Todos</SelectItem>
               <SelectItem value="deputado">Deputado</SelectItem>
               <SelectItem value="senador">Senador</SelectItem>
-              <SelectItem value="vereador">Vereador</SelectItem>
             </SelectContent>
           </Select>
         </div>

@@ -47,6 +47,19 @@ async def get_politico(db: AsyncSession, politico_id: int) -> Politico | None:
     return result.scalar_one_or_none()
 
 
+async def count_vereadores_by_state(db: AsyncSession) -> dict[str, int]:
+    """Return {uf: count} for all states with vereadores."""
+    from sqlalchemy import func
+
+    stmt = (
+        select(Politico.estado, func.count(Politico.id))
+        .where(Politico.cargo_atual == "vereador", Politico.estado.isnot(None))
+        .group_by(Politico.estado)
+    )
+    result = await db.execute(stmt)
+    return {row[0]: row[1] for row in result.all()}
+
+
 async def search_politicos(db: AsyncSession, query: str) -> list[Politico]:
     stmt = select(Politico).where(Politico.nome.ilike(f"%{query}%")).limit(20)
     result = await db.execute(stmt)
