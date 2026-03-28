@@ -142,9 +142,9 @@ export function RankingTable({
                           >
                             {item.nome}
                           </Link>
-                          {item.cargo_atual && (
+                          {typeof item.cargo_atual === "string" && item.cargo_atual && (
                             <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-civic-blue-muted text-civic-blue shrink-0">
-                              {(item.cargo_atual as string).charAt(0).toUpperCase() + (item.cargo_atual as string).slice(1)}
+                              {item.cargo_atual.charAt(0).toUpperCase() + item.cargo_atual.slice(1)}
                             </span>
                           )}
                         </div>

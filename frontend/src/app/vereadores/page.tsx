@@ -3,10 +3,15 @@
 import { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { MapPin, ArrowDownAZ, ArrowDownWideNarrow } from "lucide-react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { Navbar } from "@/components/navbar";
 import { Skeleton } from "@/components/skeleton";
-import { BrazilMap } from "@/components/brazil-map";
 import { fetchMunicipios, fetchPoliticos, fetchVereadoresCountByState } from "@/lib/api";
+
+const BrazilMapLeaflet = dynamic(
+  () => import("@/components/brazil-map-leaflet").then((m) => ({ default: m.BrazilMapLeaflet })),
+  { ssr: false }
+);
 
 const ESTADOS = [
   "AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB",
@@ -141,7 +146,7 @@ export default function VereadoresPage() {
 
       {/* Map section */}
       <div className="max-w-4xl mx-auto px-4 py-8">
-        <BrazilMap
+        <BrazilMapLeaflet
           selectedUf={uf || null}
           onSelectUf={handleMapSelectUf}
           stateData={stateData}
