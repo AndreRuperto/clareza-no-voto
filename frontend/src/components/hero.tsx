@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Search } from "lucide-react";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { StatCounter } from "@/components/stat-counter";
 
@@ -20,6 +21,16 @@ export function Hero() {
   return (
     <section className="relative bg-civic-blue hero-pattern overflow-hidden">
       <div className="max-w-5xl mx-auto px-4 py-20 md:py-28 flex flex-col items-center text-center">
+        {/* Logo */}
+        <Image
+          src="/logo-full.png"
+          alt="Clareza no Voto"
+          width={250}
+          height={250}
+          className="animate-fade-in-up rounded-2xl mb-6"
+          priority
+        />
+
         {/* Title */}
         <h1 className="animate-fade-in-up text-4xl md:text-6xl font-extrabold tracking-tight text-white leading-tight max-w-4xl">
           Saiba o que seu pol&iacute;tico faz{" "}
