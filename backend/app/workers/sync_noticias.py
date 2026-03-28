@@ -4,12 +4,20 @@ import xml.etree.ElementTree as ET
 from datetime import date, datetime
 from email.utils import parsedate_to_datetime
 
+import re
+
 import httpx
 from sqlalchemy import select
 
 logger = logging.getLogger(__name__)
 
 GOOGLE_NEWS_RSS = "https://news.google.com/rss/search"
+
+_HTML_TAG_RE = re.compile(r"<[^>]+>")
+
+
+def _strip_html(text: str) -> str:
+    return _HTML_TAG_RE.sub("", text).strip()
 
 
 def _parse_rss_items(xml_text: str) -> list[dict]:
@@ -41,7 +49,7 @@ def _parse_rss_items(xml_text: str) -> list[dict]:
         items.append({
             "titulo": (title_el.text or "").strip(),
             "url": (link_el.text or "").strip(),
-            "descricao": (desc_el.text or "").strip() if desc_el is not None else None,
+            "descricao": _strip_html(ET.tostring(desc_el, encoding="unicode", method="html")) if desc_el is not None else None,
             "fonte": source_el.text.strip() if source_el is not None and source_el.text else None,
             "data_publicacao": pub_date,
         })

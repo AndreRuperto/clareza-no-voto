@@ -5,6 +5,10 @@ import { EmptyState } from "@/components/empty-state";
 import { fetchNoticias } from "@/lib/api";
 import { Newspaper, ExternalLink } from "lucide-react";
 
+function stripHtml(html: string): string {
+  return html.replace(/<[^>]*>/g, "").trim();
+}
+
 interface Noticia {
   id: number;
   titulo: string;
@@ -97,9 +101,9 @@ export function TabNoticias({ politicoId }: { politicoId: number }) {
           </h3>
 
           {/* Description snippet */}
-          {n.descricao && (
+          {n.descricao && stripHtml(n.descricao) && (
             <p className="text-xs text-muted-foreground mt-1.5 line-clamp-2 leading-relaxed">
-              {n.descricao}
+              {stripHtml(n.descricao)}
             </p>
           )}
 
