@@ -50,7 +50,7 @@ function BuscaContent() {
 
   // Load all politicians alphabetically on mount
   useEffect(() => {
-    fetchPoliticos("limit=600&sort=nome")
+    fetchPoliticos("limit=200&sort=nome")
       .then((data: Politico[]) => {
         const sorted = [...data].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
         setAllPoliticos(sorted);
@@ -199,50 +199,45 @@ function BuscaContent() {
             <p className="text-sm text-muted-foreground mb-4">
               {allPoliticos.length} políticos — ordem alfabética
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {allPoliticos.map((p, i) => (
                 <Link
                   key={p.id}
                   href={`/politico/${p.id}`}
                   className="block animate-fade-in"
-                  style={{ animationDelay: `${Math.min(i, 20) * 30}ms` }}
+                  style={{ animationDelay: `${Math.min(i, 20) * 20}ms` }}
                 >
-                  <div className="card-hover rounded-xl bg-white ring-1 ring-border p-5 h-full">
-                    <div className="flex items-center gap-4">
+                  <div className="card-hover rounded-lg bg-white ring-1 ring-border p-3 h-full">
+                    <div className="flex items-center gap-3">
                       {p.foto_url ? (
                         <img
                           src={p.foto_url}
                           alt={p.nome}
-                          className="w-16 h-16 rounded-full object-cover shrink-0 ring-2 ring-civic-blue-muted"
+                          className="w-10 h-10 rounded-full object-cover shrink-0 ring-1 ring-civic-blue-muted"
                         />
                       ) : (
-                        <div className="w-16 h-16 rounded-full bg-civic-blue-muted flex items-center justify-center text-civic-blue font-bold text-xl shrink-0">
+                        <div className="w-10 h-10 rounded-full bg-civic-blue-muted flex items-center justify-center text-civic-blue font-bold text-sm shrink-0">
                           {p.nome.charAt(0)}
                         </div>
                       )}
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold text-foreground truncate">
-                          {p.nome}
-                        </h3>
-                        <div className="flex flex-wrap gap-1.5 mt-2">
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-civic-blue-muted text-civic-blue">
-                            {p.cargo_atual.charAt(0).toUpperCase() +
-                              p.cargo_atual.slice(1)}
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-semibold text-sm text-foreground truncate">
+                            {p.nome}
+                          </h3>
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-civic-blue-muted text-civic-blue shrink-0">
+                            {p.cargo_atual.charAt(0).toUpperCase() + p.cargo_atual.slice(1)}
                           </span>
+                        </div>
+                        <div className="flex flex-wrap gap-1 mt-1">
                           {p.partido && (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-civic-warm-100 text-foreground/70">
-                              {p.partido}
-                            </span>
+                            <span className="text-[11px] text-muted-foreground">{p.partido}</span>
                           )}
                           {p.estado && (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-civic-warm-100 text-foreground/70">
-                              {p.estado}
-                            </span>
+                            <span className="text-[11px] text-muted-foreground">· {p.estado}</span>
                           )}
                           {p.municipio && (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-civic-warm-100 text-foreground/70">
-                              {p.municipio}
-                            </span>
+                            <span className="text-[11px] text-muted-foreground">· {p.municipio}</span>
                           )}
                         </div>
                       </div>

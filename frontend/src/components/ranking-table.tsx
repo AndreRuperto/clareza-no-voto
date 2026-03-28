@@ -135,12 +135,19 @@ export function RankingTable({
                         </div>
                       )}
                       <div className="min-w-0">
-                        <Link
-                          href={`/politico/${item.id}`}
-                          className="font-medium text-foreground hover:text-civic-blue-light hover:underline underline-offset-2 truncate block"
-                        >
-                          {item.nome}
-                        </Link>
+                        <div className="flex items-center gap-1.5">
+                          <Link
+                            href={`/politico/${item.id}`}
+                            className="font-medium text-foreground hover:text-civic-blue-light hover:underline underline-offset-2 truncate"
+                          >
+                            {item.nome}
+                          </Link>
+                          {item.cargo_atual && (
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-civic-blue-muted text-civic-blue shrink-0">
+                              {(item.cargo_atual as string).charAt(0).toUpperCase() + (item.cargo_atual as string).slice(1)}
+                            </span>
+                          )}
+                        </div>
                         <div className="flex gap-1.5 mt-0.5 sm:hidden">
                           <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-civic-blue-muted text-civic-blue">
                             {item.partido}

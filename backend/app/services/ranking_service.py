@@ -21,11 +21,12 @@ async def top_gastadores(
             Politico.nome,
             Politico.partido,
             Politico.estado,
+            Politico.cargo_atual,
             Politico.foto_url,
             func.sum(Gasto.valor).label("total_gastos"),
         )
         .join(Gasto, Gasto.politico_id == Politico.id)
-        .group_by(Politico.id, Politico.nome, Politico.partido, Politico.estado, Politico.foto_url)
+        .group_by(Politico.id, Politico.nome, Politico.partido, Politico.estado, Politico.cargo_atual, Politico.foto_url)
         .order_by(func.sum(Gasto.valor).desc())
         .limit(limit)
     )
@@ -45,6 +46,7 @@ async def top_gastadores(
             "nome": row.nome,
             "partido": row.partido,
             "estado": row.estado,
+            "cargo_atual": row.cargo_atual,
             "foto_url": row.foto_url,
             "total_gastos": float(row.total_gastos),
         }
@@ -71,12 +73,13 @@ async def ranking_presenca(
             Politico.nome,
             Politico.partido,
             Politico.estado,
+            Politico.cargo_atual,
             Politico.foto_url,
             total,
             presentes,
         )
         .join(Presenca, Presenca.politico_id == Politico.id)
-        .group_by(Politico.id, Politico.nome, Politico.partido, Politico.estado, Politico.foto_url)
+        .group_by(Politico.id, Politico.nome, Politico.partido, Politico.estado, Politico.cargo_atual, Politico.foto_url)
         .order_by(presentes.desc())
         .limit(limit)
     )
@@ -96,6 +99,7 @@ async def ranking_presenca(
             "nome": row.nome,
             "partido": row.partido,
             "estado": row.estado,
+            "cargo_atual": row.cargo_atual,
             "foto_url": row.foto_url,
             "total_sessoes": row.total,
             "presencas": row.presentes,
