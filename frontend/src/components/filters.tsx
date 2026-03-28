@@ -21,10 +21,12 @@ interface FiltersProps {
   estado: string;
   partido: string;
   casa: string;
+  cargo?: string;
   nome?: string;
   onEstadoChange: (v: string | null) => void;
   onPartidoChange: (v: string | null) => void;
   onCasaChange: (v: string | null) => void;
+  onCargoChange?: (v: string | null) => void;
   onNomeChange?: (v: string) => void;
 }
 
@@ -32,18 +34,21 @@ export function Filters({
   estado,
   partido,
   casa,
+  cargo,
   nome,
   onEstadoChange,
   onPartidoChange,
   onCasaChange,
+  onCargoChange,
   onNomeChange,
 }: FiltersProps) {
-  const hasAnyFilter = estado !== "all" || partido !== "all" || casa !== "all" || (nome && nome.length > 0);
+  const hasAnyFilter = estado !== "all" || partido !== "all" || casa !== "all" || (cargo && cargo !== "all") || (nome && nome.length > 0);
 
   function clearAll() {
     onEstadoChange("all");
     onPartidoChange("all");
     onCasaChange("all");
+    onCargoChange?.("all");
     onNomeChange?.("");
   }
 
@@ -113,6 +118,28 @@ export function Filters({
           </SelectContent>
         </Select>
       </div>
+
+      {/* Cargo */}
+      {onCargoChange && (
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-medium text-muted-foreground">Cargo</label>
+          <Select value={cargo || "all"} onValueChange={onCargoChange}>
+            <SelectTrigger className="w-[140px] focus:ring-civic-blue">
+              <span>
+                {!cargo || cargo === "all"
+                  ? "Todos"
+                  : cargo.charAt(0).toUpperCase() + cargo.slice(1)}
+              </span>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos</SelectItem>
+              <SelectItem value="deputado">Deputado</SelectItem>
+              <SelectItem value="senador">Senador</SelectItem>
+              <SelectItem value="vereador">Vereador</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      )}
 
       {/* Clear filters */}
       {hasAnyFilter && (

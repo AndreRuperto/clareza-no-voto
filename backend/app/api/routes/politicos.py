@@ -27,7 +27,7 @@ from app.services.politico_detail_service import (
     get_promessas,
     get_votacoes,
 )
-from app.services.politico_service import get_politico, list_politicos, search_politicos
+from app.services.politico_service import get_politico, list_municipios, list_politicos, search_politicos
 
 router = APIRouter(tags=["politicos"])
 
@@ -37,12 +37,21 @@ async def get_politicos(
     cargo: str | None = None,
     partido: str | None = None,
     estado: str | None = None,
+    municipio: str | None = None,
     nome: str | None = None,
     page: int = Query(1, ge=1),
     per_page: int = Query(20, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
 ):
-    return await list_politicos(db, cargo, partido, estado, nome, page, per_page)
+    return await list_politicos(db, cargo, partido, estado, nome, municipio, page, per_page)
+
+
+@router.get("/municipios")
+async def get_municipios(
+    uf: str = Query(..., min_length=2, max_length=2),
+    db: AsyncSession = Depends(get_db),
+):
+    return await list_municipios(db, uf.upper())
 
 
 @router.get("/politicos/{politico_id}", response_model=PoliticoDetail)

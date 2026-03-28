@@ -10,6 +10,7 @@ async def list_politicos(
     partido: str | None = None,
     estado: str | None = None,
     nome: str | None = None,
+    municipio: str | None = None,
     page: int = 1,
     per_page: int = 20,
 ) -> list[Politico]:
@@ -20,11 +21,25 @@ async def list_politicos(
         query = query.where(Politico.partido == partido)
     if estado:
         query = query.where(Politico.estado == estado)
+    if municipio:
+        query = query.where(Politico.municipio == municipio)
     if nome:
         query = query.where(Politico.nome.ilike(f"%{nome}%"))
-    query = query.offset((page - 1) * per_page).limit(per_page)
+    query = query.order_by(Politico.nome).offset((page - 1) * per_page).limit(per_page)
     result = await db.execute(query)
     return list(result.scalars().all())
+
+
+async def list_municipios(db: AsyncSession, uf: str) -> list[str]:
+    from sqlalchemy import func
+    stmt = (
+        select(Politico.municipio)
+        .where(Politico.cargo_atual == "vereador", Politico.estado == uf, Politico.municipio.isnot(None))
+        .group_by(Politico.municipio)
+        .order_by(Politico.municipio)
+    )
+    result = await db.execute(stmt)
+    return [row[0] for row in result.all()]
 
 
 async def get_politico(db: AsyncSession, politico_id: int) -> Politico | None:

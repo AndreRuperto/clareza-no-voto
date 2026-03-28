@@ -14,6 +14,7 @@ async def top_gastadores(
     uf: str | None = None,
     partido: str | None = None,
     nome: str | None = None,
+    cargo: str | None = None,
 ) -> list[dict]:
     stmt = (
         select(
@@ -39,6 +40,8 @@ async def top_gastadores(
         stmt = stmt.where(Politico.partido == partido)
     if nome:
         stmt = stmt.where(Politico.nome.ilike(f"%{nome}%"))
+    if cargo:
+        stmt = stmt.where(Politico.cargo_atual == cargo)
     result = await db.execute(stmt)
     return [
         {
@@ -61,6 +64,7 @@ async def ranking_presenca(
     uf: str | None = None,
     partido: str | None = None,
     nome: str | None = None,
+    cargo: str | None = None,
 ) -> list[dict]:
     total = func.count(Presenca.id).label("total")
     presentes = func.count(
@@ -92,6 +96,8 @@ async def ranking_presenca(
         stmt = stmt.where(Politico.partido == partido)
     if nome:
         stmt = stmt.where(Politico.nome.ilike(f"%{nome}%"))
+    if cargo:
+        stmt = stmt.where(Politico.cargo_atual == cargo)
     result = await db.execute(stmt)
     return [
         {

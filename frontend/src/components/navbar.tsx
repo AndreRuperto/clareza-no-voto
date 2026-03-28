@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { useState } from "react";
-import { Menu, Search, BarChart3, Bell, Settings, LogOut } from "lucide-react";
+import { Menu, Search, BarChart3, Bell, Settings, LogOut, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -17,6 +17,7 @@ import { useAuth } from "@/lib/auth";
 
 const NAV_LINKS = [
   { href: "/busca", label: "Buscar", icon: Search, auth: false },
+  { href: "/vereadores", label: "Vereadores", icon: MapPin, auth: false },
   { href: "/dashboard", label: "Dashboard", icon: BarChart3, auth: true },
   { href: "/feed", label: "Feed", icon: Bell, auth: true },
   { href: "/admin", label: "Admin", icon: Settings, auth: true },

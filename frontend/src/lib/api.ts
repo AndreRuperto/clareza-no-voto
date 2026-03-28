@@ -76,6 +76,7 @@ export const fetchPoliticos = (params?: string) => apiFetch(`/politicos${params 
 export const fetchPolitico = (id: number) => apiFetch(`/politicos/${id}`);
 export const fetchRankingGastos = (params?: string) => apiFetch(`/rankings/gastos${params ? `?${params}` : ""}`);
 export const fetchRankingPresenca = (params?: string) => apiFetch(`/rankings/presenca${params ? `?${params}` : ""}`);
+export const fetchMunicipios = (uf: string) => apiFetch(`/municipios?uf=${uf}`);
 
 // Politico sub-resources
 export const fetchVotacoes = (id: number) => apiFetch(`/politicos/${id}/votacoes`);

@@ -262,7 +262,7 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
       </div>
 
       {/* Raio-X metrics */}
-      <div className="grid grid-cols-3 gap-3 sm:gap-5">
+      {politico.cargo_atual !== "vereador" && <div className="grid grid-cols-3 gap-3 sm:gap-5">
         {/* Presenca */}
         <div className="flex flex-col items-center gap-3 rounded-xl border border-muted/40 bg-card p-5 sm:p-6 card-hover">
           {presencaPct !== null ? (
@@ -308,7 +308,7 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
           )}
           <span className="text-sm text-muted-foreground font-medium">Ética</span>
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

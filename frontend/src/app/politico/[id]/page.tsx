@@ -87,36 +87,48 @@ export default function PoliticoPage() {
     );
   }
 
+  const isVereador = politico.cargo_atual === "vereador";
+
   return (
     <>
       <Navbar />
       <div className="max-w-5xl mx-auto py-8 px-4">
         <PerfilHeader politico={politico} />
 
-        <Tabs defaultValue="votacoes" className="mt-8">
+        <Tabs defaultValue={isVereador ? "financiamento" : "votacoes"} className="mt-8">
           <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
             <TabsList variant="line" className="flex-nowrap mb-6 min-w-max">
-              <TabsTrigger value="votacoes" className="inline-flex items-center gap-1.5">
-                <Vote className="w-4 h-4" />
-                <span className="hidden sm:inline">Votações</span>
-                <span className="sm:hidden">Votos</span>
-              </TabsTrigger>
-              <TabsTrigger value="noticias" className="inline-flex items-center gap-1.5">
-                <Newspaper className="w-4 h-4" />
-                Notícias
-              </TabsTrigger>
-              <TabsTrigger value="gastos" className="inline-flex items-center gap-1.5">
-                <Receipt className="w-4 h-4" />
-                Gastos
-              </TabsTrigger>
-              <TabsTrigger value="presenca" className="inline-flex items-center gap-1.5">
-                <Calendar className="w-4 h-4" />
-                Presença
-              </TabsTrigger>
-              <TabsTrigger value="promessas" className="inline-flex items-center gap-1.5">
-                <ScrollText className="w-4 h-4" />
-                Promessas
-              </TabsTrigger>
+              {!isVereador && (
+                <TabsTrigger value="votacoes" className="inline-flex items-center gap-1.5">
+                  <Vote className="w-4 h-4" />
+                  <span className="hidden sm:inline">Votações</span>
+                  <span className="sm:hidden">Votos</span>
+                </TabsTrigger>
+              )}
+              {!isVereador && (
+                <TabsTrigger value="noticias" className="inline-flex items-center gap-1.5">
+                  <Newspaper className="w-4 h-4" />
+                  Notícias
+                </TabsTrigger>
+              )}
+              {!isVereador && (
+                <TabsTrigger value="gastos" className="inline-flex items-center gap-1.5">
+                  <Receipt className="w-4 h-4" />
+                  Gastos
+                </TabsTrigger>
+              )}
+              {!isVereador && (
+                <TabsTrigger value="presenca" className="inline-flex items-center gap-1.5">
+                  <Calendar className="w-4 h-4" />
+                  Presença
+                </TabsTrigger>
+              )}
+              {!isVereador && (
+                <TabsTrigger value="promessas" className="inline-flex items-center gap-1.5">
+                  <ScrollText className="w-4 h-4" />
+                  Promessas
+                </TabsTrigger>
+              )}
               <TabsTrigger value="financiamento" className="inline-flex items-center gap-1.5">
                 <Banknote className="w-4 h-4" />
                 Financiamento
@@ -132,21 +144,31 @@ export default function PoliticoPage() {
             </TabsList>
           </div>
 
-          <TabsContent value="votacoes" className="animate-fade-in">
-            <TabVotacoes politicoId={id} />
-          </TabsContent>
-          <TabsContent value="noticias" className="animate-fade-in">
-            <TabNoticias politicoId={id} />
-          </TabsContent>
-          <TabsContent value="gastos" className="animate-fade-in">
-            <TabGastos politicoId={id} />
-          </TabsContent>
-          <TabsContent value="presenca" className="animate-fade-in">
-            <TabPresenca politicoId={id} />
-          </TabsContent>
-          <TabsContent value="promessas" className="animate-fade-in">
-            <TabPromessas politicoId={id} />
-          </TabsContent>
+          {!isVereador && (
+            <TabsContent value="votacoes" className="animate-fade-in">
+              <TabVotacoes politicoId={id} />
+            </TabsContent>
+          )}
+          {!isVereador && (
+            <TabsContent value="noticias" className="animate-fade-in">
+              <TabNoticias politicoId={id} />
+            </TabsContent>
+          )}
+          {!isVereador && (
+            <TabsContent value="gastos" className="animate-fade-in">
+              <TabGastos politicoId={id} />
+            </TabsContent>
+          )}
+          {!isVereador && (
+            <TabsContent value="presenca" className="animate-fade-in">
+              <TabPresenca politicoId={id} />
+            </TabsContent>
+          )}
+          {!isVereador && (
+            <TabsContent value="promessas" className="animate-fade-in">
+              <TabPromessas politicoId={id} />
+            </TabsContent>
+          )}
           <TabsContent value="financiamento" className="animate-fade-in">
             <TabFinanciamento politicoId={id} />
           </TabsContent>

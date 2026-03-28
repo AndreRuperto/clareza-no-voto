@@ -23,6 +23,7 @@ export default function DashboardPage() {
   const [estado, setEstado] = useState("all");
   const [partido, setPartido] = useState("all");
   const [casa, setCasa] = useState("all");
+  const [cargo, setCargo] = useState("all");
   const [nome, setNome] = useState("");
   const [gastosData, setGastosData] = useState<RankingItem[]>([]);
   const [presencaData, setPresencaData] = useState<RankingItem[]>([]);
@@ -34,10 +35,11 @@ export default function DashboardPage() {
     if (estado !== "all") params.set("uf", estado);
     if (partido !== "all") params.set("partido", partido);
     if (casa !== "all") params.set("casa", casa);
+    if (cargo !== "all") params.set("cargo", cargo);
     if (nome.trim()) params.set("nome", nome.trim());
     params.set("limit", "600");
     return params.toString();
-  }, [estado, partido, casa, nome]);
+  }, [estado, partido, casa, cargo, nome]);
 
   useEffect(() => {
     setLoading(true);
@@ -129,10 +131,12 @@ export default function DashboardPage() {
             estado={estado}
             partido={partido}
             casa={casa}
+            cargo={cargo}
             nome={nome}
             onEstadoChange={(v) => setEstado(v || "all")}
             onPartidoChange={(v) => setPartido(v || "all")}
             onCasaChange={(v) => setCasa(v || "all")}
+            onCargoChange={(v) => setCargo(v || "all")}
             onNomeChange={setNome}
           />
         </section>

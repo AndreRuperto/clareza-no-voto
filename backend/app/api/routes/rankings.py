@@ -11,24 +11,26 @@ router = APIRouter(tags=["rankings"])
 async def get_ranking_gastos(
     limit: int = Query(10, ge=1, le=600),
     casa: str | None = None,
+    cargo: str | None = None,
     uf: str | None = None,
     partido: str | None = None,
     nome: str | None = None,
     db: AsyncSession = Depends(get_db),
 ):
-    return await top_gastadores(db, limit, casa, uf, partido, nome)
+    return await top_gastadores(db, limit, casa, uf, partido, nome, cargo)
 
 
 @router.get("/rankings/presenca")
 async def get_ranking_presenca(
     limit: int = Query(10, ge=1, le=600),
     casa: str | None = None,
+    cargo: str | None = None,
     uf: str | None = None,
     partido: str | None = None,
     nome: str | None = None,
     db: AsyncSession = Depends(get_db),
 ):
-    return await ranking_presenca(db, limit, casa, uf, partido, nome)
+    return await ranking_presenca(db, limit, casa, uf, partido, nome, cargo)
 
 
 @router.get("/destaques")
