@@ -6,7 +6,28 @@ import { fetchNoticias } from "@/lib/api";
 import { Newspaper, ExternalLink } from "lucide-react";
 
 function stripHtml(html: string): string {
-  return html.replace(/<[^>]*>/g, "").trim();
+  return html
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function cleanTitle(title: string, fonte: string | null): string {
+  // Google News appends " - Source Name" to titles
+  if (fonte && title.endsWith(` - ${fonte}`)) {
+    return title.slice(0, -(` - ${fonte}`).length);
+  }
+  // Fallback: remove last " - Something"
+  const dashIdx = title.lastIndexOf(" - ");
+  if (dashIdx > title.length * 0.5) {
+    return title.slice(0, dashIdx);
+  }
+  return title;
 }
 
 interface Noticia {
@@ -86,7 +107,13 @@ export function TabNoticias({ politicoId }: { politicoId: number }) {
 
   return (
     <div className="space-y-3 animate-fade-in">
-      {data.map((n, i) => (
+      {data.map((n, i) => {
+        const title = cleanTitle(n.titulo, n.fonte);
+        const desc = n.descricao ? stripHtml(n.descricao) : "";
+        // Hide description if it's essentially the same as the title
+        const showDesc = desc && !title.startsWith(desc.slice(0, 40));
+
+        return (
         <a
           key={n.id}
           href={n.url}
@@ -97,13 +124,13 @@ export function TabNoticias({ politicoId }: { politicoId: number }) {
         >
           {/* Title */}
           <h3 className="font-semibold text-sm text-foreground leading-snug group-hover:text-civic-blue transition-colors">
-            {n.titulo}
+            {title}
           </h3>
 
           {/* Description snippet */}
-          {n.descricao && stripHtml(n.descricao) && (
+          {showDesc && (
             <p className="text-xs text-muted-foreground mt-1.5 line-clamp-2 leading-relaxed">
-              {stripHtml(n.descricao)}
+              {desc}
             </p>
           )}
 
@@ -126,7 +153,8 @@ export function TabNoticias({ politicoId }: { politicoId: number }) {
             </span>
           </div>
         </a>
-      ))}
+        );
+      })}
 
       {/* Load more */}
       {hasMore && (
