@@ -28,7 +28,7 @@ def _parse_rss_items(xml_text: str) -> list[dict]:
         source_el = item.find("source")
         pub_date_el = item.find("pubDate")
 
-        if not title_el or not link_el:
+        if title_el is None or link_el is None:
             continue
 
         pub_date = None
