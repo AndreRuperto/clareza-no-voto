@@ -6,7 +6,9 @@ import { VotosBar, ResultadoBadge } from "@/components/votos-bar";
 import { EmptyState } from "@/components/empty-state";
 import { fetchVotacoes } from "@/lib/api";
 import { VOTO_CONFIG, parseDescricao, formatDate } from "@/lib/votacao-utils";
-import { Vote } from "lucide-react";
+import { Vote, ChevronLeft, ChevronRight } from "lucide-react";
+
+const PER_PAGE = 10;
 
 interface Votacao {
   id: number;
@@ -21,6 +23,7 @@ interface Votacao {
 export function TabVotacoes({ politicoId }: { politicoId: number }) {
   const [data, setData] = useState<Votacao[]>([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     setLoading(true);
@@ -106,8 +109,8 @@ export function TabVotacoes({ politicoId }: { politicoId: number }) {
         </div>
       </div>
 
-      {/* Votacao cards */}
-      {data.map((v, i) => {
+      {/* Votacao cards (paginated) */}
+      {data.slice((page - 1) * PER_PAGE, page * PER_PAGE).map((v, i) => {
         const votoKey = v.voto?.toLowerCase() || "";
         const config = VOTO_CONFIG[votoKey];
         const Icon = config?.icon;
@@ -165,6 +168,34 @@ export function TabVotacoes({ politicoId }: { politicoId: number }) {
           </div>
         );
       })}
+
+      {/* Pagination */}
+      {data.length > PER_PAGE && (() => {
+        const totalPages = Math.ceil(data.length / PER_PAGE);
+        return (
+          <div className="flex items-center justify-center gap-2 pt-4">
+            <button
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page === 1}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium border border-muted/40 hover:bg-muted/20 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              Anterior
+            </button>
+            <span className="text-sm text-muted-foreground tabular-nums px-3">
+              {page} de {totalPages}
+            </span>
+            <button
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              disabled={page === totalPages}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium border border-muted/40 hover:bg-muted/20 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            >
+              Próximo
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        );
+      })()}
     </div>
   );
 }

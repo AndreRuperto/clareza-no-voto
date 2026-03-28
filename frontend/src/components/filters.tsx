@@ -5,7 +5,6 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
 } from "@/components/ui/select";
 
 const ESTADOS = [
@@ -22,35 +21,54 @@ interface FiltersProps {
   estado: string;
   partido: string;
   casa: string;
+  nome?: string;
   onEstadoChange: (v: string | null) => void;
   onPartidoChange: (v: string | null) => void;
   onCasaChange: (v: string | null) => void;
+  onNomeChange?: (v: string) => void;
 }
 
 export function Filters({
   estado,
   partido,
   casa,
+  nome,
   onEstadoChange,
   onPartidoChange,
   onCasaChange,
+  onNomeChange,
 }: FiltersProps) {
-  const hasAnyFilter = estado !== "all" || partido !== "all" || casa !== "all";
+  const hasAnyFilter = estado !== "all" || partido !== "all" || casa !== "all" || (nome && nome.length > 0);
 
   function clearAll() {
     onEstadoChange("all");
     onPartidoChange("all");
     onCasaChange("all");
+    onNomeChange?.("");
   }
 
   return (
     <div className="flex flex-wrap items-end gap-4">
+      {/* Nome */}
+      {onNomeChange && (
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-medium text-muted-foreground">Nome</label>
+          <input
+            type="text"
+            value={nome || ""}
+            onChange={(e) => onNomeChange(e.target.value)}
+            placeholder="Buscar político..."
+            className="w-[180px] px-3 py-2 rounded-lg border border-border bg-white text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-civic-blue transition-shadow"
+          />
+        </div>
+      )}
+
       {/* Estado */}
       <div className="flex flex-col gap-1">
         <label className="text-xs font-medium text-muted-foreground">Estado</label>
         <Select value={estado} onValueChange={onEstadoChange}>
           <SelectTrigger className="w-[120px] focus:ring-civic-blue">
-            <SelectValue placeholder="Estado" />
+            <span>{estado === "all" ? "Todos" : estado}</span>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todos</SelectItem>
@@ -68,7 +86,7 @@ export function Filters({
         <label className="text-xs font-medium text-muted-foreground">Partido</label>
         <Select value={partido} onValueChange={onPartidoChange}>
           <SelectTrigger className="w-[150px] focus:ring-civic-blue">
-            <SelectValue placeholder="Partido" />
+            <span>{partido === "all" ? "Todos" : partido}</span>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todos</SelectItem>
@@ -86,7 +104,7 @@ export function Filters({
         <label className="text-xs font-medium text-muted-foreground">Casa</label>
         <Select value={casa} onValueChange={onCasaChange}>
           <SelectTrigger className="w-[140px] focus:ring-civic-blue">
-            <SelectValue placeholder="Casa" />
+            <span>{casa === "all" ? "Todas" : casa === "camara" ? "Câmara" : "Senado"}</span>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todas</SelectItem>

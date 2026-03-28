@@ -14,6 +14,7 @@ import { TabEtica } from "@/components/tab-etica";
 import { TabFinanciamento } from "@/components/tab-financiamento";
 import { TabNoticias } from "@/components/tab-noticias";
 import { Navbar } from "@/components/navbar";
+import { Footer } from "@/components/footer";
 import { SkeletonProfile } from "@/components/skeleton";
 import { fetchPolitico } from "@/lib/api";
 import {
@@ -156,6 +157,7 @@ export default function PoliticoPage() {
           </TabsContent>
         </Tabs>
       </div>
+      <Footer />
     </>
   );
 }

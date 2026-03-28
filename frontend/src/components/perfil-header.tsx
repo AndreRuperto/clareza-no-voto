@@ -179,7 +179,7 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
                           href={url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          title={`${r.plataforma}: @${r.username || ""}`}
+                          title={`${r.plataforma}: @${(r.username || "").replace(/^@/, "")}`}
                           className="w-7 h-7 rounded-full flex items-center justify-center transition-transform hover:scale-110"
                           style={{ background: cfg.bg }}
                         >

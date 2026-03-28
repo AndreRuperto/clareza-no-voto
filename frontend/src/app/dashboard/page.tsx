@@ -23,22 +23,21 @@ export default function DashboardPage() {
   const [estado, setEstado] = useState("all");
   const [partido, setPartido] = useState("all");
   const [casa, setCasa] = useState("all");
+  const [nome, setNome] = useState("");
   const [gastosData, setGastosData] = useState<RankingItem[]>([]);
   const [presencaData, setPresencaData] = useState<RankingItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState("gastos");
-  const [page, setPage] = useState(1);
-  const pageSize = 20;
 
   const buildParams = useCallback(() => {
     const params = new URLSearchParams();
     if (estado !== "all") params.set("uf", estado);
     if (partido !== "all") params.set("partido", partido);
     if (casa !== "all") params.set("casa", casa);
-    params.set("page", String(page));
-    params.set("limit", String(pageSize));
+    if (nome.trim()) params.set("nome", nome.trim());
+    params.set("limit", "600");
     return params.toString();
-  }, [estado, partido, casa, page]);
+  }, [estado, partido, casa, nome]);
 
   useEffect(() => {
     setLoading(true);
@@ -53,9 +52,6 @@ export default function DashboardPage() {
     });
   }, [buildParams]);
 
-  useEffect(() => {
-    setPage(1);
-  }, [estado, partido, casa]);
 
   const topGastador = gastosData.length > 0 ? gastosData[0] : null;
   const maisFaltoso =
@@ -136,9 +132,11 @@ export default function DashboardPage() {
             estado={estado}
             partido={partido}
             casa={casa}
+            nome={nome}
             onEstadoChange={(v) => setEstado(v || "all")}
             onPartidoChange={(v) => setPartido(v || "all")}
             onCasaChange={(v) => setCasa(v || "all")}
+            onNomeChange={setNome}
           />
         </section>
 
@@ -198,29 +196,6 @@ export default function DashboardPage() {
           </div>
         </section>
 
-        {/* Pagination */}
-        <div className="flex items-center justify-center gap-3 mt-8 animate-fade-in">
-          <button
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="px-4 py-2 text-sm font-medium rounded-lg border border-border text-foreground hover:bg-civic-warm-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            Anterior
-          </button>
-          <span className="text-sm text-muted-foreground tabular-nums">
-            Página {page}
-          </span>
-          <button
-            disabled={
-              (tab === "gastos" && gastosData.length < pageSize) ||
-              (tab === "presenca" && presencaData.length < pageSize)
-            }
-            onClick={() => setPage((p) => p + 1)}
-            className="px-4 py-2 text-sm font-medium rounded-lg border border-border text-foreground hover:bg-civic-warm-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            Próxima
-          </button>
-        </div>
       </main>
     </>
   );

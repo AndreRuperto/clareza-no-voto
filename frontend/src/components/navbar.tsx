@@ -43,7 +43,7 @@ export function Navbar() {
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2 group">
           <Image
-            src="/logo-icon.jpeg"
+            src="/logo-icon-new.png"
             alt="Clareza no Voto"
             width={36}
             height={36}

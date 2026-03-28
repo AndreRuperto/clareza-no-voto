@@ -10,7 +10,7 @@ export function Footer() {
           <div>
             <div className="flex items-center gap-2 mb-3">
               <Image
-                src="/logo-icon.jpeg"
+                src="/logo-icon-new.png"
                 alt="Clareza no Voto"
                 width={32}
                 height={32}

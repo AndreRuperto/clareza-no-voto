@@ -33,8 +33,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setToken(stored);
       setUser(parseJwt(stored));
     } else if (stored) {
-      // Token expired on load — clear it
-      clearTokens();
+      // Access token expired — try refresh
+      const refreshToken = localStorage.getItem("refresh_token");
+      if (refreshToken && !isTokenExpired(refreshToken)) {
+        fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/auth/refresh`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ refresh_token: refreshToken }),
+        })
+          .then((res) => res.json())
+          .then((data) => {
+            if (data.access_token) {
+              storeTokens(data.access_token, data.refresh_token);
+              setToken(data.access_token);
+              setUser(parseJwt(data.access_token));
+            } else {
+              clearTokens();
+            }
+          })
+          .catch(() => clearTokens());
+      } else {
+        clearTokens();
+      }
     }
   }, []);
 
