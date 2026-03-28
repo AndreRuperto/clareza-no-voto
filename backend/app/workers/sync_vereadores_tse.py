@@ -78,8 +78,9 @@ async def _sync_vereadores_tse() -> int:
             if cd_cargo != "13":
                 continue
 
-            totalizacao = (row.get("DS_SIT_TOT_TURNO", "") or "").upper()
-            if "ELEITO" not in totalizacao:
+            totalizacao = (row.get("DS_SIT_TOT_TURNO", "") or "").upper().strip()
+            # Only accept "ELEITO POR QP", "ELEITO POR MÉDIA", "ELEITO" — reject "NÃO ELEITO", "SUPLENTE", etc.
+            if not totalizacao.startswith("ELEITO"):
                 continue
 
             sq_candidato = row.get("SQ_CANDIDATO", "").strip()
