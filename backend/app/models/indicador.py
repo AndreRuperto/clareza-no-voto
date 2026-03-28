@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float
+from sqlalchemy import Column, ForeignKey, Integer, String, Float
 
 from app.core.database import Base
 
@@ -13,3 +13,4 @@ class IndicadorImpacto(Base):
     uf = Column(String(2), nullable=True)
     municipio = Column(String(255), nullable=True)
     fonte = Column(String(255), nullable=True)
+    politico_id = Column(Integer, ForeignKey("politicos.id"), nullable=True, index=True)

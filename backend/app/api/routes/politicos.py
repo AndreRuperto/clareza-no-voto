@@ -130,7 +130,7 @@ async def get_politico_indicadores(
     politico = await get_politico(db, politico_id)
     if not politico:
         raise HTTPException(status_code=404, detail="Politico nao encontrado")
-    return await get_indicadores(db, uf=politico.estado)
+    return await get_indicadores(db, politico_id=politico_id, uf=politico.estado)
 
 
 @router.get(

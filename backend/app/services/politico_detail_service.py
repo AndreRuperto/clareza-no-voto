@@ -81,9 +81,21 @@ async def get_etica(db: AsyncSession, politico_id: int) -> list[ApontamentoEtico
     return list(result.scalars().all())
 
 
-async def get_indicadores(db: AsyncSession, uf: str | None = None) -> list[IndicadorImpacto]:
+async def get_indicadores(
+    db: AsyncSession, politico_id: int | None = None, uf: str | None = None
+) -> list[IndicadorImpacto]:
+    from sqlalchemy import or_
+
     stmt = select(IndicadorImpacto)
-    if uf:
+    if politico_id:
+        # Show indicators specific to this politician OR regional (no politico_id) for their UF
+        conditions = [IndicadorImpacto.politico_id == politico_id]
+        if uf:
+            conditions.append(
+                (IndicadorImpacto.politico_id.is_(None)) & (IndicadorImpacto.uf == uf)
+            )
+        stmt = stmt.where(or_(*conditions))
+    elif uf:
         stmt = stmt.where(IndicadorImpacto.uf == uf)
     stmt = stmt.order_by(IndicadorImpacto.ano.desc())
     result = await db.execute(stmt)

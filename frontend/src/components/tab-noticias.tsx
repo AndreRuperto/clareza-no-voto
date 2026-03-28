@@ -106,7 +106,8 @@ export function TabNoticias({ politicoId }: { politicoId: number }) {
     );
 
   return (
-    <div className="space-y-3 animate-fade-in">
+    <div className="animate-fade-in">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
       {data.map((n, i) => {
         const title = cleanTitle(n.titulo, n.fonte);
         const desc = n.descricao ? stripHtml(n.descricao) : "";
@@ -119,7 +120,7 @@ export function TabNoticias({ politicoId }: { politicoId: number }) {
           href={n.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="block border border-l-4 border-l-civic-blue rounded-xl p-4 bg-card card-hover animate-fade-in-up group"
+          className="flex flex-col border border-l-4 border-l-civic-blue rounded-xl p-4 bg-card card-hover animate-fade-in-up group"
           style={{ animationDelay: `${Math.min(i * 50, 400)}ms` }}
         >
           {/* Title */}
@@ -135,7 +136,7 @@ export function TabNoticias({ politicoId }: { politicoId: number }) {
           )}
 
           {/* Footer: source + date */}
-          <div className="flex items-center gap-3 mt-3 pt-2 border-t border-muted/30 text-xs text-muted-foreground">
+          <div className="flex items-center gap-3 mt-auto pt-3 border-t border-muted/30 text-xs text-muted-foreground">
             {n.fonte && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-muted/50 font-medium">
                 <Newspaper className="w-3 h-3" />
@@ -155,6 +156,7 @@ export function TabNoticias({ politicoId }: { politicoId: number }) {
         </a>
         );
       })}
+      </div>
 
       {/* Load more */}
       {hasMore && (
