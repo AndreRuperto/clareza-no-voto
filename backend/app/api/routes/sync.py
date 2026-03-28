@@ -180,6 +180,17 @@ async def sync_processos_now(admin: Usuario = Depends(get_admin_user)):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@router.post("/vereadores-tse")
+async def sync_vereadores_tse_now(admin: Usuario = Depends(get_admin_user)):
+    """Import elected vereadores from TSE 2024 bulk CSV data."""
+    from app.workers.sync_vereadores_tse import _sync_vereadores_tse
+    try:
+        count = await _sync_vereadores_tse()
+        return {"message": f"Vereadores TSE sincronizados: {count} novos registros"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @router.post("/noticias")
 async def sync_noticias_now(
     offset: int = Query(0, ge=0),

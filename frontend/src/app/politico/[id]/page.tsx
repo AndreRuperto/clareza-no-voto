@@ -35,6 +35,7 @@ interface Politico {
   nome: string;
   partido: string | null;
   estado: string | null;
+  municipio: string | null;
   cargo_atual: string;
   foto_url: string | null;
 }

@@ -14,6 +14,7 @@ interface Politico {
   nome: string;
   partido: string | null;
   estado: string | null;
+  municipio: string | null;
   cargo_atual: string;
   foto_url: string | null;
 }
@@ -177,6 +178,11 @@ function BuscaContent() {
                               {p.estado}
                             </span>
                           )}
+                          {p.municipio && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-civic-warm-100 text-foreground/70">
+                              {p.municipio}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -231,6 +237,11 @@ function BuscaContent() {
                           {p.estado && (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-civic-warm-100 text-foreground/70">
                               {p.estado}
+                            </span>
+                          )}
+                          {p.municipio && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-civic-warm-100 text-foreground/70">
+                              {p.municipio}
                             </span>
                           )}
                         </div>

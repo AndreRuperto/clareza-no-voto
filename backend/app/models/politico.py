@@ -15,6 +15,7 @@ class Politico(Base):
     cargo_atual = Column(String(50), nullable=False)
     partido = Column(String(50), nullable=True)
     estado = Column(String(2), nullable=True)
+    municipio = Column(String(255), nullable=True)
     legislatura = Column(Integer, nullable=True)
     data_inicio_mandato = Column(Date, nullable=True)
     data_fim_mandato = Column(Date, nullable=True)

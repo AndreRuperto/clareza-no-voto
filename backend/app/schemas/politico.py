@@ -14,6 +14,7 @@ class PoliticoBase(BaseModel):
 
 class PoliticoResponse(PoliticoBase):
     id: int
+    municipio: str | None = None
     legislatura: int | None = None
     data_inicio_mandato: date | None = None
     data_fim_mandato: date | None = None

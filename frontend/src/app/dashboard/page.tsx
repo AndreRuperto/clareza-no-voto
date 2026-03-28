@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { DollarSign, UserX, Users } from "lucide-react";
+import { DollarSign, UserX } from "lucide-react";
 import { Filters } from "@/components/filters";
 import { RankingCard } from "@/components/ranking-card";
 import { RankingTable } from "@/components/ranking-table";
@@ -78,13 +78,12 @@ export default function DashboardPage() {
         {/* KPI Cards */}
         <section className="animate-fade-in">
           {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-              <SkeletonCard />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
               <SkeletonCard />
               <SkeletonCard />
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
               <RankingCard
                 icon={DollarSign}
                 title="Maior Gastador"
@@ -115,19 +114,17 @@ export default function DashboardPage() {
                 }
                 color="text-civic-amber"
               />
-              <RankingCard
-                icon={Users}
-                title="Políticos no Ranking"
-                value={String(totalPoliticos)}
-                subtitle="Listados com os filtros atuais"
-                color="text-civic-blue"
-              />
             </div>
           )}
         </section>
 
         {/* Filters */}
         <section className="animate-fade-in mb-6">
+          {!loading && totalPoliticos > 0 && (
+            <p className="text-sm text-muted-foreground mb-3">
+              <span className="font-semibold text-foreground tabular-nums">{totalPoliticos}</span> políticos encontrados
+            </p>
+          )}
           <Filters
             estado={estado}
             partido={partido}

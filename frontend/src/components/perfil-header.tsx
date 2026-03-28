@@ -44,6 +44,7 @@ interface PerfilHeaderProps {
     nome: string;
     partido: string | null;
     estado: string | null;
+    municipio: string | null;
     cargo_atual: string;
     foto_url: string | null;
   };
@@ -226,6 +227,11 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
             {politico.estado && (
               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border border-muted-foreground/30 text-muted-foreground">
                 {politico.estado}
+              </span>
+            )}
+            {politico.municipio && (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border border-muted-foreground/30 text-muted-foreground">
+                {politico.municipio}
               </span>
             )}
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-civic-blue text-white">
