@@ -88,6 +88,8 @@ async def _sync_vereadores_tse() -> int:
                 continue
 
             cpf = _clean_cpf(row.get("NR_CPF_CANDIDATO", ""))
+            sg_ue = row.get("SG_UE", "").strip()
+            foto_url = f"https://divulgacandcontas.tse.jus.br/divulga/rest/arquivo/img/2045202024/{sq_candidato}/{sg_ue}" if sg_ue else None
 
             batch.append(Politico(
                 nome=row.get("NM_URNA_CANDIDATO", "").strip().title(),
@@ -99,6 +101,7 @@ async def _sync_vereadores_tse() -> int:
                 id_externo_tse=sq_candidato,
                 cpf=cpf,
                 data_nascimento=_parse_date_tse(row.get("DT_NASCIMENTO", "")),
+                foto_url=foto_url,
             ))
             existing_tse_ids.add(sq_candidato)
             count += 1
