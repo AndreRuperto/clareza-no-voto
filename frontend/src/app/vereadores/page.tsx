@@ -158,10 +158,9 @@ export default function VereadoresPage() {
               className="flex-1 px-4 py-3 rounded-lg bg-white text-foreground text-sm shadow-lg border-0 focus:outline-none focus:ring-2 focus:ring-civic-amber"
             >
               <option value="">Selecione o estado</option>
-              {ESTADOS.map((estado) => (
+              {ESTADOS.filter((estado) => stateData[estado] && stateData[estado] > 0).map((estado) => (
                 <option key={estado} value={estado}>
-                  {estado}
-                  {stateData[estado] ? ` (${stateData[estado].toLocaleString("pt-BR")} vereadores)` : ""}
+                  {estado} ({stateData[estado].toLocaleString("pt-BR")} vereadores)
                 </option>
               ))}
             </select>
