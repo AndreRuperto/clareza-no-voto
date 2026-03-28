@@ -16,6 +16,7 @@
     "logs:worker": "docker compose logs -f worker"
   },
   "devDependencies": {
-    "concurrently": "^9.1.2"
+    "concurrently": "^9.1.2",
+    "tailwindcss": "^4.2.2"
   }
 }

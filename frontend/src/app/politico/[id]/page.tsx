@@ -11,6 +11,7 @@ import { TabPresenca } from "@/components/tab-presenca";
 import { TabPromessas } from "@/components/tab-promessas";
 import { TabImpacto } from "@/components/tab-impacto";
 import { TabEtica } from "@/components/tab-etica";
+import { TabFinanciamento } from "@/components/tab-financiamento";
 import { TabNoticias } from "@/components/tab-noticias";
 import { Navbar } from "@/components/navbar";
 import { SkeletonProfile } from "@/components/skeleton";
@@ -21,6 +22,7 @@ import {
   Receipt,
   Calendar,
   ScrollText,
+  Banknote,
   TrendingUp,
   Scale,
   AlertCircle,
@@ -113,6 +115,10 @@ export default function PoliticoPage() {
                 <ScrollText className="w-4 h-4" />
                 Promessas
               </TabsTrigger>
+              <TabsTrigger value="financiamento" className="inline-flex items-center gap-1.5">
+                <Banknote className="w-4 h-4" />
+                Financiamento
+              </TabsTrigger>
               <TabsTrigger value="impacto" className="inline-flex items-center gap-1.5">
                 <TrendingUp className="w-4 h-4" />
                 Impacto
@@ -138,6 +144,9 @@ export default function PoliticoPage() {
           </TabsContent>
           <TabsContent value="promessas" className="animate-fade-in">
             <TabPromessas politicoId={id} />
+          </TabsContent>
+          <TabsContent value="financiamento" className="animate-fade-in">
+            <TabFinanciamento politicoId={id} />
           </TabsContent>
           <TabsContent value="impacto" className="animate-fade-in">
             <TabImpacto politicoId={id} />

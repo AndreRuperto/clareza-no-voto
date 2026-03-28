@@ -130,7 +130,7 @@ export function TabGastos({ politicoId }: { politicoId: number }) {
                     i % 2 === 0 ? "bg-transparent" : "bg-muted/5"
                   } ${g.atipico ? "border-l-4 border-l-civic-amber" : ""}`}
                 >
-                  <td className="py-2.5 px-4 tabular-nums text-muted-foreground">{g.data}</td>
+                  <td className="py-2.5 px-4 tabular-nums text-muted-foreground">{g.data ? g.data.split("-").reverse().join("/") : "-"}</td>
                   <td className="py-2.5 px-4">{g.categoria || "-"}</td>
                   <td className="py-2.5 px-4 text-muted-foreground">{g.fornecedor || "-"}</td>
                   <td className={`py-2.5 px-4 text-right tabular-nums ${g.atipico ? "text-civic-amber font-semibold" : ""}`}>

@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
-import { fetchIndicadores, fetchRedesSociais } from "@/lib/api";
-import { TrendingUp, TrendingDown, Minus, ArrowUpRight, ArrowDownRight } from "lucide-react";
+import { fetchIndicadores, fetchRedesSociais, fetchEmendas } from "@/lib/api";
+import { TrendingUp, TrendingDown, Minus, ArrowUpRight, ArrowDownRight, Landmark } from "lucide-react";
 import { FaInstagram, FaXTwitter, FaYoutube, FaTiktok } from "react-icons/fa6";
 import type { IconType } from "react-icons";
 
@@ -36,6 +36,36 @@ interface Indicador {
   ano: number;
   uf: string;
   fonte: string | null;
+}
+
+interface Emenda {
+  id: number;
+  politico_id: number;
+  ano: number;
+  numero_emenda: string;
+  situacao: string | null;
+  valor_custeio: number | null;
+  valor_investimento: number | null;
+  valor_total: number | null;
+  cnpj_beneficiario: string | null;
+  nome_beneficiario: string | null;
+  uf_beneficiario: string | null;
+  area_politica_publica: string | null;
+}
+
+const EMENDA_BAR_COLORS = [
+  "bg-civic-blue",
+  "bg-civic-green",
+  "bg-civic-amber",
+  "bg-purple-500",
+  "bg-cyan-500",
+  "bg-rose-500",
+  "bg-indigo-500",
+  "bg-orange-500",
+];
+
+function formatBRL(value: number): string {
+  return `R$ ${value.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 function formatValue(nome: string, valor: number): string {
@@ -142,6 +172,7 @@ function TrendBadge({ current, previous }: { current: number; previous: number }
 export function TabImpacto({ politicoId }: { politicoId: number }) {
   const [data, setData] = useState<Indicador[]>([]);
   const [redes, setRedes] = useState<RedeSocial[]>([]);
+  const [emendas, setEmendas] = useState<Emenda[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -149,10 +180,12 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
     Promise.all([
       fetchIndicadores(politicoId).catch(() => []),
       fetchRedesSociais(politicoId).catch(() => []),
+      fetchEmendas(politicoId).catch(() => []),
     ])
-      .then(([ind, rs]) => {
+      .then(([ind, rs, em]) => {
         setData(ind);
         setRedes(rs);
+        setEmendas(em);
       })
       .finally(() => setLoading(false));
   }, [politicoId]);
@@ -164,7 +197,7 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
       </div>
     );
 
-  if (data.length === 0 && redes.length === 0)
+  if (data.length === 0 && redes.length === 0 && emendas.length === 0)
     return (
       <EmptyState
         icon={TrendingUp}
@@ -188,6 +221,16 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
   const colors = ["#2563eb", "#16a34a", "#d97706", "#dc2626", "#7c3aed", "#0891b2"];
 
   const totalSeguidores = redes.reduce((sum, r) => sum + (r.seguidores || 0), 0);
+
+  // Emendas aggregation
+  const emendasTotal = emendas.reduce((sum, e) => sum + (e.valor_total || 0), 0);
+  const byArea: Record<string, number> = {};
+  for (const e of emendas) {
+    const area = e.area_politica_publica || "Não informada";
+    byArea[area] = (byArea[area] || 0) + (e.valor_total || 0);
+  }
+  const areaEntries = Object.entries(byArea).sort((a, b) => b[1] - a[1]);
+  const maxAreaValue = areaEntries.length > 0 ? areaEntries[0][1] : 1;
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -232,6 +275,106 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
                   </div>
                 );
               })}
+          </div>
+        </div>
+      )}
+
+      {/* Emendas Parlamentares */}
+      {emendas.length > 0 && (
+        <div className="rounded-xl border border-muted/40 bg-card p-5">
+          <div className="flex items-center gap-2 mb-4">
+            <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-purple-500/10">
+              <Landmark className="w-4 h-4 text-purple-500" />
+            </div>
+            <h3 className="text-sm font-semibold text-foreground">Emendas Parlamentares</h3>
+          </div>
+
+          {/* Summary stats */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5">
+            <div className="rounded-lg bg-muted/20 p-3 text-center">
+              <span className="block text-lg font-bold tabular-nums text-foreground">{formatBRL(emendasTotal)}</span>
+              <span className="text-[11px] text-muted-foreground">Valor total</span>
+            </div>
+            <div className="rounded-lg bg-muted/20 p-3 text-center">
+              <span className="block text-lg font-bold tabular-nums text-foreground">{emendas.length}</span>
+              <span className="text-[11px] text-muted-foreground">Emendas</span>
+            </div>
+            <div className="rounded-lg bg-muted/20 p-3 text-center col-span-2 sm:col-span-1">
+              <span className="block text-lg font-bold tabular-nums text-foreground">{areaEntries.length}</span>
+              <span className="text-[11px] text-muted-foreground">Áreas de atuação</span>
+            </div>
+          </div>
+
+          {/* Bar chart by area */}
+          {areaEntries.length > 0 && (
+            <div className="mb-5">
+              <h4 className="text-xs font-semibold text-muted-foreground mb-3 uppercase tracking-wider">
+                Por área de política pública
+              </h4>
+              <div className="space-y-3">
+                {areaEntries.slice(0, 8).map(([area, val], idx) => (
+                  <div key={area} className="space-y-1">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-foreground font-medium truncate mr-3" title={area}>
+                        {area}
+                      </span>
+                      <span className="text-muted-foreground tabular-nums shrink-0">
+                        {formatBRL(val)}
+                      </span>
+                    </div>
+                    <div className="h-3 bg-muted/30 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-700 ease-out ${EMENDA_BAR_COLORS[idx % EMENDA_BAR_COLORS.length]}`}
+                        style={{ width: `${(val / maxAreaValue) * 100}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Detail table */}
+          <div className="rounded-xl border border-muted/40 overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-muted/40 text-left text-muted-foreground text-xs uppercase tracking-wider">
+                    <th className="py-3 px-4">Ano</th>
+                    <th className="py-3 px-4">Emenda</th>
+                    <th className="py-3 px-4">Beneficiário</th>
+                    <th className="py-3 px-4">UF</th>
+                    <th className="py-3 px-4">Área</th>
+                    <th className="py-3 px-4 text-right">Valor</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {emendas
+                    .sort((a, b) => b.ano - a.ano || (b.valor_total || 0) - (a.valor_total || 0))
+                    .map((e, i) => (
+                    <tr
+                      key={e.id}
+                      className={`border-b border-muted/20 transition-colors hover:bg-muted/10 ${
+                        i % 2 === 0 ? "bg-transparent" : "bg-muted/5"
+                      }`}
+                    >
+                      <td className="py-2.5 px-4 tabular-nums text-muted-foreground">{e.ano}</td>
+                      <td className="py-2.5 px-4 text-foreground font-medium">{e.numero_emenda}</td>
+                      <td className="py-2.5 px-4 text-muted-foreground truncate max-w-[200px]" title={e.nome_beneficiario || "-"}>
+                        {e.nome_beneficiario || "-"}
+                      </td>
+                      <td className="py-2.5 px-4 text-muted-foreground">{e.uf_beneficiario || "-"}</td>
+                      <td className="py-2.5 px-4 text-muted-foreground truncate max-w-[180px]" title={e.area_politica_publica || "-"}>
+                        {e.area_politica_publica || "-"}
+                      </td>
+                      <td className="py-2.5 px-4 text-right tabular-nums text-foreground font-medium">
+                        {e.valor_total != null ? formatBRL(e.valor_total) : "-"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}
