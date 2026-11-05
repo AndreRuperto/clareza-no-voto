@@ -55,6 +55,20 @@ async def sync_votacoes_now(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@router.post("/orientacoes")
+async def sync_orientacoes_now(
+    limite: int = Query(200, ge=1, le=2000, description="Máximo de votações processadas por chamada"),
+    admin: Usuario = Depends(get_admin_user),
+):
+    """Busca a orientação das bancadas nas votações da Câmara que ainda não têm nenhuma."""
+    from app.workers.sync_orientacoes import _sync_orientacoes_camara
+    try:
+        count = await _sync_orientacoes_camara(limite=limite)
+        return {"message": f"Orientacoes sincronizadas: {count}"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @router.post("/etica")
 async def sync_etica_now(admin: Usuario = Depends(get_admin_user)):
     """Sync ethical issues from Camara REP propositions."""

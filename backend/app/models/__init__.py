@@ -11,6 +11,7 @@ from app.models.financiamento import FinanciamentoCampanha
 from app.models.emenda import EmendaParlamentar
 from app.models.processo import ProcessoJudicial
 from app.models.noticia import Noticia
+from app.models.orientacao import OrientacaoVotacao, TetoCota
 
 __all__ = [
     "Politico",
@@ -28,4 +29,6 @@ __all__ = [
     "EmendaParlamentar",
     "ProcessoJudicial",
     "Noticia",
+    "OrientacaoVotacao",
+    "TetoCota",
 ]

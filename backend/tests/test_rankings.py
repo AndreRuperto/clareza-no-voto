@@ -40,6 +40,25 @@ async def test_ranking_gastos_with_data(async_client: AsyncClient, db_session):
 
 
 @pytest.mark.asyncio
+async def test_ranking_presenca_ordena_por_percentual(async_client: AsyncClient, db_session):
+    muitas = Politico(nome="Muitas sessoes", cargo_atual="deputado", partido="PT", estado="SP")
+    poucas = Politico(nome="Poucas sessoes", cargo_atual="deputado", partido="PL", estado="RJ")
+    db_session.add_all([muitas, poucas])
+    await db_session.commit()
+    await db_session.refresh(muitas)
+    await db_session.refresh(poucas)
+    # muitas: 10 de 20 (50%); poucas: 5 de 5 (100%)
+    for i in range(20):
+        db_session.add(Presenca(politico_id=muitas.id, sessao_id=f"m{i}", data=date(2024, 1, 1), presente=i < 10))
+    for i in range(5):
+        db_session.add(Presenca(politico_id=poucas.id, sessao_id=f"p{i}", data=date(2024, 1, 1), presente=True))
+    await db_session.commit()
+
+    data = (await async_client.get("/rankings/presenca")).json()
+    assert [d["nome"] for d in data] == ["Poucas sessoes", "Muitas sessoes"]
+
+
+@pytest.mark.asyncio
 async def test_ranking_presenca_empty(async_client: AsyncClient):
     response = await async_client.get("/rankings/presenca")
     assert response.status_code == 200

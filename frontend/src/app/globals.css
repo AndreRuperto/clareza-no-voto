@@ -61,6 +61,41 @@
   --color-civic-warm-bg: #fafaf8;
   --color-civic-warm-50: #f7f6f3;
   --color-civic-warm-100: #eeecea;
+
+  /* Indicadores do mandato (docs/plans/2026-11-05-indicadores-parlamentar.md) */
+  --color-ind-fundo: var(--ind-fundo);
+  --color-ind-superficie: var(--ind-superficie);
+  --color-ind-tinta: var(--ind-tinta);
+  --color-ind-tinta-suave: var(--ind-tinta-suave);
+  --color-ind-parlamentar: var(--ind-parlamentar);
+  --color-ind-pares: var(--ind-pares);
+  --color-ind-filete: var(--ind-filete);
+  --color-ind-concorda: var(--ind-concorda);
+  --color-ind-diverge: var(--ind-diverge);
+}
+
+/* Tokens do módulo de indicadores. Sem verde/vermelho: posição na distribuição não é mérito. */
+:root {
+  --ind-fundo: #fafaf8;
+  --ind-superficie: #ffffff;
+  --ind-tinta: #1a1f2b;
+  --ind-tinta-suave: #555c69; /* 6,7:1 sobre branco */
+  --ind-parlamentar: #1e3a5f; /* 11,5:1 sobre branco */
+  --ind-pares: #c3cad4;       /* decorativo: contexto, não informação isolada */
+  --ind-filete: #e5e4e0;
+  --ind-concorda: #1e3a5f;
+  --ind-diverge: #9a3d0c;     /* 6,9:1 sobre branco */
+}
+.dark {
+  --ind-fundo: #12161d;
+  --ind-superficie: #1a202a;
+  --ind-tinta: #e6e8ec;
+  --ind-tinta-suave: #a3abb8; /* 7,1:1 sobre a superfície */
+  --ind-parlamentar: #8fb3e0; /* 7,6:1 */
+  --ind-pares: #3b4453;
+  --ind-filete: rgba(255, 255, 255, 0.08);
+  --ind-concorda: #8fb3e0;
+  --ind-diverge: #f0a36b;     /* 7,9:1 */
 }
 
 :root {

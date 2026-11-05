@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PerfilHeader } from "@/components/perfil-header";
+import { IndicadoresMandato } from "@/components/indicadores-mandato";
 import { TabVotacoes } from "@/components/tab-votacoes";
 import { TabGastos } from "@/components/tab-gastos";
 import { TabPresenca } from "@/components/tab-presenca";
@@ -94,6 +95,8 @@ export default function PoliticoPage() {
       <Navbar />
       <div className="max-w-5xl mx-auto py-8 px-4">
         <PerfilHeader politico={politico} />
+
+        {!isVereador && <IndicadoresMandato politicoId={id} />}
 
         <Tabs defaultValue={isVereador ? "financiamento" : "votacoes"} className="mt-8">
           <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
