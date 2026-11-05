@@ -10,11 +10,8 @@ interface CircularProgressProps {
   className?: string;
 }
 
-function getColor(value: number): string {
-  if (value >= 75) return "#16a34a"; // green-600
-  if (value >= 50) return "#d97706"; // amber-600
-  return "#dc2626"; // red-600
-}
+// Uma cor só: presença alta ou baixa é contexto, não nota (sem verde/amarelo/vermelho).
+const COR_ARCO = "var(--civic-blue)";
 
 export function CircularProgress({
   value,
@@ -27,7 +24,6 @@ export function CircularProgress({
   const circumference = 2 * Math.PI * radius;
   const clamped = Math.max(0, Math.min(100, value));
   const offset = circumference - (clamped / 100) * circumference;
-  const color = getColor(clamped);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => setMounted(true));
@@ -44,7 +40,7 @@ export function CircularProgress({
           r={radius}
           fill="none"
           stroke="currentColor"
-          className="text-muted/30"
+          className="text-civic-warm-100"
           strokeWidth={strokeWidth}
         />
         {/* Progress arc */}
@@ -53,7 +49,7 @@ export function CircularProgress({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke={color}
+          stroke={COR_ARCO}
           strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeDasharray={circumference}
@@ -63,8 +59,8 @@ export function CircularProgress({
         />
       </svg>
       <span
-        className="absolute font-semibold tabular-nums"
-        style={{ color, fontSize: `${Math.max(12, size * 0.18)}px` }}
+        className="absolute font-semibold tabular-nums text-foreground"
+        style={{ fontSize: `${Math.max(12, size * 0.18)}px` }}
       >
         {Math.round(clamped)}%
       </span>

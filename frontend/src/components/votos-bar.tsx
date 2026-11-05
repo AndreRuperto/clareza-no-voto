@@ -15,19 +15,19 @@ export function VotosBar({ votos }: { votos: ParsedVotos }) {
       <div className="flex h-2 rounded-full overflow-hidden bg-muted/30">
         {simPct > 0 && (
           <div
-            className="bg-civic-green rounded-l-full transition-all duration-700 ease-out"
+            className="bg-civic-sim rounded-l-full transition-all duration-700 ease-out"
             style={{ width: `${simPct}%` }}
           />
         )}
         {abstPct > 0 && (
           <div
-            className="bg-gray-400 transition-all duration-700 ease-out"
+            className="bg-muted-foreground transition-all duration-700 ease-out"
             style={{ width: `${abstPct}%` }}
           />
         )}
         {naoPct > 0 && (
           <div
-            className="bg-civic-red rounded-r-full transition-all duration-700 ease-out"
+            className="bg-civic-nao rounded-r-full transition-all duration-700 ease-out"
             style={{ width: `${naoPct}%` }}
           />
         )}
@@ -36,20 +36,20 @@ export function VotosBar({ votos }: { votos: ParsedVotos }) {
       {/* Legend */}
       <div className="flex items-center gap-3 text-xs">
         {votos.sim != null && (
-          <span className="inline-flex items-center gap-1 text-civic-green">
-            <span className="w-2 h-2 rounded-full bg-civic-green" />
+          <span className="inline-flex items-center gap-1 text-civic-sim">
+            <span className="w-2 h-2 rounded-full bg-civic-sim" />
             <span className="font-medium tabular-nums">{votos.sim}</span>
           </span>
         )}
         {votos.abstencao != null && votos.abstencao > 0 && (
-          <span className="inline-flex items-center gap-1 text-gray-500">
-            <span className="w-2 h-2 rounded-full bg-gray-400" />
+          <span className="inline-flex items-center gap-1 text-muted-foreground">
+            <span className="w-2 h-2 rounded-full bg-muted-foreground" />
             <span className="font-medium tabular-nums">{votos.abstencao}</span>
           </span>
         )}
         {votos.nao != null && (
-          <span className="inline-flex items-center gap-1 text-civic-red">
-            <span className="w-2 h-2 rounded-full bg-civic-red" />
+          <span className="inline-flex items-center gap-1 text-civic-nao">
+            <span className="w-2 h-2 rounded-full bg-civic-nao" />
             <span className="font-medium tabular-nums">{votos.nao}</span>
           </span>
         )}
@@ -67,9 +67,9 @@ export function ResultadoBadge({ resultado }: { resultado?: string }) {
   if (!resultado) return null;
 
   const styles: Record<string, string> = {
-    Aprovado: "bg-civic-green-light text-civic-green",
-    Mantido: "bg-civic-blue text-white",
-    Rejeitado: "bg-civic-red-light text-civic-red",
+    Aprovado: "bg-civic-sim-light text-civic-sim",
+    Mantido: "bg-primary text-primary-foreground",
+    Rejeitado: "bg-civic-nao-light text-civic-nao",
     Retirado: "bg-muted/50 text-muted-foreground",
   };
 

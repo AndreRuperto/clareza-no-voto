@@ -50,7 +50,7 @@ const ETICA_TIPOS = [
 function FeedbackMessage({ message, isError }: { message: string; isError: boolean }) {
   if (!message) return null;
   return (
-    <p className={`text-sm mt-2 ${isError ? "text-red-600" : "text-green-600"}`}>
+    <p className={`text-sm mt-2 ${isError ? "text-civic-red" : "text-civic-green"}`}>
       {message}
     </p>
   );
@@ -240,7 +240,7 @@ export default function AdminPage() {
     <>
       <Navbar />
       <main className="max-w-3xl mx-auto px-4 py-8">
-        <h1 className="text-2xl font-bold text-blue-900 mb-6">Painel Admin</h1>
+        <h1 className="text-2xl font-bold text-civic-blue mb-6">Painel Admin</h1>
 
         <Tabs defaultValue="promessas">
           <TabsList>
@@ -547,7 +547,7 @@ export default function AdminPage() {
 
             <Card className="p-4">
               <h2 className="text-lg font-semibold mb-4">Sincronizar Etica</h2>
-              <p className="text-sm text-gray-600 mb-3">
+              <p className="text-sm text-muted-foreground mb-3">
                 Inicia a sincronizacao de dados de etica a partir da API externa.
               </p>
               <Button onClick={handleSyncEtica} disabled={syncLoading}>

@@ -4,13 +4,13 @@ export const VOTO_CONFIG: Record<
   string,
   { label: string; color: string; bgCard: string; icon: typeof CheckCircle2 }
 > = {
-  sim: { label: "Votou SIM", color: "bg-green-100 text-green-700 border-green-300", bgCard: "border-l-green-500", icon: CheckCircle2 },
-  "não": { label: "Votou NÃO", color: "bg-red-100 text-red-700 border-red-300", bgCard: "border-l-red-500", icon: XCircle },
-  nao: { label: "Votou NÃO", color: "bg-red-100 text-red-700 border-red-300", bgCard: "border-l-red-500", icon: XCircle },
-  abstencao: { label: "Abstenção", color: "bg-gray-100 text-gray-600 border-gray-300", bgCard: "border-l-gray-400", icon: MinusCircle },
-  "abstenção": { label: "Abstenção", color: "bg-gray-100 text-gray-600 border-gray-300", bgCard: "border-l-gray-400", icon: MinusCircle },
-  ausente: { label: "Ausente", color: "bg-amber-50 text-amber-700 border-amber-300", bgCard: "border-l-amber-400", icon: AlertCircle },
-  "obstrução": { label: "Obstrução", color: "bg-purple-100 text-purple-700 border-purple-300", bgCard: "border-l-purple-400", icon: MinusCircle },
+  sim: { label: "Votou SIM", color: "bg-civic-sim-light text-civic-sim border-civic-sim/40", bgCard: "border-l-civic-sim", icon: CheckCircle2 },
+  "não": { label: "Votou NÃO", color: "bg-civic-nao-light text-civic-nao border-civic-nao/40", bgCard: "border-l-civic-nao", icon: XCircle },
+  nao: { label: "Votou NÃO", color: "bg-civic-nao-light text-civic-nao border-civic-nao/40", bgCard: "border-l-civic-nao", icon: XCircle },
+  abstencao: { label: "Abstenção", color: "bg-muted text-muted-foreground border-border", bgCard: "border-l-border", icon: MinusCircle },
+  "abstenção": { label: "Abstenção", color: "bg-muted text-muted-foreground border-border", bgCard: "border-l-border", icon: MinusCircle },
+  ausente: { label: "Ausente", color: "bg-muted text-muted-foreground border-border", bgCard: "border-l-border", icon: AlertCircle },
+  "obstrução": { label: "Obstrução", color: "bg-muted text-muted-foreground border-border", bgCard: "border-l-border", icon: MinusCircle },
 };
 
 export interface ParsedVotos {

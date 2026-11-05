@@ -63,7 +63,7 @@ export function Filters({
             value={nome || ""}
             onChange={(e) => onNomeChange(e.target.value)}
             placeholder="Buscar político..."
-            className="w-[180px] px-3 py-2 rounded-lg border border-border bg-white text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-civic-blue transition-shadow"
+            className="w-[180px] px-3 py-2 rounded-lg border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-civic-blue transition-shadow"
           />
         </div>
       )}

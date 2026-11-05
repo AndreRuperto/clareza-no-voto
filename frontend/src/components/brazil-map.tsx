@@ -223,7 +223,7 @@ export function BrazilMap({ selectedUf, onSelectUf, stateData }: BrazilMapProps)
       {/* Tooltip */}
       {tooltip && (
         <div
-          className="absolute z-10 pointer-events-none bg-white shadow-lg rounded-md px-3 py-2 text-sm border border-border"
+          className="absolute z-10 pointer-events-none bg-card shadow-lg rounded-md px-3 py-2 text-sm border border-border"
           style={{
             left: tooltip.x,
             top: tooltip.y,

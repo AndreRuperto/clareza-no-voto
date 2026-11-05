@@ -113,7 +113,7 @@ export function RankingTable({
                 <tr
                   key={item.id}
                   className={`border-b border-border/50 transition-colors hover:bg-civic-warm-50 ${
-                    i % 2 === 0 ? "bg-white" : "bg-civic-warm-bg"
+                    i % 2 === 0 ? "bg-card" : "bg-civic-warm-bg"
                   }`}
                 >
                   <td className="py-3 pr-3">

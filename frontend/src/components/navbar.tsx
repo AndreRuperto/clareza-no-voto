@@ -14,6 +14,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { useAuth } from "@/lib/auth";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const NAV_LINKS = [
   { href: "/busca", label: "Buscar", icon: Search, auth: false },
@@ -39,7 +40,7 @@ export function Navbar() {
   );
 
   return (
-    <nav className="bg-white/95 backdrop-blur-sm border-b border-civic-warm-100 sticky top-0 z-50">
+    <nav className="bg-background/95 backdrop-blur-sm border-b border-border sticky top-0 z-50">
       <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2 group">
@@ -82,7 +83,9 @@ export function Navbar() {
             );
           })}
 
-          <div className="w-px h-6 bg-civic-warm-100 mx-2" />
+          <ThemeToggle />
+
+          <div className="w-px h-6 bg-border mx-2" />
 
           {isAuthenticated ? (
             <Button
@@ -108,7 +111,7 @@ export function Navbar() {
               <Link href="/register">
                 <Button
                   size="sm"
-                  className="bg-civic-amber hover:bg-civic-amber/90 text-white"
+                  className="bg-civic-acao hover:bg-civic-acao/90 text-white"
                 >
                   Cadastrar
                 </Button>
@@ -118,11 +121,12 @@ export function Navbar() {
         </div>
 
         {/* Mobile menu */}
-        <div className="md:hidden">
+        <div className="md:hidden flex items-center gap-1">
+          <ThemeToggle />
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger
               render={
-                <Button variant="ghost" size="icon-sm" />
+                <Button variant="ghost" size="icon" className="size-11" />
               }
             >
               <Menu className="w-5 h-5" />
@@ -130,10 +134,7 @@ export function Navbar() {
             </SheetTrigger>
             <SheetContent side="right" className="w-72">
               <SheetHeader>
-                <SheetTitle className="flex items-center gap-2">
-                  <span className="w-1 h-5 bg-civic-amber rounded-full" />
-                  <span className="text-civic-blue">Menu</span>
-                </SheetTitle>
+                <SheetTitle className="text-civic-blue">Menu</SheetTitle>
               </SheetHeader>
               <div className="flex flex-col gap-1 px-2 mt-4">
                 {visibleLinks.map((link) => {
@@ -159,7 +160,7 @@ export function Navbar() {
                   );
                 })}
 
-                <div className="h-px bg-civic-warm-100 my-3" />
+                <div className="h-px bg-border my-3" />
 
                 {isAuthenticated ? (
                   <button
@@ -183,7 +184,7 @@ export function Navbar() {
                     </Link>
                     <Link
                       href="/register"
-                      className="flex items-center justify-center px-3 py-2.5 rounded-md text-sm font-medium bg-civic-amber text-white hover:bg-civic-amber/90 transition-colors mt-1"
+                      className="flex items-center justify-center px-3 py-2.5 rounded-md text-sm font-medium bg-civic-acao text-white hover:bg-civic-acao/90 transition-colors mt-1"
                       onClick={() => setOpen(false)}
                     >
                       Cadastrar

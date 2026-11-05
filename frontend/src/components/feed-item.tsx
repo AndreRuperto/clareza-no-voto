@@ -58,10 +58,10 @@ export function FeedItem({
     IconComponent = Vote;
     const votoKey = valor?.toLowerCase() || "";
     const isPositive = votoKey === "sim";
-    dotColor = isPositive ? "bg-civic-green" : "bg-civic-red";
+    dotColor = isPositive ? "bg-civic-sim" : "bg-civic-nao";
     iconBg = isPositive
-      ? "bg-civic-green-light text-civic-green"
-      : "bg-civic-red-light text-civic-red";
+      ? "bg-civic-sim-light text-civic-sim"
+      : "bg-civic-nao-light text-civic-nao";
   }
 
   return (
@@ -70,14 +70,14 @@ export function FeedItem({
       <div className="flex flex-col items-center shrink-0">
         {/* Dot indicator */}
         <div
-          className={`w-3 h-3 rounded-full ${dotColor} ring-4 ring-white mt-1.5`}
+          className={`w-3 h-3 rounded-full ${dotColor} ring-4 ring-background mt-1.5`}
         />
         {/* Vertical line */}
         <div className="w-px flex-1 bg-border mt-1" />
       </div>
 
       {/* Card */}
-      <div className="card-hover flex-1 min-w-0 rounded-xl bg-white ring-1 ring-border p-4 mb-4">
+      <div className="card-hover flex-1 min-w-0 rounded-xl bg-card ring-1 ring-border p-4 mb-4">
         {/* Header: icon + politician */}
         <div className="flex items-center gap-3 mb-3">
           <div

@@ -71,39 +71,39 @@ export function TabVotacoes({ politicoId }: { politicoId: number }) {
         <div className="flex h-2.5 rounded-full overflow-hidden bg-muted/30">
           {voteCounts.sim > 0 && (
             <div
-              className="bg-civic-green transition-all duration-700"
+              className="bg-civic-sim transition-all duration-700"
               style={{ width: `${(voteCounts.sim / totalVotos) * 100}%` }}
             />
           )}
           {voteCounts.abstencao > 0 && (
             <div
-              className="bg-gray-400 transition-all duration-700"
+              className="bg-muted-foreground transition-all duration-700"
               style={{ width: `${(voteCounts.abstencao / totalVotos) * 100}%` }}
             />
           )}
           {voteCounts.nao > 0 && (
             <div
-              className="bg-civic-red transition-all duration-700"
+              className="bg-civic-nao transition-all duration-700"
               style={{ width: `${(voteCounts.nao / totalVotos) * 100}%` }}
             />
           )}
           {voteCounts.outro > 0 && (
             <div
-              className="bg-gray-300 transition-all duration-700"
+              className="bg-muted-foreground/60 transition-all duration-700"
               style={{ width: `${(voteCounts.outro / totalVotos) * 100}%` }}
             />
           )}
         </div>
         <div className="flex gap-4 mt-2 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-civic-green" /> Sim: {voteCounts.sim}
+            <span className="w-2 h-2 rounded-full bg-civic-sim" /> Sim: {voteCounts.sim}
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-civic-red" /> Não: {voteCounts.nao}
+            <span className="w-2 h-2 rounded-full bg-civic-nao" /> Não: {voteCounts.nao}
           </span>
           {voteCounts.abstencao > 0 && (
             <span className="inline-flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-gray-400" /> Abstenção: {voteCounts.abstencao}
+              <span className="w-2 h-2 rounded-full bg-muted-foreground" /> Abstenção: {voteCounts.abstencao}
             </span>
           )}
         </div>
@@ -117,17 +117,17 @@ export function TabVotacoes({ politicoId }: { politicoId: number }) {
         const { titulo, votos } = parseDescricao(v.descricao || "");
 
         const borderColor = votoKey === "sim"
-          ? "border-l-civic-green"
+          ? "border-l-civic-sim"
           : votoKey === "nao" || votoKey === "não"
-            ? "border-l-civic-red"
+            ? "border-l-civic-nao"
             : votoKey === "abstencao" || votoKey === "abstenção"
-              ? "border-l-civic-yellow"
-              : "border-l-gray-300";
+              ? "border-l-border"
+              : "border-l-border";
 
         return (
           <div
             key={v.id}
-            className={`border border-l-4 rounded-xl p-4 bg-card card-hover animate-fade-in-up ${borderColor}`}
+            className={`border border-l-4 rounded-xl p-4 bg-card ${borderColor}`}
             style={{ animationDelay: `${Math.min(i * 50, 500)}ms` }}
           >
             {/* Header: description + date badge */}
@@ -161,7 +161,7 @@ export function TabVotacoes({ politicoId }: { politicoId: number }) {
 
             {/* Footer */}
             <div className="flex items-center gap-2 mt-3 pt-2 border-t border-muted/30 text-xs text-muted-foreground">
-              <Badge variant="outline" className="text-[10px] font-normal">
+              <Badge variant="outline" className="text-xs font-normal">
                 {v.casa === "camara" ? "Câmara" : "Senado"}
               </Badge>
             </div>

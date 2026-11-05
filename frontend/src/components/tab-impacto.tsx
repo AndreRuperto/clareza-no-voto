@@ -160,7 +160,7 @@ function TrendBadge({ current, previous }: { current: number; previous: number }
   return (
     <span
       className={`inline-flex items-center gap-0.5 text-[11px] font-medium ${
-        isUp ? "text-emerald-600" : "text-red-500"
+        isUp ? "text-civic-green" : "text-civic-red"
       }`}
     >
       {isUp ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}

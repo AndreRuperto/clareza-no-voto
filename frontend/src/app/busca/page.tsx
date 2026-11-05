@@ -21,7 +21,7 @@ interface Politico {
 
 function SkeletonResultCard() {
   return (
-    <div className="rounded-xl bg-white ring-1 ring-border p-5">
+    <div className="rounded-xl bg-card ring-1 ring-border p-5">
       <div className="flex items-center gap-4">
         <Skeleton className="w-16 h-16 rounded-full shrink-0" />
         <div className="flex-1 space-y-2">
@@ -87,7 +87,7 @@ function BuscaContent() {
       <Navbar />
 
       {/* Search header strip */}
-      <div className="bg-civic-blue hero-pattern py-10 px-4">
+      <div className="bg-civic-faixa hero-pattern py-10 px-4">
         <div className="max-w-4xl mx-auto animate-fade-in">
           <h1 className="text-2xl font-bold text-white mb-4">
             Buscar político
@@ -99,12 +99,12 @@ function BuscaContent() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Digite o nome do deputado, senador..."
-              className="w-full pl-12 pr-4 py-3.5 rounded-full bg-white text-foreground text-lg placeholder:text-muted-foreground shadow-lg border-0 focus:outline-none focus:ring-2 focus:ring-civic-amber"
+              className="w-full pl-12 pr-4 py-3.5 rounded-full bg-card text-foreground text-lg placeholder:text-muted-foreground shadow-lg border-0 focus:outline-none focus:ring-2 focus:ring-civic-amber"
               autoFocus
             />
           </form>
           {q && (
-            <p className="text-white/70 mt-3 text-sm">
+            <p className="text-civic-faixa-suave mt-3 text-sm">
               Resultados para &quot;{q}&quot;
             </p>
           )}
@@ -146,7 +146,7 @@ function BuscaContent() {
                   className="block animate-fade-in"
                   style={{ animationDelay: `${i * 50}ms` }}
                 >
-                  <div className="card-hover rounded-xl bg-white ring-1 ring-border p-5 h-full">
+                  <div className="card-hover rounded-xl bg-card ring-1 ring-border p-5 h-full">
                     <div className="flex items-center gap-4">
                       {p.foto_url ? (
                         <img
@@ -207,7 +207,7 @@ function BuscaContent() {
                   className="block animate-fade-in"
                   style={{ animationDelay: `${Math.min(i, 20) * 20}ms` }}
                 >
-                  <div className="card-hover rounded-lg bg-white ring-1 ring-border p-3 h-full">
+                  <div className="card-hover rounded-lg bg-card ring-1 ring-border p-3 h-full">
                     <div className="flex items-center gap-3">
                       {p.foto_url ? (
                         <img
