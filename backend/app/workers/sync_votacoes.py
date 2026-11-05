@@ -41,10 +41,11 @@ def parse_votacao_camara(raw: dict, detalhe: dict | None = None) -> dict:
 
 
 def parse_voto(raw: dict) -> dict:
-    dep = raw.get("deputado_", {})
+    # A API às vezes devolve tipoVoto (ou deputado_) como null: vira voto vazio, que é ignorado
+    dep = raw.get("deputado_") or {}
     return {
         "id_externo_camara": str(dep.get("id", "")),
-        "voto": raw.get("tipoVoto", "").lower(),
+        "voto": (raw.get("tipoVoto") or "").strip().lower(),
     }
 
 

@@ -112,3 +112,12 @@ async def test_informa_progresso_por_lote(api, monkeypatch):
     chamadas = []
     await sv._sync_votacoes_chunk("2026-03-01", "2026-03-31", progresso=lambda f, t: chamadas.append((f, t)))
     assert chamadas == [(2, 5), (4, 5), (5, 5)]
+
+
+async def test_voto_sem_tipo_e_ignorado_sem_quebrar_o_bloco(api):
+    # A API devolveu tipoVoto null em set/2026 e o bloco inteiro do mês quebrava
+    await _deputados()
+    api["lista"] = [_raw("A")]
+    api["votos"] = {"A": [_voto(100), {"deputado_": {"id": 101}, "tipoVoto": None}]}
+    assert await sv._sync_votacoes_chunk("2026-09-01", "2026-09-30") == 1
+    assert await _contar(VotoPolitico) == 1
