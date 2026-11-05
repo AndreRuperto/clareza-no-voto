@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings
 
 # Look for .env in project root (one level above backend/)
@@ -20,6 +21,15 @@ class Settings(BaseSettings):
     TSE_API_BASE_URL: str = "https://divulgacandcontas.tse.jus.br/divulga/rest/v1"
     TRANSFEREGOV_API_BASE_URL: str = "https://api.transferegov.gestao.gov.br"
     DATAJUD_API_KEY: str = ""
+
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def _usar_asyncpg(cls, v: str) -> str:
+        """O Railway entrega postgres:// ou postgresql://; o app só tem o driver asyncpg."""
+        for prefixo in ("postgres://", "postgresql://"):
+            if v.startswith(prefixo):
+                return "postgresql+asyncpg://" + v[len(prefixo):]
+        return v
 
     class Config:
         env_file = str(_env_file) if _env_file.exists() else ".env"
