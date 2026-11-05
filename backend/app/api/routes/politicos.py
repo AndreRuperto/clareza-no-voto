@@ -149,6 +149,34 @@ async def get_politico_indicadores(
     return await get_indicadores(db, politico_id=politico_id, uf=politico.estado)
 
 
+@router.get("/politicos/{politico_id}/indicadores-mandato")
+async def get_politico_indicadores_mandato(
+    politico_id: int,
+    periodo: str = Query("mandato", description="'mandato' ou 'ano:AAAA'"),
+    db: AsyncSession = Depends(get_db),
+):
+    """Indicadores do mandato comparados com os colegas da mesma Casa. Sem nota composta."""
+    from app.services.indicadores_mandato_service import (
+        PeriodoInvalido,
+        calcular_indicadores,
+        parse_periodo,
+    )
+
+    politico = await get_politico(db, politico_id)
+    if not politico:
+        raise HTTPException(status_code=404, detail="Politico nao encontrado")
+    try:
+        p = parse_periodo(periodo, politico)
+    except PeriodoInvalido:
+        raise HTTPException(status_code=422, detail="Periodo invalido. Use 'mandato' ou 'ano:AAAA'.")
+    return {
+        "politico_id": politico.id,
+        "casa": "senado" if politico.cargo_atual == "senador" else "camara",
+        "periodo": {"chave": p.chave, "inicio": p.inicio.isoformat(), "fim": p.fim.isoformat()},
+        "indicadores": await calcular_indicadores(db, politico, p),
+    }
+
+
 @router.get(
     "/politicos/{politico_id}/financiamento",
     response_model=list[FinanciamentoCampanhaResponse],

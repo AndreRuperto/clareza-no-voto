@@ -84,7 +84,8 @@ async def ranking_presenca(
         )
         .join(Presenca, Presenca.politico_id == Politico.id)
         .group_by(Politico.id, Politico.nome, Politico.partido, Politico.estado, Politico.cargo_atual, Politico.foto_url)
-        .order_by(presentes.desc())
+        # Ordena pelo percentual, não pelo número absoluto, para não favorecer quem teve mais sessões
+        .order_by((presentes * 1.0 / total).desc(), total.desc())
         .limit(limit)
     )
     if casa:

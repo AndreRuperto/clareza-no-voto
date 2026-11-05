@@ -1,0 +1,267 @@
+"""Indicadores do mandato: cada número comparado com os colegas da mesma Casa no mesmo período.
+
+Não há nota composta. Cada indicador traz valor bruto, mediana dos pares, percentil e status:
+- "ok": calculado;
+- "insuficiente": o parlamentar tem poucos registros no período;
+- "indisponivel": falta fonte (ex.: Senado não publica orientação de bancada; teto da cota não cadastrado).
+"""
+
+from __future__ import annotations
+
+import statistics
+from dataclasses import dataclass
+from datetime import date
+
+from sqlalchemy import and_, case, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.gasto import Gasto
+from app.models.orientacao import OrientacaoVotacao, TetoCota
+from app.models.politico import Politico
+from app.models.presenca import Presenca
+from app.models.processo import ProcessoJudicial
+from app.models.votacao import Votacao, VotoPolitico
+
+MIN_SESSOES = 10
+MIN_VOTOS_ORIENTADOS = 10
+INICIO_LEGISLATURA = date(2023, 2, 1)
+SIGLAS_GOVERNO = ("GOVERNO", "GOV.", "LÍDER DO GOVERNO", "LIDER DO GOVERNO")
+VOTOS_DIRETOS = ("sim", "não")
+
+FONTE_CAMARA = "https://dadosabertos.camara.leg.br"
+FONTE_SENADO = "https://legis.senado.leg.br/dadosabertos"
+FONTE_DATAJUD = "https://datajud-wiki.cnj.jus.br/api-publica/"
+
+
+class PeriodoInvalido(ValueError):
+    pass
+
+
+@dataclass(frozen=True)
+class Periodo:
+    chave: str
+    inicio: date
+    fim: date
+
+
+def parse_periodo(valor: str, politico: Politico, hoje: date | None = None) -> Periodo:
+    hoje = hoje or date.today()
+    if valor == "mandato":
+        inicio = politico.data_inicio_mandato or INICIO_LEGISLATURA
+        fim = min(politico.data_fim_mandato or hoje, hoje)
+        return Periodo("mandato", inicio, fim)
+    if valor.startswith("ano:"):
+        try:
+            ano = int(valor.split(":", 1)[1])
+        except ValueError as e:
+            raise PeriodoInvalido(valor) from e
+        if ano < 2000 or ano > hoje.year:
+            raise PeriodoInvalido(valor)
+        return Periodo(valor, date(ano, 1, 1), min(date(ano, 12, 31), hoje))
+    raise PeriodoInvalido(valor)
+
+
+def _meses_no_periodo(periodo: Periodo) -> dict[int, int]:
+    """Quantidade de meses (inteiros ou começados) por ano dentro do período."""
+    meses: dict[int, int] = {}
+    ano, mes = periodo.inicio.year, periodo.inicio.month
+    while (ano, mes) <= (periodo.fim.year, periodo.fim.month):
+        meses[ano] = meses.get(ano, 0) + 1
+        mes += 1
+        if mes > 12:
+            ano, mes = ano + 1, 1
+    return meses
+
+
+def comparar(valor: float, valores_pares: list[float]) -> dict:
+    """Mediana dos pares e percentil (fração de pares com valor estritamente menor)."""
+    if not valores_pares:
+        return {"mediana": None, "percentil": None, "n_pares": 0, "distribuicao": []}
+    abaixo = sum(1 for v in valores_pares if v < valor)
+    return {
+        "mediana": round(statistics.median(valores_pares), 2),
+        "percentil": round(abaixo / len(valores_pares) * 100),
+        "n_pares": len(valores_pares),
+        # Valores de todos os pares (inclui o próprio), arredondados, para desenhar a régua
+        "distribuicao": sorted(round(v, 1) for v in valores_pares),
+    }
+
+
+def _indicador(chave, titulo, unidade, fonte_url, status="ok", valor=None, pares=None, detalhe=None):
+    base = {
+        "chave": chave,
+        "titulo": titulo,
+        "unidade": unidade,
+        "status": status,
+        "valor": None if valor is None else round(valor, 2),
+        "mediana": None,
+        "percentil": None,
+        "n_pares": 0,
+        "distribuicao": [],
+        "detalhe": detalhe or {},
+        "fonte_url": fonte_url,
+    }
+    if status == "ok" and valor is not None and pares is not None:
+        base.update(comparar(valor, pares))
+    return base
+
+
+async def _presenca(db: AsyncSession, politico: Politico, periodo: Periodo, cargo: str) -> dict:
+    presentes = func.sum(case((Presenca.presente.is_(True), 1), else_=0))
+    justificadas = func.sum(
+        case((and_(Presenca.presente.is_(False), Presenca.justificativa.isnot(None)), 1), else_=0)
+    )
+    stmt = (
+        select(Presenca.politico_id, func.count(Presenca.id), presentes, justificadas)
+        .join(Politico, Politico.id == Presenca.politico_id)
+        .where(Politico.cargo_atual == cargo, Presenca.data.between(periodo.inicio, periodo.fim))
+        .group_by(Presenca.politico_id)
+    )
+    linhas = {r[0]: (r[1], r[2] or 0, r[3] or 0) for r in (await db.execute(stmt)).all()}
+    fonte = FONTE_SENADO if cargo == "senador" else FONTE_CAMARA
+    titulo = "Presença em plenário"
+    meu = linhas.get(politico.id)
+    if not meu or meu[0] < MIN_SESSOES:
+        return _indicador("presenca", titulo, "%", fonte, status="insuficiente",
+                          detalhe={"sessoes": meu[0] if meu else 0, "minimo": MIN_SESSOES})
+    total, pres, just = meu
+    pares = [p / t * 100 for t, p, _ in linhas.values() if t >= MIN_SESSOES]
+    return _indicador(
+        "presenca", titulo, "%", fonte, valor=pres / total * 100, pares=pares,
+        detalhe={"sessoes": total, "presencas": pres, "faltas_justificadas": just,
+                 "faltas_nao_justificadas": total - pres - just},
+    )
+
+
+async def _uso_cota(db: AsyncSession, politico: Politico, periodo: Periodo, cargo: str) -> dict:
+    titulo = "Uso da cota parlamentar"
+    if cargo != "deputado":
+        return _indicador("uso_cota", titulo, "%", FONTE_SENADO, status="indisponivel",
+                          detalhe={"motivo": "Teto da cota do Senado ainda não cadastrado."})
+
+    meses = _meses_no_periodo(periodo)
+    tetos = (await db.execute(select(TetoCota).where(TetoCota.ano.in_(list(meses))))).scalars().all()
+    teto_por_uf: dict[str, float] = {}
+    anos_por_uf: dict[str, set[int]] = {}
+    for t in tetos:
+        teto_por_uf[t.uf] = teto_por_uf.get(t.uf, 0.0) + t.valor_mensal * meses[t.ano]
+        anos_por_uf.setdefault(t.uf, set()).add(t.ano)
+    # Só vale a UF com teto cadastrado para todos os anos do período
+    teto_por_uf = {uf: v for uf, v in teto_por_uf.items() if anos_por_uf[uf] == set(meses)}
+
+    if politico.estado not in teto_por_uf:
+        return _indicador("uso_cota", titulo, "%", FONTE_CAMARA, status="indisponivel",
+                          detalhe={"motivo": f"Teto da cota de {politico.estado} não cadastrado para o período."})
+
+    stmt = (
+        select(Gasto.politico_id, Politico.estado, func.sum(Gasto.valor))
+        .join(Politico, Politico.id == Gasto.politico_id)
+        .where(Politico.cargo_atual == cargo, Gasto.data.between(periodo.inicio, periodo.fim))
+        .group_by(Gasto.politico_id, Politico.estado)
+    )
+    usos: dict[int, float] = {}
+    gastos: dict[int, float] = {}
+    for pid, uf, soma in (await db.execute(stmt)).all():
+        if uf in teto_por_uf:
+            usos[pid] = soma / teto_por_uf[uf] * 100
+            gastos[pid] = soma
+    meu_gasto = gastos.get(politico.id, 0.0)
+    teto = teto_por_uf[politico.estado]
+    meu_uso = meu_gasto / teto * 100
+    return _indicador(
+        "uso_cota", titulo, "%", FONTE_CAMARA, valor=meu_uso, pares=list(usos.values()),
+        detalhe={"gasto": round(meu_gasto, 2), "teto_periodo": round(teto, 2)},
+    )
+
+
+async def _gastos_atipicos(db: AsyncSession, politico: Politico, periodo: Periodo, cargo: str) -> dict:
+    stmt = (
+        select(Gasto.politico_id, func.sum(case((Gasto.flag_atipico.is_(True), 1), else_=0)),
+               func.sum(case((Gasto.flag_atipico.is_(True), Gasto.valor), else_=0.0)))
+        .join(Politico, Politico.id == Gasto.politico_id)
+        .where(Politico.cargo_atual == cargo, Gasto.data.between(periodo.inicio, periodo.fim))
+        .group_by(Gasto.politico_id)
+    )
+    linhas = {r[0]: (r[1] or 0, r[2] or 0.0) for r in (await db.execute(stmt)).all()}
+    fonte = FONTE_SENADO if cargo == "senador" else FONTE_CAMARA
+    titulo = "Gastos fora do padrão"
+    if politico.id not in linhas:
+        return _indicador("gastos_atipicos", titulo, "despesas", fonte, status="insuficiente",
+                          detalhe={"motivo": "Nenhuma despesa registrada no período."})
+    qtd, valor = linhas[politico.id]
+    return _indicador(
+        "gastos_atipicos", titulo, "despesas", fonte, valor=float(qtd),
+        pares=[float(q) for q, _ in linhas.values()], detalhe={"valor_total": round(valor, 2)},
+    )
+
+
+async def _alinhamento(
+    db: AsyncSession, politico: Politico, periodo: Periodo, cargo: str, *, governo: bool
+) -> dict:
+    chave = "alinhamento_governo" if governo else "fidelidade_partido"
+    titulo = "Alinhamento ao governo" if governo else "Fidelidade ao partido"
+    if cargo != "deputado":
+        return _indicador(chave, titulo, "%", FONTE_SENADO, status="indisponivel",
+                          detalhe={"motivo": "O Senado não publica a orientação das bancadas em dados abertos."})
+
+    if governo:
+        cond_bancada = OrientacaoVotacao.sigla_bancada.in_(SIGLAS_GOVERNO)
+    else:
+        cond_bancada = OrientacaoVotacao.sigla_bancada == func.upper(Politico.partido)
+
+    stmt = (
+        select(VotoPolitico.politico_id, VotoPolitico.voto, OrientacaoVotacao.orientacao)
+        .join(Politico, Politico.id == VotoPolitico.politico_id)
+        .join(Votacao, Votacao.id == VotoPolitico.votacao_id)
+        .join(OrientacaoVotacao, and_(OrientacaoVotacao.votacao_id == Votacao.id, cond_bancada))
+        .where(Politico.cargo_atual == cargo, Votacao.data.between(periodo.inicio, periodo.fim))
+    )
+    # politico_id -> [iguais, comparáveis, obstruções, abstenções]
+    contagem: dict[int, list[int]] = {}
+    for pid, voto, orientacao in (await db.execute(stmt)).all():
+        c = contagem.setdefault(pid, [0, 0, 0, 0])
+        voto = (voto or "").lower()
+        if voto.startswith("obstru"):
+            c[2] += 1
+        elif voto.startswith("absten"):
+            c[3] += 1
+        if voto in VOTOS_DIRETOS and orientacao in VOTOS_DIRETOS:
+            c[1] += 1
+            if voto == orientacao:
+                c[0] += 1
+
+    meu = contagem.get(politico.id)
+    if not meu or meu[1] < MIN_VOTOS_ORIENTADOS:
+        return _indicador(chave, titulo, "%", FONTE_CAMARA, status="insuficiente",
+                          detalhe={"votos_comparaveis": meu[1] if meu else 0, "minimo": MIN_VOTOS_ORIENTADOS})
+    pares = [i / n * 100 for i, n, _, _ in contagem.values() if n >= MIN_VOTOS_ORIENTADOS]
+    return _indicador(
+        chave, titulo, "%", FONTE_CAMARA, valor=meu[0] / meu[1] * 100, pares=pares,
+        detalhe={"votos_iguais": meu[0], "votos_comparaveis": meu[1],
+                 "obstrucoes": meu[2], "abstencoes": meu[3]},
+    )
+
+
+async def _processos(db: AsyncSession, politico: Politico) -> dict:
+    """Só exibição: DataJud não informa condenação de forma confiável, então não há comparação."""
+    stmt = (
+        select(ProcessoJudicial.polo, func.count(ProcessoJudicial.id))
+        .where(ProcessoJudicial.politico_id == politico.id)
+        .group_by(ProcessoJudicial.polo)
+    )
+    por_polo = {(polo or "nao_informado"): n for polo, n in (await db.execute(stmt)).all()}
+    total = sum(por_polo.values())
+    return _indicador("processos", "Processos judiciais", "processos", FONTE_DATAJUD,
+                      valor=float(total), detalhe={"por_polo": por_polo})
+
+
+async def calcular_indicadores(db: AsyncSession, politico: Politico, periodo: Periodo) -> list[dict]:
+    cargo = politico.cargo_atual
+    return [
+        await _presenca(db, politico, periodo, cargo),
+        await _uso_cota(db, politico, periodo, cargo),
+        await _gastos_atipicos(db, politico, periodo, cargo),
+        await _alinhamento(db, politico, periodo, cargo, governo=False),
+        await _alinhamento(db, politico, periodo, cargo, governo=True),
+        await _processos(db, politico),
+    ]

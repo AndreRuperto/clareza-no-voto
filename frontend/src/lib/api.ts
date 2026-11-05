@@ -86,6 +86,8 @@ export const fetchPresenca = (id: number) => apiFetch(`/politicos/${id}/presenca
 export const fetchPromessas = (id: number) => apiFetch(`/politicos/${id}/promessas`);
 export const fetchEtica = (id: number) => apiFetch(`/politicos/${id}/etica`);
 export const fetchIndicadores = (id: number) => apiFetch(`/politicos/${id}/indicadores`);
+export const fetchIndicadoresMandato = (id: number, periodo: string) =>
+  apiFetch(`/politicos/${id}/indicadores-mandato?periodo=${encodeURIComponent(periodo)}`);
 export const fetchNoticias = (id: number, page = 1, perPage = 20) =>
   apiFetch(`/politicos/${id}/noticias?page=${page}&per_page=${perPage}`);
 export const fetchRedesSociais = (id: number) => apiFetch(`/politicos/${id}/redes-sociais`);
