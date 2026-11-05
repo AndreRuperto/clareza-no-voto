@@ -196,25 +196,26 @@ async def _sync_votacoes_senado_chunk(data_inicio: str, data_fim: str) -> int:
 
             # Insert individual votes
             votos = _extract_votos(votacao_raw)
+            # Uma consulta por votação, em vez de uma por voto
+            ja_gravados = set(
+                (await db.execute(
+                    select(VotoPolitico.politico_id).where(VotoPolitico.votacao_id == votacao.id)
+                )).scalars().all()
+            )
             for voto_data in votos:
                 politico_id = politico_map.get(voto_data["id_externo_senado"])
-                if not politico_id:
+                if not politico_id or politico_id in ja_gravados:
                     continue
-
-                exists = await db.execute(
-                    select(VotoPolitico).where(
-                        VotoPolitico.politico_id == politico_id,
-                        VotoPolitico.votacao_id == votacao.id,
+                db.add(
+                    VotoPolitico(
+                        politico_id=politico_id,
+                        votacao_id=votacao.id,
+                        voto=voto_data["voto"],
                     )
                 )
-                if not exists.scalars().first():
-                    db.add(
-                        VotoPolitico(
-                            politico_id=politico_id,
-                            votacao_id=votacao.id,
-                            voto=voto_data["voto"],
-                        )
-                    )
+                ja_gravados.add(politico_id)
+
+            await db.commit()
 
         await db.commit()
 
