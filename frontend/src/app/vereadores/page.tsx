@@ -28,7 +28,7 @@ type SortOption = "nome" | "bens";
 
 function SkeletonCard() {
   return (
-    <div className="rounded-lg bg-white ring-1 ring-border p-3">
+    <div className="rounded-lg bg-card ring-1 ring-border p-3">
       <div className="flex items-center gap-3">
         <Skeleton className="w-10 h-10 rounded-full shrink-0" />
         <div className="flex-1 space-y-1.5">
@@ -125,15 +125,15 @@ export default function VereadoresPage() {
       <Navbar />
 
       {/* Hero header */}
-      <div className="bg-civic-blue hero-pattern py-10 px-4">
+      <div className="bg-civic-faixa hero-pattern py-10 px-4">
         <div className="max-w-5xl mx-auto animate-fade-in">
           <div className="flex items-center gap-2 mb-2">
-            <MapPin className="w-6 h-6 text-white/80" />
+            <MapPin className="w-6 h-6 text-civic-faixa-suave" />
             <h1 className="text-2xl font-bold text-white">
               Vereadores do seu Municipio
             </h1>
           </div>
-          <p className="text-white/70 text-sm">
+          <p className="text-civic-faixa-suave text-sm">
             Clique em um estado no mapa ou selecione abaixo para explorar os vereadores.
           </p>
         </div>
@@ -155,7 +155,7 @@ export default function VereadoresPage() {
             <select
               value={uf}
               onChange={(e) => setUf(e.target.value)}
-              className="flex-1 px-4 py-3 rounded-lg bg-white text-foreground text-sm shadow-lg border-0 focus:outline-none focus:ring-2 focus:ring-civic-amber"
+              className="flex-1 px-4 py-3 rounded-lg bg-card text-foreground text-sm shadow-lg border-0 focus:outline-none focus:ring-2 focus:ring-civic-amber"
             >
               <option value="">Selecione o estado</option>
               {ESTADOS.filter((estado) => stateData[estado] && stateData[estado] > 0).map((estado) => (
@@ -169,7 +169,7 @@ export default function VereadoresPage() {
               value={municipio}
               onChange={(e) => setMunicipio(e.target.value)}
               disabled={!uf || loadingMunicipios}
-              className="flex-1 px-4 py-3 rounded-lg bg-white text-foreground text-sm shadow-lg border-0 focus:outline-none focus:ring-2 focus:ring-civic-amber disabled:opacity-50"
+              className="flex-1 px-4 py-3 rounded-lg bg-card text-foreground text-sm shadow-lg border-0 focus:outline-none focus:ring-2 focus:ring-civic-amber disabled:opacity-50"
             >
               <option value="">
                 {loadingMunicipios
@@ -210,7 +210,7 @@ export default function VereadoresPage() {
                   <select
                     value={partido}
                     onChange={(e) => setPartido(e.target.value)}
-                    className="px-3 py-1.5 rounded-md text-xs bg-white ring-1 ring-border focus:outline-none focus:ring-2 focus:ring-civic-blue"
+                    className="px-3 py-1.5 rounded-md text-xs bg-card ring-1 ring-border focus:outline-none focus:ring-2 focus:ring-civic-blue"
                   >
                     <option value="">Todos os partidos</option>
                     {partidos.map((p) => (
@@ -222,7 +222,7 @@ export default function VereadoresPage() {
                 )}
                 <button
                   onClick={() => setSort(sort === "nome" ? "bens" : "nome")}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-white ring-1 ring-border hover:bg-civic-blue-muted/50 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-card ring-1 ring-border hover:bg-civic-blue-muted/50 transition-colors"
                   title={
                     sort === "nome"
                       ? "Ordenar por bens declarados"
@@ -253,7 +253,7 @@ export default function VereadoresPage() {
                   className="block animate-fade-in"
                   style={{ animationDelay: `${Math.min(i, 20) * 20}ms` }}
                 >
-                  <div className="card-hover rounded-lg bg-white ring-1 ring-border p-3 h-full">
+                  <div className="card-hover rounded-lg bg-card ring-1 ring-border p-3 h-full">
                     <div className="flex items-center gap-3">
                       {v.foto_url ? (
                         <img

@@ -212,7 +212,7 @@ export function BrazilMapLeaflet({
   // ── Render ──────────────────────────────────────────────────────────────
   if (error) {
     return (
-      <div className="flex items-center justify-center h-[350px] md:h-[500px] rounded-xl border border-border bg-white text-muted-foreground text-sm">
+      <div className="flex items-center justify-center h-[350px] md:h-[500px] rounded-xl border border-border bg-card text-muted-foreground text-sm">
         Falha ao carregar o mapa. Tente recarregar a pagina.
       </div>
     );
@@ -223,7 +223,7 @@ export function BrazilMapLeaflet({
       {/* Map container */}
       <div className="relative rounded-xl border border-border overflow-hidden h-[350px] md:h-[500px] bg-[#e8eef5]">
         {loading && (
-          <div className="absolute inset-0 z-[1000] flex flex-col items-center justify-center bg-white/80 gap-3">
+          <div className="absolute inset-0 z-[1000] flex flex-col items-center justify-center bg-background/80 gap-3">
             <div className="h-8 w-8 rounded-full border-2 border-civic-blue border-t-transparent animate-spin" />
             <span className="text-sm text-muted-foreground">
               Carregando mapa...

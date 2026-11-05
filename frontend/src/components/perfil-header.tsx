@@ -144,7 +144,7 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
     .join("");
 
   const cargo = politico.cargo_atual?.toLowerCase() || "";
-  const avatarRing = cargo.includes("senador") ? "ring-purple-500" : "ring-civic-blue";
+  const avatarRing = "ring-civic-blue";
 
   const eticaCount = eticaSummary ? eticaSummary.condenado + eticaSummary.em_andamento : 0;
 
@@ -197,7 +197,7 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
                 className={
                   seguindo
                     ? "border-civic-amber text-civic-amber hover:bg-civic-amber/10 shrink-0"
-                    : "bg-civic-amber hover:bg-civic-amber/90 text-white shrink-0"
+                    : "bg-civic-acao hover:bg-civic-acao/90 text-white shrink-0"
                 }
                 onClick={toggleSeguir}
                 disabled={loading}
@@ -220,7 +220,7 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
           {/* Badges */}
           <div className="flex gap-2 mt-2 flex-wrap">
             {politico.partido && (
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-civic-blue text-white">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary text-primary-foreground">
                 {politico.partido}
               </span>
             )}
@@ -234,7 +234,7 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
                 {politico.municipio}
               </span>
             )}
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-civic-blue text-white">
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary text-primary-foreground">
               {politico.cargo_atual.charAt(0).toUpperCase() + politico.cargo_atual.slice(1)}
             </span>
             {eticaSummary && (

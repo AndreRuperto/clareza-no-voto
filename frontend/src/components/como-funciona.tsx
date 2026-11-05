@@ -24,11 +24,10 @@ const steps = [
 export function ComoFunciona() {
   return (
     <section className="py-20 px-4">
-      <div className="max-w-5xl mx-auto">
+      <div className="max-w-6xl mx-auto">
         {/* Section title */}
-        <div className="text-center mb-16">
+        <div className="mb-12">
           <h2 className="text-3xl font-bold text-civic-blue">Como funciona</h2>
-          <div className="w-12 h-1 bg-civic-amber rounded-full mx-auto mt-3" />
         </div>
 
         {/* Timeline */}
@@ -45,7 +44,7 @@ export function ComoFunciona() {
                 style={{ animationDelay: `${0.1 + i * 0.15}s` }}
               >
                 {/* Step number circle */}
-                <div className="absolute left-0 md:relative md:left-auto w-12 h-12 md:w-14 md:h-14 rounded-full bg-civic-blue text-white flex items-center justify-center font-bold text-lg shadow-md z-10">
+                <div className="absolute left-0 md:relative md:left-auto w-12 h-12 md:w-14 md:h-14 rounded-full bg-civic-faixa text-civic-faixa-tinta flex items-center justify-center font-bold text-lg shadow-md z-10">
                   {step.num}
                 </div>
 

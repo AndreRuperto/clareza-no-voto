@@ -26,13 +26,11 @@ export function Destaques() {
 
   return (
     <section className="py-20 px-4 bg-civic-warm-bg">
-      <div className="max-w-5xl mx-auto">
+      <div className="max-w-6xl mx-auto">
         {/* Section title */}
-        <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold text-civic-blue">
-            Destaques da Semana
-          </h2>
-          <div className="w-12 h-1 bg-civic-amber rounded-full mx-auto mt-3" />
+        <div className="mb-10">
+          <h2 className="text-3xl font-bold text-civic-blue">Destaques da semana</h2>
+          <p className="text-muted-foreground mt-2">Os números que mais chamaram atenção nos dados oficiais.</p>
         </div>
 
         {loading ? (
@@ -45,19 +43,19 @@ export function Destaques() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Top Gastador */}
             <Card
-              className="civic-card-red card-hover animate-fade-in"
+              className="animate-fade-in"
               style={{ animationDelay: "0.1s" }}
             >
               <CardContent className="p-6">
-                <div className="w-12 h-12 rounded-full bg-civic-red-light flex items-center justify-center mb-4">
-                  <Wallet className="w-6 h-6 text-civic-red" />
+                <div className="w-10 h-10 rounded-lg bg-civic-blue-muted flex items-center justify-center mb-4">
+                  <Wallet className="w-5 h-5 text-civic-blue" aria-hidden />
                 </div>
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
-                  Maior Gastador
+                <p className="text-sm font-medium text-muted-foreground mb-1">
+                  Maior gasto com a cota
                 </p>
                 {data.top_gastador ? (
                   <>
-                    <p className="text-2xl font-bold text-civic-red tabular-nums">
+                    <p className="text-2xl font-bold text-foreground tabular-nums">
                       R${" "}
                       {data.top_gastador.total_gastos.toLocaleString("pt-BR", {
                         minimumFractionDigits: 2,
@@ -78,19 +76,19 @@ export function Destaques() {
 
             {/* Mais Faltoso */}
             <Card
-              className="civic-card-amber card-hover animate-fade-in"
+              className="animate-fade-in"
               style={{ animationDelay: "0.2s" }}
             >
               <CardContent className="p-6">
-                <div className="w-12 h-12 rounded-full bg-civic-yellow-light flex items-center justify-center mb-4">
-                  <UserX className="w-6 h-6 text-civic-amber" />
+                <div className="w-10 h-10 rounded-lg bg-civic-blue-muted flex items-center justify-center mb-4">
+                  <UserX className="w-5 h-5 text-civic-blue" aria-hidden />
                 </div>
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
-                  Mais Faltoso
+                <p className="text-sm font-medium text-muted-foreground mb-1">
+                  Mais faltas em plenário
                 </p>
                 {data.mais_faltoso ? (
                   <>
-                    <p className="text-2xl font-bold text-civic-amber tabular-nums">
+                    <p className="text-2xl font-bold text-foreground tabular-nums">
                       {data.mais_faltoso.faltas} faltas
                     </p>
                     <p className="text-base font-semibold text-foreground mt-2">
@@ -108,15 +106,15 @@ export function Destaques() {
 
             {/* Votacao Recente */}
             <Card
-              className="civic-card-blue card-hover animate-fade-in"
+              className="animate-fade-in"
               style={{ animationDelay: "0.3s" }}
             >
               <CardContent className="p-6">
-                <div className="w-12 h-12 rounded-full bg-civic-blue-muted flex items-center justify-center mb-4">
-                  <Vote className="w-6 h-6 text-civic-blue" />
+                <div className="w-10 h-10 rounded-lg bg-civic-blue-muted flex items-center justify-center mb-4">
+                  <Vote className="w-5 h-5 text-civic-blue" aria-hidden />
                 </div>
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
-                  Votacao Recente
+                <p className="text-sm font-medium text-muted-foreground mb-1">
+                  Votação mais recente
                 </p>
                 {data.votacao_recente ? (
                   <>

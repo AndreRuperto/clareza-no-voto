@@ -47,7 +47,7 @@ function PresencaDot({ item, delay }: { item: PresencaItem; delay: number }) {
         onMouseEnter={() => setShow(true)}
         onMouseLeave={() => setShow(false)}
         className={`w-3.5 h-3.5 rounded-sm cursor-pointer transition-transform hover:scale-150 animate-fade-in ${
-          item.presente ? "bg-civic-green" : "bg-civic-red"
+          item.presente ? "bg-civic-sim" : "bg-civic-nao"
         }`}
         style={{ animationDelay: `${delay * 20}ms` }}
       />
@@ -55,7 +55,7 @@ function PresencaDot({ item, delay }: { item: PresencaItem; delay: number }) {
         <div className="absolute z-50 bottom-full left-1/2 -translate-x-1/2 mb-2 pointer-events-none">
           <div className="bg-foreground text-background text-xs rounded-lg px-3 py-2 shadow-lg whitespace-nowrap">
             <p className="font-semibold">{formatDate(item.data)}</p>
-            <p className={item.presente ? "text-green-300" : "text-red-300"}>
+            <p>
               {item.presente ? "Presente" : "Ausente"}
             </p>
           </div>
@@ -115,7 +115,7 @@ export function TabPresenca({ politicoId }: { politicoId: number }) {
             <p className="text-sm text-muted-foreground">sessões</p>
           </div>
           <div>
-            <p className="text-2xl font-bold text-civic-red tabular-nums">{faltas}</p>
+            <p className="text-2xl font-bold text-foreground tabular-nums">{faltas}</p>
             <p className="text-sm text-muted-foreground">faltas</p>
           </div>
         </div>

@@ -46,21 +46,32 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
 
-  /* Civic Editorial palette */
-  --color-civic-blue: #1e3a5f;
-  --color-civic-blue-light: #2d5a8e;
-  --color-civic-blue-muted: #e8eef5;
-  --color-civic-amber: #d97706;
-  --color-civic-amber-light: #fbbf24;
-  --color-civic-green: #059669;
-  --color-civic-green-light: #d1fae5;
-  --color-civic-red: #dc2626;
-  --color-civic-red-light: #fee2e2;
-  --color-civic-yellow: #eab308;
-  --color-civic-yellow-light: #fef9c3;
-  --color-civic-warm-bg: #fafaf8;
-  --color-civic-warm-50: #f7f6f3;
-  --color-civic-warm-100: #eeecea;
+  /* Paleta cívica: cada cor aponta para uma variável que muda com o tema (ver :root e .dark) */
+  --color-civic-blue: var(--civic-blue);
+  --color-civic-blue-light: var(--civic-blue-light);
+  --color-civic-blue-muted: var(--civic-blue-muted);
+  --color-civic-amber: var(--civic-amber);
+  --color-civic-amber-light: var(--civic-amber-light);
+  --color-civic-green: var(--civic-green);
+  --color-civic-green-light: var(--civic-green-light);
+  --color-civic-red: var(--civic-red);
+  --color-civic-red-light: var(--civic-red-light);
+  --color-civic-yellow: var(--civic-yellow);
+  --color-civic-yellow-light: var(--civic-yellow-light);
+  --color-civic-warm-bg: var(--civic-warm-bg);
+  --color-civic-warm-50: var(--civic-warm-50);
+  --color-civic-warm-100: var(--civic-warm-100);
+  /* Faixa institucional (topo da home, rodapé, cabeçalhos): fica escura nos dois temas */
+  --color-civic-faixa: var(--civic-faixa);
+  --color-civic-faixa-tinta: var(--civic-faixa-tinta);
+  --color-civic-faixa-suave: var(--civic-faixa-suave);
+  /* Botão de ação principal (fundo laranja, texto branco) */
+  --color-civic-acao: var(--civic-acao);
+  /* Votos: Sim e Não são escolhas, não acerto e erro. Por isso nada de verde e vermelho. */
+  --color-civic-sim: var(--civic-sim);
+  --color-civic-sim-light: var(--civic-sim-light);
+  --color-civic-nao: var(--civic-nao);
+  --color-civic-nao-light: var(--civic-nao-light);
 
   /* Indicadores do mandato (docs/plans/2026-11-05-indicadores-parlamentar.md) */
   --color-ind-fundo: var(--ind-fundo);
@@ -72,6 +83,56 @@
   --color-ind-filete: var(--ind-filete);
   --color-ind-concorda: var(--ind-concorda);
   --color-ind-diverge: var(--ind-diverge);
+}
+
+/* Paleta cívica. Contrastes medidos sobre o fundo do próprio tema. */
+:root {
+  --civic-blue: #1e3a5f;        /* 11,5:1 sobre branco */
+  --civic-blue-light: #2d5a8e;
+  --civic-blue-muted: #e8eef5;
+  --civic-amber: #b45309;       /* 5,0:1 (antes #d97706, 3,2:1: reprovava como texto) */
+  --civic-amber-light: #fbbf24;
+  --civic-green: #047857;       /* 5,5:1 */
+  --civic-green-light: #d1fae5;
+  --civic-red: #b91c1c;         /* 6,5:1 */
+  --civic-red-light: #fee2e2;
+  --civic-yellow: #a16207;
+  --civic-yellow-light: #fef9c3;
+  --civic-warm-bg: #fafaf8;
+  --civic-warm-50: #f7f6f3;
+  --civic-warm-100: #eeecea;
+  --civic-faixa: #1e3a5f;
+  --civic-faixa-tinta: #ffffff;
+  --civic-faixa-suave: #c7d4e5; /* 7,7:1 sobre a faixa */
+  --civic-acao: #b45309;        /* texto branco: 5,0:1 */
+  --civic-sim: #1e3a5f;
+  --civic-sim-light: #e8eef5;
+  --civic-nao: #9a3d0c;         /* 6,9:1 */
+  --civic-nao-light: #fbeee6;
+}
+.dark {
+  --civic-blue: #8fb3e0;        /* 7,3:1 sobre #1a2332 */
+  --civic-blue-light: #a9c6ea;
+  --civic-blue-muted: #1e2d3d;
+  --civic-amber: #f0a35b;       /* 7,6:1 */
+  --civic-amber-light: #fbbf24;
+  --civic-green: #5fd39a;
+  --civic-green-light: #12352a;
+  --civic-red: #f58a8a;
+  --civic-red-light: #3a1d22;
+  --civic-yellow: #facc15;
+  --civic-yellow-light: #352f14;
+  --civic-warm-bg: #0f1419;
+  --civic-warm-50: #141b23;
+  --civic-warm-100: #263142;
+  --civic-faixa: #15253a;
+  --civic-faixa-tinta: #ffffff;
+  --civic-faixa-suave: #b7c6da;
+  --civic-acao: #b45309;
+  --civic-sim: #8fb3e0;
+  --civic-sim-light: #1e2d3d;
+  --civic-nao: #f0a36b;
+  --civic-nao-light: #3a2416;
 }
 
 /* Tokens do módulo de indicadores. Sem verde/vermelho: posição na distribuição não é mérito. */
@@ -110,10 +171,10 @@
   --secondary: #f1f0ed;
   --secondary-foreground: #1e3a5f;
   --muted: #f1f0ed;
-  --muted-foreground: #6b7280;
-  --accent: #d97706;
+  --muted-foreground: #5f6673; /* 5,5:1 sobre o fundo (antes #6b7280, 4,6:1) */
+  --accent: #b45309;
   --accent-foreground: #ffffff;
-  --destructive: #dc2626;
+  --destructive: #b91c1c;
   --border: #e5e4e0;
   --input: #e5e4e0;
   --ring: #1e3a5f;
@@ -145,7 +206,7 @@
   --secondary: #1e2d3d;
   --secondary-foreground: #e7e9ea;
   --muted: #1e2d3d;
-  --muted-foreground: #8899a6;
+  --muted-foreground: #9aa7b4; /* 6,4:1 sobre o card */
   --accent: #fbbf24;
   --accent-foreground: #0f1419;
   --destructive: #ef4444;
@@ -176,6 +237,10 @@
   }
   html {
     @apply font-sans;
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
   }
 }
 
@@ -243,6 +308,14 @@
   animation: stagger-in 0.3s ease-out both;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 /* Skeleton loading */
 .skeleton {
   @apply bg-muted rounded-md;
@@ -293,7 +366,7 @@
 
 /* Leaflet tooltip for state hover */
 .leaflet-state-tooltip {
-  background: white !important;
+  background: var(--color-popover) !important;
   border: 1px solid var(--color-border) !important;
   border-radius: 0.5rem !important;
   padding: 6px 10px !important;
@@ -302,5 +375,5 @@
   color: var(--color-foreground) !important;
 }
 .leaflet-state-tooltip::before {
-  border-top-color: white !important;
+  border-top-color: var(--color-popover) !important;
 }

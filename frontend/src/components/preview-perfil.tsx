@@ -34,13 +34,8 @@ export function PreviewPerfil() {
     <section className="py-20 px-4 bg-civic-warm-50">
       <div className="max-w-6xl mx-auto">
         {/* Section title */}
-        <div className="text-center mb-4">
-          <h2 className="text-3xl font-bold text-civic-blue">
-            Veja um perfil
-          </h2>
-          <div className="w-12 h-1 bg-civic-amber rounded-full mx-auto mt-3" />
-        </div>
-        <p className="text-center text-muted-foreground mb-10 max-w-lg mx-auto">
+        <h2 className="text-3xl font-bold text-civic-blue">Veja um perfil</h2>
+        <p className="text-muted-foreground mt-2 mb-10 max-w-lg">
           Cada político tem um raio-x completo com presença, gastos e histórico
           ético atualizado.
         </p>

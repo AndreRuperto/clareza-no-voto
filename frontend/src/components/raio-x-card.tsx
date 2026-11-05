@@ -54,8 +54,8 @@ function formatCurrency(value: number): string {
 
 function getEticaColor(emAndamento: number): string {
   return emAndamento > 0
-    ? "bg-red-100 text-red-700 border-red-200"
-    : "bg-green-100 text-green-700 border-green-200";
+    ? "bg-civic-yellow-light text-civic-amber border-civic-amber/30"
+    : "bg-muted text-muted-foreground border-border";
 }
 
 function getGastosBarWidth(avg: number, max: number): number {
@@ -168,7 +168,7 @@ export function RaioXCard({
   return (
     <Card
       className={cn(
-        "border-l-4 border-l-[#1e3a5f] transition-shadow duration-150 hover:shadow-lg",
+        "transition-shadow duration-150 hover:shadow-md",
         compact ? "p-3" : "p-0"
       )}
     >
@@ -184,7 +184,7 @@ export function RaioXCard({
           <div className={cn("flex items-center gap-4", compact && "flex-1 min-w-0")}>
             <div
               className={cn(
-                "rounded-full ring-2 ring-[#1e3a5f]/40 shrink-0",
+                "rounded-full ring-2 ring-civic-blue/40 shrink-0",
                 avatarSize
               )}
             >
@@ -199,7 +199,7 @@ export function RaioXCard({
             <div className="min-w-0">
               <h3
                 className={cn(
-                  "font-semibold text-[#1e3a5f] truncate",
+                  "font-semibold text-civic-blue truncate",
                   compact ? "text-sm" : "text-lg"
                 )}
               >
@@ -207,16 +207,16 @@ export function RaioXCard({
               </h3>
               <div className="flex flex-wrap gap-1.5 mt-1">
                 {partido && (
-                  <Badge variant="secondary" className="text-[10px] h-5 px-2">
+                  <Badge variant="secondary" className="text-xs h-5 px-2">
                     {partido}
                   </Badge>
                 )}
                 {estado && (
-                  <Badge variant="outline" className="text-[10px] h-5 px-2">
+                  <Badge variant="outline" className="text-xs h-5 px-2">
                     {estado}
                   </Badge>
                 )}
-                <Badge className="text-[10px] h-5 px-2 bg-[#1e3a5f]">
+                <Badge className="text-xs h-5 px-2 bg-primary text-primary-foreground">
                   {cargo_atual.charAt(0).toUpperCase() + cargo_atual.slice(1)}
                 </Badge>
               </div>
@@ -239,7 +239,7 @@ export function RaioXCard({
                 size={compact ? 40 : 72}
                 strokeWidth={compact ? 3 : 5}
               />
-              <span className={cn("text-muted-foreground flex items-center gap-0.5", compact ? "text-[10px]" : "text-xs")}>
+              <span className={cn("text-muted-foreground flex items-center gap-0.5", compact ? "text-xs" : "text-sm")}>
                 <Calendar className="h-3 w-3" />
                 Presença
               </span>
@@ -255,7 +255,7 @@ export function RaioXCard({
               >
                 <span
                   className={cn(
-                    "font-semibold text-[#1e3a5f] tabular-nums",
+                    "font-semibold text-civic-blue tabular-nums",
                     compact ? "text-xs" : "text-sm leading-tight text-center"
                   )}
                 >
@@ -266,12 +266,12 @@ export function RaioXCard({
                 {gastosMensal !== null && (
                   <div
                     className={cn(
-                      "bg-muted/40 rounded-full overflow-hidden mt-1.5",
+                      "bg-civic-warm-100 rounded-full overflow-hidden mt-1.5",
                       compact ? "w-10 h-1" : "w-20 h-2"
                     )}
                   >
                     <div
-                      className="h-full bg-[#d97706] rounded-full transition-all duration-200"
+                      className="h-full bg-civic-blue rounded-full transition-all duration-200"
                       style={{
                         width: `${getGastosBarWidth(gastosMensal, GASTOS_REFERENCE)}%`,
                       }}
@@ -279,7 +279,7 @@ export function RaioXCard({
                   </div>
                 )}
               </div>
-              <span className={cn("text-muted-foreground flex items-center gap-0.5", compact ? "text-[10px]" : "text-xs")}>
+              <span className={cn("text-muted-foreground flex items-center gap-0.5", compact ? "text-xs" : "text-sm")}>
                 <Wallet className="h-3 w-3" />
                 Gastos
               </span>
@@ -297,13 +297,13 @@ export function RaioXCard({
                   <span
                     className={cn(
                       "inline-flex items-center gap-1 rounded-full border px-3 py-1.5 font-medium text-center",
-                      compact ? "text-[10px]" : "text-xs",
+                      compact ? "text-xs" : "text-sm",
                       getEticaColor(eticaCounts.em_andamento)
                     )}
                   >
                     <Scale className={compact ? "h-3 w-3" : "h-3.5 w-3.5"} />
                     {eticaCounts.total === 0
-                      ? "Limpo"
+                      ? "Nenhum processo"
                       : eticaCounts.em_andamento > 0
                         ? `${eticaCounts.em_andamento} em andamento`
                         : `${eticaCounts.total} arquivado${eticaCounts.total > 1 ? "s" : ""}`}
@@ -312,7 +312,7 @@ export function RaioXCard({
                   <span className="text-xs text-muted-foreground">N/D</span>
                 )}
               </div>
-              <span className={cn("text-muted-foreground flex items-center gap-0.5", compact ? "text-[10px]" : "text-xs")}>
+              <span className={cn("text-muted-foreground flex items-center gap-0.5", compact ? "text-xs" : "text-sm")}>
                 <Scale className="h-3 w-3" />
                 Ética
               </span>

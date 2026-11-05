@@ -1,3 +1,4 @@
+import { Navbar } from "@/components/navbar";
 import { Hero } from "@/components/hero";
 import { Destaques } from "@/components/destaques";
 import { ComoFunciona } from "@/components/como-funciona";
@@ -6,12 +7,15 @@ import { Footer } from "@/components/footer";
 
 export default function Home() {
   return (
+    <>
+    <Navbar />
     <main>
       <Hero />
       <Destaques />
       <ComoFunciona />
       <PreviewPerfil />
-      <Footer />
     </main>
+    <Footer />
+    </>
   );
 }
