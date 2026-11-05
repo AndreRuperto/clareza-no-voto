@@ -154,26 +154,30 @@ async def _sync_votacoes_chunk(data_inicio: str, data_fim: str) -> int:
                 try:
                     votos = await fetch_votos(votacao_ext_id)
                 except httpx.HTTPError:
+                    await db.commit()
                     continue
 
+                # Uma consulta por votação (antes era uma por voto: ~500 idas ao banco por votação)
+                ja_gravados = set(
+                    (await db.execute(
+                        select(VotoPolitico.politico_id).where(VotoPolitico.votacao_id == votacao.id)
+                    )).scalars().all()
+                )
                 for voto_raw in votos:
                     voto = parse_voto(voto_raw)
                     politico_id = politico_map.get(voto["id_externo_camara"])
-                    if politico_id and voto["voto"]:
-                        exists = await db.execute(
-                            select(VotoPolitico).where(
-                                VotoPolitico.politico_id == politico_id,
-                                VotoPolitico.votacao_id == votacao.id,
+                    if politico_id and voto["voto"] and politico_id not in ja_gravados:
+                        db.add(
+                            VotoPolitico(
+                                politico_id=politico_id,
+                                votacao_id=votacao.id,
+                                voto=voto["voto"],
                             )
                         )
-                        if not exists.scalars().first():
-                            db.add(
-                                VotoPolitico(
-                                    politico_id=politico_id,
-                                    votacao_id=votacao.id,
-                                    voto=voto["voto"],
-                                )
-                            )
+                        ja_gravados.add(politico_id)
+
+                # Grava votação por votação: o progresso fica visível e uma falha não perde o mês inteiro
+                await db.commit()
 
         await db.commit()
 
