@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from collections.abc import Callable
 from datetime import date, timedelta
 
 import httpx
@@ -40,10 +41,11 @@ def parse_votacao_camara(raw: dict, detalhe: dict | None = None) -> dict:
 
 
 def parse_voto(raw: dict) -> dict:
-    dep = raw.get("deputado_", {})
+    # A API às vezes devolve tipoVoto (ou deputado_) como null: vira voto vazio, que é ignorado
+    dep = raw.get("deputado_") or {}
     return {
         "id_externo_camara": str(dep.get("id", "")),
-        "voto": raw.get("tipoVoto", "").lower(),
+        "voto": (raw.get("tipoVoto") or "").strip().lower(),
     }
 
 
@@ -76,25 +78,53 @@ async def fetch_votacoes_camara(data_inicio: str, data_fim: str) -> list[dict]:
 
 async def fetch_votacao_detalhe(client: httpx.AsyncClient, votacao_id: str) -> dict | None:
     try:
-        response = await client.get(f"{settings.CAMARA_API_BASE_URL}/votacoes/{votacao_id}")
-        response.raise_for_status()
-        return response.json().get("dados", {})
+        dados = await _get_dados(client, f"{settings.CAMARA_API_BASE_URL}/votacoes/{votacao_id}")
+        return dados or {}
     except httpx.HTTPError:
         return None
 
 
-async def fetch_votos(votacao_id: str) -> list[dict]:
+async def fetch_votos(votacao_id: str, client: httpx.AsyncClient | None = None) -> list[dict]:
     url = f"{settings.CAMARA_API_BASE_URL}/votacoes/{votacao_id}/votos"
-
-    async with httpx.AsyncClient(timeout=30.0) as client:
-        response = await client.get(url)
-        response.raise_for_status()
-        data = response.json()
-        return data.get("dados", [])
+    if client is not None:
+        return await _get_dados(client, url) or []
+    async with httpx.AsyncClient(timeout=30.0) as proprio:
+        return await _get_dados(proprio, url) or []
 
 
-async def _sync_votacoes_chunk(data_inicio: str, data_fim: str) -> int:
-    """Sync votacoes for a single date range chunk."""
+async def _get_dados(client: httpx.AsyncClient, url: str, tentativas: int = 3):
+    """GET com novas tentativas para os 5xx e timeouts intermitentes da API da Câmara."""
+    for tentativa in range(1, tentativas + 1):
+        try:
+            response = await client.get(url)
+            if response.status_code >= 500 and tentativa < tentativas:
+                await asyncio.sleep(2 * tentativa)
+                continue
+            response.raise_for_status()
+            return response.json().get("dados")
+        except (httpx.TimeoutException, httpx.TransportError):
+            if tentativa == tentativas:
+                raise
+            await asyncio.sleep(2 * tentativa)
+
+
+# Chamadas simultâneas à API da Câmara e tamanho do lote gravado de uma vez no banco
+CONCORRENCIA = 12
+LOTE = 50
+RESULTADOS_INCOMPLETOS = (None, "1", "0", "True", "False")
+
+
+async def _sync_votacoes_chunk(
+    data_inicio: str,
+    data_fim: str,
+    progresso: Callable[[int, int], None] | None = None,
+) -> int:
+    """Sync votacoes for a single date range chunk.
+
+    Busca detalhe e votos de várias votações em paralelo e grava em lotes. Votação que já
+    está completa no banco (resumo, resultado e votos) não é buscada de novo.
+    `progresso(feitas, total)` é chamado a cada lote, se informado.
+    """
     from app.core.database import async_session
     from app.models.politico import Politico
     from app.models.votacao import Votacao, VotoPolitico
@@ -106,6 +136,7 @@ async def _sync_votacoes_chunk(data_inicio: str, data_fim: str) -> int:
         return 0
 
     logger.info("Fetched %d votacoes for %s to %s", len(raw_votacoes), data_inicio, data_fim)
+    total = len(raw_votacoes)
 
     async with async_session() as db:
         result = await db.execute(
@@ -115,73 +146,113 @@ async def _sync_votacoes_chunk(data_inicio: str, data_fim: str) -> int:
         )
         politico_map = {row.id_externo_camara: row.id for row in result.all()}
 
+        # O que já existe no banco para este bloco, em poucas consultas
+        ids_ext = [str(r.get("id", "")) for r in raw_votacoes if r.get("id")]
+        existentes: dict[str, Votacao] = {}
+        for k in range(0, len(ids_ext), 1000):
+            for v in (await db.execute(
+                select(Votacao).where(Votacao.id_externo.in_(ids_ext[k:k + 1000]))
+            )).scalars():
+                existentes[v.id_externo] = v
+        # Fallback descricao+data só para registros antigos, gravados antes de existir id_externo.
+        # Votações de comissão distintas no mesmo dia costumam ter a mesma descrição, então
+        # uma votação que já tem id_externo nunca é casada por descrição.
+        por_descricao: dict[tuple, Votacao] = {}
+        for v in (await db.execute(
+            select(Votacao).where(
+                Votacao.casa == "camara",
+                Votacao.id_externo.is_(None),
+                Votacao.data >= date.fromisoformat(data_inicio),
+                Votacao.data <= date.fromisoformat(data_fim),
+            )
+        )).scalars():
+            por_descricao.setdefault((v.descricao, v.data), v)
+        votos_gravados: dict[int, set[int]] = {}
+        ids_int = list({v.id for v in existentes.values()} | {v.id for v in por_descricao.values()})
+        for k in range(0, len(ids_int), 1000):
+            for vid, pid in (await db.execute(
+                select(VotoPolitico.votacao_id, VotoPolitico.politico_id).where(
+                    VotoPolitico.votacao_id.in_(ids_int[k:k + 1000])
+                )
+            )).all():
+                votos_gravados.setdefault(vid, set()).add(pid)
+
+        def completa(v: Votacao | None) -> bool:
+            return bool(
+                v is not None
+                and v.resumo_simples
+                and v.resultado not in RESULTADOS_INCOMPLETOS
+                and votos_gravados.get(v.id)
+            )
+
+        sem = asyncio.Semaphore(CONCORRENCIA)
+
         async with httpx.AsyncClient(timeout=30.0) as client:
-            for raw in raw_votacoes:
-                votacao_ext_id = str(raw.get("id", ""))
 
-                # Fetch detail to get ementa from proposicoesAfetadas
-                detalhe = await fetch_votacao_detalhe(client, votacao_ext_id)
-                parsed = parse_votacao_camara(raw, detalhe)
-                if not parsed["data"]:
-                    continue
+            async def baixar(ext_id: str):
+                async with sem:
+                    detalhe = await fetch_votacao_detalhe(client, ext_id)
+                    try:
+                        votos = await fetch_votos(ext_id, client)
+                    except httpx.HTTPError:
+                        votos = None
+                    return detalhe, votos
 
-                # Match by id_externo first, fallback to descricao+data
-                existing = await db.execute(
-                    select(Votacao).where(Votacao.id_externo == parsed["id_externo"])
-                )
-                votacao = existing.scalars().first()
-                if not votacao:
-                    existing = await db.execute(
-                        select(Votacao).where(
-                            Votacao.descricao == parsed["descricao"],
-                            Votacao.data == parsed["data"],
-                            Votacao.casa == "camara",
-                        )
+            for inicio in range(0, total, LOTE):
+                lote = [
+                    r for r in raw_votacoes[inicio:inicio + LOTE]
+                    if not completa(existentes.get(str(r.get("id", ""))))
+                ]
+                baixados = await asyncio.gather(*(baixar(str(r.get("id", ""))) for r in lote))
+
+                prontos = []
+                for raw, (detalhe, votos) in zip(lote, baixados):
+                    parsed = parse_votacao_camara(raw, detalhe)
+                    if not parsed["data"]:
+                        continue
+
+                    # Match by id_externo first, fallback to descricao+data
+                    votacao = existentes.get(parsed["id_externo"]) or por_descricao.pop(
+                        (parsed["descricao"], parsed["data"]), None
                     )
-                    votacao = existing.scalars().first()
-                if votacao:
-                    if not votacao.id_externo:
-                        votacao.id_externo = parsed["id_externo"]
-                    if not votacao.resumo_simples and parsed.get("resumo_simples"):
-                        votacao.resumo_simples = parsed["resumo_simples"]
-                    if votacao.resultado in (None, "1", "0", "True", "False") and parsed.get("resultado"):
-                        votacao.resultado = parsed["resultado"]
-                else:
-                    votacao = Votacao(**parsed)
-                    db.add(votacao)
-                    await db.flush()
+                    if votacao:
+                        if not votacao.id_externo:
+                            votacao.id_externo = parsed["id_externo"]
+                        if not votacao.resumo_simples and parsed.get("resumo_simples"):
+                            votacao.resumo_simples = parsed["resumo_simples"]
+                        if votacao.resultado in RESULTADOS_INCOMPLETOS and parsed.get("resultado"):
+                            votacao.resultado = parsed["resultado"]
+                    else:
+                        votacao = Votacao(**parsed)
+                        db.add(votacao)
+                    existentes[parsed["id_externo"]] = votacao
+                    prontos.append((votacao, votos))
 
-                try:
-                    votos = await fetch_votos(votacao_ext_id)
-                except httpx.HTTPError:
-                    await db.commit()
-                    continue
+                await db.flush()  # um flush para o lote inteiro: as votações novas ganham id aqui
 
-                # Uma consulta por votação (antes era uma por voto: ~500 idas ao banco por votação)
-                ja_gravados = set(
-                    (await db.execute(
-                        select(VotoPolitico.politico_id).where(VotoPolitico.votacao_id == votacao.id)
-                    )).scalars().all()
-                )
-                for voto_raw in votos:
-                    voto = parse_voto(voto_raw)
-                    politico_id = politico_map.get(voto["id_externo_camara"])
-                    if politico_id and voto["voto"] and politico_id not in ja_gravados:
-                        db.add(
-                            VotoPolitico(
-                                politico_id=politico_id,
-                                votacao_id=votacao.id,
-                                voto=voto["voto"],
+                for votacao, votos in prontos:
+                    if votos is None:
+                        continue
+                    ja_gravados = votos_gravados.setdefault(votacao.id, set())
+                    for voto_raw in votos:
+                        voto = parse_voto(voto_raw)
+                        politico_id = politico_map.get(voto["id_externo_camara"])
+                        if politico_id and voto["voto"] and politico_id not in ja_gravados:
+                            db.add(
+                                VotoPolitico(
+                                    politico_id=politico_id,
+                                    votacao_id=votacao.id,
+                                    voto=voto["voto"],
+                                )
                             )
-                        )
-                        ja_gravados.add(politico_id)
+                            ja_gravados.add(politico_id)
 
-                # Grava votação por votação: o progresso fica visível e uma falha não perde o mês inteiro
+                # Grava por lote: o progresso fica visível e uma falha não perde o mês inteiro
                 await db.commit()
+                if progresso:
+                    progresso(min(inicio + LOTE, total), total)
 
-        await db.commit()
-
-    return len(raw_votacoes)
+    return total
 
 
 async def _sync_votacoes_batch(

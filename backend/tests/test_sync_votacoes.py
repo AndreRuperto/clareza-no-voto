@@ -91,3 +91,9 @@ async def test_fetch_votacoes_camara():
         result = await fetch_votacoes_camara("2024-06-01", "2024-06-30")
         assert len(result) == 1
         assert result[0]["descricao"] == "Test Vote"
+
+
+def test_parse_voto_com_campos_nulos():
+    # A API da Câmara devolveu tipoVoto null em set/2026 e o sync do mês inteiro quebrava
+    assert parse_voto({"deputado_": {"id": 1}, "tipoVoto": None}) == {"id_externo_camara": "1", "voto": ""}
+    assert parse_voto({"deputado_": None, "tipoVoto": "Sim"})["id_externo_camara"] == ""
