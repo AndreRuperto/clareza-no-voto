@@ -7,6 +7,7 @@ Cada item traz siglaPartidoBloco, codTipoLideranca e orientacaoVoto.
 import asyncio
 import logging
 import unicodedata
+from collections.abc import Callable
 
 import httpx
 from sqlalchemy import select
@@ -56,14 +57,26 @@ def parse_orientacao(raw: dict) -> dict | None:
 
 
 async def fetch_orientacoes(client: httpx.AsyncClient, votacao_id_externo: str) -> list[dict]:
+    from app.workers.sync_votacoes import _get_dados  # mesmas novas tentativas para 5xx/timeout
+
     url = f"{settings.CAMARA_API_BASE_URL}/votacoes/{votacao_id_externo}/orientacoes"
-    response = await client.get(url)
-    response.raise_for_status()
-    return response.json().get("dados", [])
+    return await _get_dados(client, url) or []
 
 
-async def _sync_orientacoes_camara(limite: int | None = None) -> int:
-    """Busca orientações das votações da Câmara que ainda não têm nenhuma registrada."""
+CONCORRENCIA = 12
+LOTE = 200
+
+
+async def _sync_orientacoes_camara(
+    limite: int | None = None,
+    progresso: Callable[[int, int], None] | None = None,
+) -> int:
+    """Busca orientações das votações da Câmara que ainda não têm nenhuma registrada.
+
+    A maioria das votações (as simbólicas de comissão) não tem orientação, então elas continuam
+    "sem orientação" depois de verificadas. Por isso a lista de pendentes é lida uma vez só e
+    percorrida inteira, em paralelo, em vez de ser relida a cada rodada.
+    """
     from app.core.database import async_session
     from app.models.orientacao import OrientacaoVotacao
     from app.models.votacao import Votacao
@@ -82,24 +95,33 @@ async def _sync_orientacoes_camara(limite: int | None = None) -> int:
         pendentes = (await db.execute(stmt)).all()
         logger.info("Votações sem orientação: %d", len(pendentes))
 
+        sem = asyncio.Semaphore(CONCORRENCIA)
+
         async with httpx.AsyncClient(timeout=30.0) as client:
-            for votacao_id, id_externo in pendentes:
-                try:
-                    itens = await fetch_orientacoes(client, id_externo)
-                except httpx.HTTPError as e:
-                    logger.warning("Falha ao buscar orientações da votação %s: %s", id_externo, e)
-                    continue
 
-                vistas: set[str] = set()
-                for raw in itens:
-                    parsed = parse_orientacao(raw)
-                    if not parsed or parsed["sigla_bancada"] in vistas:
-                        continue
-                    vistas.add(parsed["sigla_bancada"])
-                    db.add(OrientacaoVotacao(votacao_id=votacao_id, **parsed))
-                    total += 1
+            async def baixar(id_externo: str):
+                async with sem:
+                    try:
+                        return await fetch_orientacoes(client, id_externo)
+                    except httpx.HTTPError as e:
+                        logger.warning("Falha ao buscar orientações da votação %s: %s", id_externo, e)
+                        return []
 
-            await db.commit()
+            for inicio in range(0, len(pendentes), LOTE):
+                lote = pendentes[inicio:inicio + LOTE]
+                baixados = await asyncio.gather(*(baixar(ext) for _, ext in lote))
+                for (votacao_id, _), itens in zip(lote, baixados):
+                    vistas: set[str] = set()
+                    for raw in itens:
+                        parsed = parse_orientacao(raw)
+                        if not parsed or parsed["sigla_bancada"] in vistas:
+                            continue
+                        vistas.add(parsed["sigla_bancada"])
+                        db.add(OrientacaoVotacao(votacao_id=votacao_id, **parsed))
+                        total += 1
+                await db.commit()
+                if progresso:
+                    progresso(min(inicio + LOTE, len(pendentes)), len(pendentes))
 
     logger.info("Orientações gravadas: %d", total)
     return total
