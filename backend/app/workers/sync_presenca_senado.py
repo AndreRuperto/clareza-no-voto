@@ -24,9 +24,9 @@ async def fetch_votacoes_senado(data_inicio: str, data_fim: str) -> list[dict]:
         response.raise_for_status()
         data = response.json()
 
-    # Navigate the deeply nested Senado XML-like JSON structure
-    lista = data.get("ListaVotacoesPlenario", {})
-    votacoes = lista.get("Votacoes", {}).get("Votacao", [])
+    # A API atual responde "ListaVotacoes"; versões antigas usavam "ListaVotacoesPlenario"
+    lista = data.get("ListaVotacoes") or data.get("ListaVotacoesPlenario") or {}
+    votacoes = (lista.get("Votacoes") or {}).get("Votacao", [])
 
     # API returns a single dict if only one result, normalize to list
     if isinstance(votacoes, dict):
@@ -35,29 +35,61 @@ async def fetch_votacoes_senado(data_inicio: str, data_fim: str) -> list[dict]:
     return votacoes
 
 
+# Códigos do Senado que indicam que o senador estava no plenário (votou ou registrou presença)
+CODIGOS_PRESENTE = {"sim", "não", "nao", "abstenção", "abstencao", "votou", "p-nrv", "obstrução", "obstrucao"}
+# Ausências com motivo oficial, guardado como justificativa
+JUSTIFICATIVAS = {
+    "AP": "Atividade parlamentar",
+    "MIS": "Missão oficial",
+    "LS": "Licença saúde",
+    "LP": "Licença particular",
+    "LG": "Licença gestante",
+    "LAP": "Licença paternidade",
+    "REP": "Representação da Casa",
+}
+
+
+def _presente(codigo_voto: str) -> bool:
+    c = (codigo_voto or "").strip().lower()
+    return c in CODIGOS_PRESENTE or c.startswith("presidente")
+
+
+def _data_sessao(votacao: dict) -> date | None:
+    sessao = votacao.get("SessaoPlenaria") or votacao
+    data_str = sessao.get("DataSessao") or ""
+    try:
+        if "-" in data_str:
+            return date.fromisoformat(data_str.split("T")[0])
+        if "/" in data_str:
+            dia, mes, ano = data_str.split("/")
+            return date(int(ano), int(mes), int(dia))
+    except ValueError:
+        return None
+    return None
+
+
 def _extract_senadores_from_votacao(votacao: dict) -> tuple[str, list[dict]]:
     """Extract session info and senator votes from a Senado votacao record.
 
-    Returns (session_code, list of {codigo, nome, voto}).
+    Returns (session_code, list of {codigo, nome, voto}). Aceita o formato atual da API
+    (campos no topo, voto em "Voto") e o antigo (SessaoPlenaria/IdentificacaoParlamentar/SiglaVoto).
     """
-    sessao = votacao.get("SessaoPlenaria", {})
-    codigo_sessao = sessao.get("CodigoSessao", "")
+    sessao = votacao.get("SessaoPlenaria") or votacao
+    codigo_sessao = str(sessao.get("CodigoSessao", ""))
 
-    votos_wrapper = votacao.get("Votos", {}).get("VotoParlamentar", [])
+    votos_wrapper = (votacao.get("Votos") or {}).get("VotoParlamentar", [])
     if isinstance(votos_wrapper, dict):
         votos_wrapper = [votos_wrapper]
 
     senadores = []
     for voto in votos_wrapper:
-        identificacao = voto.get("IdentificacaoParlamentar", {})
+        identificacao = voto.get("IdentificacaoParlamentar") or voto
         codigo = str(identificacao.get("CodigoParlamentar", ""))
-        nome = identificacao.get("NomeParlamentar", "")
-        tipo_voto = voto.get("SiglaVoto", "")  # Sim, Não, Abstenção, NCom, etc.
         if codigo:
             senadores.append({
                 "codigo": codigo,
-                "nome": nome,
-                "voto": tipo_voto,
+                "nome": identificacao.get("NomeParlamentar", ""),
+                "voto": voto.get("Voto") or voto.get("SiglaVoto") or "",
             })
 
     return codigo_sessao, senadores
@@ -104,11 +136,9 @@ async def _sync_presenca_senado(
         result = await db.execute(
             select(Politico.id, Politico.id_externo_senado).where(
                 Politico.id_externo_senado.isnot(None),
-                Politico.cargo_atual == "senador",
             )
         )
         politico_map = {row.id_externo_senado: row.id for row in result.all()}
-        all_senador_ids = set(politico_map.values())
 
         # Load existing presença to avoid duplicates
         existing_result = await db.execute(
@@ -119,43 +149,36 @@ async def _sync_presenca_senado(
         )
         existing_keys = {(row.sessao_id, row.politico_id) for row in existing_result.all()}
 
-        count = 0
+        # Uma sessão pode ter várias votações: o senador está presente se aparece presente em
+        # qualquer uma delas. Só entra quem consta na lista da votação (quem estava no exercício).
+        sessoes: dict[str, dict] = {}
         for votacao in all_votacoes:
-            sessao = votacao.get("SessaoPlenaria", {})
-            data_str = sessao.get("DataSessao", "")
-            if not data_str:
+            sessao_date = _data_sessao(votacao)
+            if not sessao_date:
                 continue
-
-            try:
-                # Senado dates can be YYYY-MM-DD or DD/MM/YYYY
-                if "-" in data_str:
-                    sessao_date = date.fromisoformat(data_str.split("T")[0])
-                elif "/" in data_str:
-                    parts = data_str.split("/")
-                    sessao_date = date(int(parts[2]), int(parts[1]), int(parts[0]))
-                else:
-                    continue
-            except (ValueError, IndexError):
+            codigo_sessao, senadores = _extract_senadores_from_votacao(votacao)
+            if not codigo_sessao:
                 continue
+            s = sessoes.setdefault(codigo_sessao, {"data": sessao_date, "status": {}})
+            for sen in senadores:
+                anterior = s["status"].get(sen["codigo"])
+                if anterior is None or (not anterior[0] and _presente(sen["voto"])):
+                    s["status"][sen["codigo"]] = (_presente(sen["voto"]), sen["voto"].strip())
 
-            codigo_sessao, senadores_votaram = _extract_senadores_from_votacao(votacao)
+        count = 0
+        for codigo_sessao, s in sessoes.items():
             sessao_id = f"senado-{codigo_sessao}"
-
-            # Set of senator codes who voted (= were present)
-            presentes_codigos = {s["codigo"] for s in senadores_votaram}
-
-            for ext_id, politico_id in politico_map.items():
+            for ext_id, (presente, codigo_voto) in s["status"].items():
+                politico_id = politico_map.get(ext_id)
                 key = (sessao_id, politico_id)
-                if key in existing_keys:
+                if not politico_id or key in existing_keys:
                     continue
-
-                presente = ext_id in presentes_codigos
                 db.add(Presenca(
                     politico_id=politico_id,
                     sessao_id=sessao_id,
-                    data=sessao_date,
+                    data=s["data"],
                     presente=presente,
-                    justificativa=None,
+                    justificativa=None if presente else JUSTIFICATIVAS.get(codigo_voto.upper()),
                 ))
                 existing_keys.add(key)
                 count += 1
