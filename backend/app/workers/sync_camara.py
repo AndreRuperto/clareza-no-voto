@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from datetime import date
 
 import httpx
 
@@ -50,17 +51,25 @@ async def _sync_deputados():
     Older legislature deputies are only inserted if they don't already exist
     (to add historical deputies without overwriting current ones).
     """
-    from sqlalchemy import select
+    from sqlalchemy import select, update
 
     from app.core.database import async_session
     from app.models.politico import Politico
 
-    CURRENT_LEG = 57
-    HISTORICAL_LEGS = [56, 55]
+    # A legislatura federal muda em 1º de fevereiro, a cada 4 anos.
+    # 57ª: fev/2023 - jan/2027; 58ª: fev/2027 - jan/2031.
+    ano_referencia = date.today().year - (date.today().month == 1)
+    CURRENT_LEG = 57 + (ano_referencia - 2023) // 4
+    HISTORICAL_LEGS = [CURRENT_LEG - 1, CURRENT_LEG - 2]
+    inicio = date(2023 + (CURRENT_LEG - 57) * 4, 2, 1)
+    fim = date(inicio.year + 4, 1, 31)
 
     # Sync current legislature first (these are the active deputies)
     current_deps = await fetch_deputados(CURRENT_LEG)
     logger.info("Fetched %d deputados from legislature %d", len(current_deps), CURRENT_LEG)
+    for dep in current_deps:
+        dep["data_inicio_mandato"] = inicio
+        dep["data_fim_mandato"] = fim
 
     async with async_session() as db:
         # Upsert current deputies
@@ -78,6 +87,16 @@ async def _sync_deputados():
                     setattr(existing, key, value)
             else:
                 db.add(Politico(**dep))
+        # Retira o status de exercício de quem não consta mais no rol atual.
+        # A data exata de afastamento não é dedutível dessa lista.
+        if current_ids:
+            await db.execute(
+                update(Politico)
+                .where(Politico.cargo_atual == "deputado")
+                .where(Politico.id_externo_camara.is_not(None))
+                .where(Politico.id_externo_camara.not_in(current_ids))
+                .values(cargo_atual="ex-deputado")
+            )
         await db.commit()
 
     logger.info("Synced %d current deputados", len(current_deps))
