@@ -67,51 +67,45 @@ async def _fetch_candidato_detail(
 
 
 def _match_nome(nome_db: str, candidatos: list[dict]) -> dict | None:
-    """Find best match for a politician name in TSE candidate list."""
-    nome_norm = _normalize(nome_db)
+    """Somente correspondência exata e inequívoca; nunca associar finanças por nome parcial."""
+    nome = _normalize(nome_db)
+    matches = [
+        c for c in candidatos
+        if nome in {_normalize(c.get("nomeUrna") or ""), _normalize(c.get("nomeCompleto") or "")}
+    ]
+    return matches[0] if len(matches) == 1 else None
 
-    # Exact match on nomeUrna
-    for c in candidatos:
-        if _normalize(c.get("nomeUrna") or "") == nome_norm:
-            return c
 
-    # Exact match on nomeCompleto
-    for c in candidatos:
-        if _normalize(c.get("nomeCompleto") or "") == nome_norm:
-            return c
-
-    # Partial: DB name contained in nomeUrna or nomeCompleto
-    for c in candidatos:
-        urna = _normalize(c.get("nomeUrna") or "")
-        completo = _normalize(c.get("nomeCompleto") or "")
-        if nome_norm in urna or nome_norm in completo:
-            return c
-
-    # Partial: nomeUrna contained in DB name
-    for c in candidatos:
-        urna = _normalize(c.get("nomeUrna") or "")
-        if urna and urna in nome_norm:
-            return c
-
-    return None
+def _numero_oficial(value) -> float | None:
+    """Não converter campo ausente em zero."""
+    if value is None or value == "":
+        return None
+    try:
+        if isinstance(value, str):
+            value = value.replace("R$", "").strip().replace(".", "").replace(",", ".")
+        return float(value)
+    except (ValueError, TypeError):
+        return None
 
 
 def _parse_detail(detail: dict, politico_id: int, ano: int, cargo: str) -> dict:
-    """Parse candidate detail response into FinanciamentoCampanha fields."""
+    """Os campos gastoCampanha/1T do TSE NÃO são receitas/despesas executadas.
+
+    Eles identificam limites de campanha; somar financiamento só quando a API
+    fornecer os respectivos totais explicitamente.
+    """
     return {
         "politico_id": politico_id,
         "ano_eleicao": ano,
         "cargo_disputado": cargo,
         "numero_candidato": str(detail.get("numero") or ""),
-        "total_receitas": float(detail.get("gastoCampanha1T", 0) or 0),
-        "total_despesas": float(detail.get("gastoCampanha", 0) or 0),
-        "doacoes_pf": 0,
-        "doacoes_pj": 0,
-        "fundo_partidario": 0,
-        "fundo_eleitoral": 0,
-        "limite_gastos": None,
-        "divida_campanha": 0,
-        "bens_declarados": float(detail.get("totalDeBens", 0) or 0) or None,
+        "total_receitas": _numero_oficial(detail.get("totalReceitas")),
+        "total_despesas": _numero_oficial(detail.get("totalDespesas")),
+        "doacoes_pf": None, "doacoes_pj": None,
+        "fundo_partidario": None, "fundo_eleitoral": None,
+        "limite_gastos": _numero_oficial(detail.get("gastoCampanha")),
+        "divida_campanha": None,
+        "bens_declarados": _numero_oficial(detail.get("totalDeBens")),
         "situacao_candidatura": detail.get("descricaoSituacao"),
         "fonte_url": (
             f"https://divulgacandcontas.tse.jus.br/divulga/#/"
