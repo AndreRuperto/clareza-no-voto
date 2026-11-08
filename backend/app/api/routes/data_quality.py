@@ -17,3 +17,26 @@ async def cobertura(
     db: AsyncSession = Depends(get_db),
 ):
     return await calcular_cobertura(db, uf=uf.upper() if uf else None)
+
+# Contadores públicos da página inicial, provenientes do banco.
+public_router = APIRouter(tags=["dados"])
+
+
+@public_router.get("/dados/resumo")
+async def resumo_publico(db: AsyncSession = Depends(get_db)):
+    from sqlalchemy import func, select
+    from app.models.politico import Politico
+    from app.models.gasto import Gasto
+
+    rows = (await db.execute(
+        select(Politico.cargo_atual, func.count(Politico.id))
+        .group_by(Politico.cargo_atual)
+    )).all()
+    counts = dict(rows)
+    gastos = (await db.scalar(select(func.count(Gasto.id)))) or 0
+    return {
+        "deputados": counts.get("deputado", 0),
+        "senadores": counts.get("senador", 0),
+        "gastos": gastos,
+        "total_politicos": sum(counts.values()),
+    }
