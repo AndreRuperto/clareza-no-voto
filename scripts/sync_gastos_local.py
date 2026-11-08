@@ -2,12 +2,13 @@
 Sync gastos (CEAP expenses) directly to PostgreSQL from local machine.
 Fetches expenses for all deputados for the current year.
 """
+import os
 import asyncio
 import httpx
 import asyncpg
 from datetime import date
 
-DB_URL = "postgresql://postgres:ovxSFCqMuLAmNmGJBRGKwXvdDXODUbOC@mainline.proxy.rlwy.net:31343/railway"
+DB_URL = os.environ["DATABASE_URL"].replace("postgresql+asyncpg://", "postgresql://", 1)
 CAMARA_API = "https://dadosabertos.camara.leg.br/api/v2"
 
 CURRENT_YEAR = date.today().year
