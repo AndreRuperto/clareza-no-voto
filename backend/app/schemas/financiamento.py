@@ -7,8 +7,8 @@ class FinanciamentoCampanhaResponse(BaseModel):
     ano_eleicao: int
     cargo_disputado: str | None = None
     numero_candidato: str | None = None
-    total_receitas: float = 0
-    total_despesas: float = 0
+    total_receitas: float | None = None
+    total_despesas: float | None = None
     doacoes_pf: float = 0
     doacoes_pj: float = 0
     fundo_partidario: float = 0
