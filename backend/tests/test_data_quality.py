@@ -1,0 +1,103 @@
+import io
+import zipfile
+
+import pytest
+
+from app.models.politico import Politico
+from app.services.data_quality import calcular_cobertura
+from app.workers.sync_eleitos_tse import _eleito
+from app.workers.sync_financiamento import _match_nome, _parse_detail
+from app.workers.sync_financiamento_vereadores_tse import _aggregate
+
+
+@pytest.mark.asyncio
+async def test_coverage_grouped_and_missing_fields(db_session):
+    db_session.add_all([
+        Politico(
+            nome="Pessoa A", cargo_atual="deputado", partido="PT", estado="DF",
+            foto_url="https://example.org/a.jpg", id_externo_camara="1001",
+        ),
+        Politico(
+            nome="Pessoa B", cargo_atual="prefeito", partido="MDB", estado="DF",
+            municipio="Brasilia", id_externo_tse="2024-12",
+        ),
+    ])
+    await db_session.commit()
+    result = await calcular_cobertura(db_session, uf="DF")
+    assert result["total"] == 2
+    assert result["completos"] == 1
+    assert result["pct_completos"] == 50.0
+    assert {x["cargo"]: x["total"] for x in result["por_cargo"]} == {
+        "deputado": 1, "prefeito": 1,
+    }
+    assert result["por_municipio"] == [{"municipio": "Brasilia", "total": 1}]
+    assert result["problemas"]["sem_foto"] == 1
+
+
+@pytest.mark.asyncio
+async def test_data_quality_requires_admin(async_client, make_user, auth_token):
+    u = await make_user()
+    response = await async_client.get(
+        "/admin/dados/cobertura", headers=auth_token(u.id)
+    )
+    assert response.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_data_quality_admin(async_client, make_user, auth_token, make_politico):
+    u = await make_user(email="admin2@example.org", is_admin=True)
+    await make_politico(nome="Teste", id_externo_camara="123")
+    response = await async_client.get(
+        "/admin/dados/cobertura", headers=auth_token(u.id)
+    )
+    assert response.status_code == 200
+    assert response.json()["total"] == 1
+
+
+def _candidato(ano: int, cargo: str, status="ELEITO POR QP"):
+    return {
+        "CD_CARGO": cargo, "DS_SIT_TOT_TURNO": status,
+        "SQ_CANDIDATO": f"{ano}123456", "NM_URNA_CANDIDATO": "PESSOA TESTE",
+        "NM_CANDIDATO": "PESSOA COMPLETA", "SG_PARTIDO": "ABC",
+        "SG_UF": "SP", "NM_UE": "CIDADE", "SG_UE": "12345",
+    }
+
+
+def test_import_elected_roles_and_mandates():
+    prefeito = _eleito(_candidato(2024, "11"), 2024, None)
+    assert prefeito["cargo_atual"] == "prefeito"
+    assert prefeito["data_inicio_mandato"].year == 2025
+    assert _eleito(_candidato(2024, "13", "NÃO ELEITO"), 2024, None) is None
+    assert _eleito(_candidato(2022, "7"), 2022, None)["cargo_atual"] == "deputado_estadual"
+    assert _eleito(_candidato(2022, "8"), 2022, None)["cargo_atual"] == "deputado_distrital"
+    assert _eleito(_candidato(2022, "3"), 2022, None)["cargo_atual"] == "governador"
+
+
+def test_finance_csv_does_not_double_count_brasil_and_uf():
+    source = io.BytesIO()
+    csv = "SQ_CANDIDATO;VR_RECEITA\n111;100,50\n111;12,50\n"
+    with zipfile.ZipFile(source, "w") as z:
+        z.writestr("receitas_candidatos_2024_BRASIL.csv", csv)
+        z.writestr("receitas_candidatos_2024_SP.csv", csv)
+    source.seek(0)
+    with zipfile.ZipFile(source) as z:
+        values = _aggregate(z, "receitas_candidatos_", ("VR_RECEITA",), {"111"})
+    assert values == {"111": 113.0}
+
+
+def test_finance_unknown_columns_are_not_zeros():
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w") as z:
+        z.writestr("receitas_candidatos_2024_BRASIL.csv", "SQ_CANDIDATO;CAMPO\n123;15\n")
+    data.seek(0)
+    with zipfile.ZipFile(data) as z:
+        assert _aggregate(z, "receitas_candidatos_", ("VR_RECEITA",), {"123"}) is None
+
+
+def test_finance_match_is_unambiguous_and_limit_is_not_revenue():
+    assert _match_nome("José", [{"nomeUrna": "José Silva"}]) is None
+    assert _match_nome("José", [{"nomeUrna": "José"}, {"nomeUrna": "José"}]) is None
+    parsed = _parse_detail({"gastoCampanha": 5000, "gastoCampanha1T": 1000}, 1, 2022, "senador")
+    assert parsed["total_receitas"] is None
+    assert parsed["total_despesas"] is None
+    assert parsed["limite_gastos"] == 5000
