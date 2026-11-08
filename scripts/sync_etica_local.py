@@ -2,13 +2,14 @@
 Sync etica (REP propositions) directly to PostgreSQL from local machine.
 Extracts deputy names from ementas and matches to politicos.
 """
+import os
 import asyncio
 import re
 import httpx
 import asyncpg
 from datetime import date
 
-DB_URL = "postgresql://postgres:ovxSFCqMuLAmNmGJBRGKwXvdDXODUbOC@mainline.proxy.rlwy.net:31343/railway"
+DB_URL = os.environ["DATABASE_URL"].replace("postgresql+asyncpg://", "postgresql://", 1)
 CAMARA_API = "https://dadosabertos.camara.leg.br/api/v2"
 
 _DESFAVOR_RE = re.compile(
