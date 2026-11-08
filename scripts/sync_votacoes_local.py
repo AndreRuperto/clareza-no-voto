@@ -2,6 +2,7 @@
 Sync votacoes directly to PostgreSQL from local machine.
 No Railway timeout limits - runs as long as needed.
 """
+import os
 import asyncio
 import httpx
 import asyncpg
@@ -9,7 +10,7 @@ import time
 from datetime import date, timedelta
 
 # Direct DB connection (Railway PostgreSQL)
-DB_URL = "postgresql://postgres:ovxSFCqMuLAmNmGJBRGKwXvdDXODUbOC@mainline.proxy.rlwy.net:31343/railway"
+DB_URL = os.environ["DATABASE_URL"].replace("postgresql+asyncpg://", "postgresql://", 1)
 CAMARA_API = "https://dadosabertos.camara.leg.br/api/v2"
 
 # Date range to sync
