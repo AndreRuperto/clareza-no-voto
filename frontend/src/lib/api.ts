@@ -130,3 +130,6 @@ export const fetchCoberturaDados = (token: string, uf?: string) =>
     `/admin/dados/cobertura${uf ? `?uf=${encodeURIComponent(uf)}` : ""}`,
     { headers: authHeaders(token) },
   );
+
+export const fetchResumoDados = (): Promise<{ deputados: number; senadores: number; gastos: number; total_politicos: number }> =>
+  apiFetch("/dados/resumo");
