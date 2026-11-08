@@ -7,6 +7,7 @@ Usage:
     python scripts/sync_all_local.py deputados     # Run specific sync
     python scripts/sync_all_local.py gastos votacoes  # Run multiple
 """
+import os
 import asyncio
 import sys
 import re
@@ -16,13 +17,13 @@ from datetime import date, timedelta
 from tqdm import tqdm
 
 # ── Config ──────────────────────────────────────────────────────────────────
-DB_URL = "postgresql://postgres:ovxSFCqMuLAmNmGJBRGKwXvdDXODUbOC@mainline.proxy.rlwy.net:31343/railway"
+DB_URL = os.environ["DATABASE_URL"].replace("postgresql+asyncpg://", "postgresql://", 1)
 CAMARA_API = "https://dadosabertos.camara.leg.br/api/v2"
 SENADO_API = "https://legis.senado.leg.br/dadosabertos"
 IBGE_BASE_URL = "https://servicodados.ibge.gov.br/api/v3"
 TSE_API = "https://divulgacandcontas.tse.jus.br/divulga/rest/v1"
 TRANSFEREGOV_API = "https://api.transferegov.gestao.gov.br"
-DATAJUD_API_KEY = "cDZHYzlZa0JadVREZDJCendQbXY6SkJlTzNjLV9TRENyQk1RdnFKZGRQdw=="
+DATAJUD_API_KEY = os.environ.get("DATAJUD_API_KEY", "")
 
 CURRENT_LEG = 57
 HISTORICAL_LEGS = [56, 55]
