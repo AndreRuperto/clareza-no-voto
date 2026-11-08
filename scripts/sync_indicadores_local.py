@@ -2,11 +2,12 @@
 Sync indicadores socioeconomicos (IBGE) directly to PostgreSQL from local machine.
 Fetches PIB per capita, População estimada, and IDEB indicators per UF.
 """
+import os
 import asyncio
 import httpx
 import asyncpg
 
-DB_URL = "postgresql://postgres:ovxSFCqMuLAmNmGJBRGKwXvdDXODUbOC@mainline.proxy.rlwy.net:31343/railway"
+DB_URL = os.environ["DATABASE_URL"].replace("postgresql+asyncpg://", "postgresql://", 1)
 IBGE_BASE_URL = "https://servicodados.ibge.gov.br/api/v3"
 
 INDICATORS = [
