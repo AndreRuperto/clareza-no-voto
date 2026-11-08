@@ -21,7 +21,7 @@ def parse_senador(raw: dict) -> dict:
         "estado": identificacao.get("UfParlamentar"),
         "foto_url": identificacao.get("UrlFotoParlamentar"),
         "cargo_atual": "senador",
-        "id_externo_senado": str(identificacao.get("CodigoParlamentar", "")),
+        "id_externo_senado": str(identificacao.get("CodigoParlamentar") or ""),
     }
 
 
@@ -43,7 +43,7 @@ async def fetch_senadores() -> list[dict]:
 
 
 async def _sync_senadores():
-    from sqlalchemy import select
+    from sqlalchemy import select, update
 
     from app.core.database import async_session
     from app.models.politico import Politico
@@ -52,6 +52,7 @@ async def _sync_senadores():
     logger.info("Fetched %d senadores from Senado API", len(senadores))
 
     async with async_session() as db:
+        atuais = {sen["id_externo_senado"] for sen in senadores if sen["id_externo_senado"]}
         for sen in senadores:
             if not sen["id_externo_senado"]:
                 continue
@@ -66,6 +67,14 @@ async def _sync_senadores():
                     setattr(existing, key, value)
             else:
                 db.add(Politico(**sen))
+        if atuais:
+            await db.execute(
+                update(Politico)
+                .where(Politico.cargo_atual == "senador")
+                .where(Politico.id_externo_senado.is_not(None))
+                .where(Politico.id_externo_senado.not_in(atuais))
+                .values(cargo_atual="ex-senador")
+            )
         await db.commit()
 
     logger.info("Synced %d senadores to database", len(senadores))
