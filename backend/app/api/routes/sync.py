@@ -247,6 +247,26 @@ async def sync_noticias_now(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@router.post("/eleitos-tse", status_code=202)
+async def sync_eleitos_tse_now(
+    ano: int = Query(..., description="2022 para cargos estaduais; 2024 para municipais"),
+    admin: Usuario = Depends(get_admin_user),
+):
+    """Enfileira importação grande, sem manter requisição HTTP aberta."""
+    if ano not in (2022, 2024):
+        raise HTTPException(status_code=422, detail="Use ano=2022 ou ano=2024")
+    from app.workers.celery_app import celery_app
+    if celery_app is None:
+        raise HTTPException(status_code=503, detail="Celery indisponível")
+    try:
+        tarefa = celery_app.send_task(
+            "app.workers.sync_eleitos_tse.sync_eleitos_tse", kwargs={"ano": ano}
+        )
+    except Exception:
+        raise HTTPException(status_code=503, detail="Fila Celery/Redis indisponível")
+    return {"message": "Importação enfileirada", "ano": ano, "task_id": tarefa.id}
+
+
 @router.post("/all")
 async def sync_all_now(admin: Usuario = Depends(get_admin_user)):
     from app.workers.sync_camara import _sync_deputados
