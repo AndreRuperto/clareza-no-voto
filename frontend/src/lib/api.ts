@@ -122,3 +122,11 @@ export const updateEtica = (token: string, id: number, data: object) =>
   apiFetchWithRefresh(`/admin/etica/${id}`, { method: "PUT", headers: authHeaders(token), body: JSON.stringify(data) });
 export const syncEtica = (token: string) =>
   apiFetchWithRefresh("/sync/etica", { method: "POST", headers: authHeaders(token) });
+
+
+// Painel administrativo de cobertura (acesso restrito no backend).
+export const fetchCoberturaDados = (token: string, uf?: string) =>
+  apiFetchWithRefresh(
+    `/admin/dados/cobertura${uf ? `?uf=${encodeURIComponent(uf)}` : ""}`,
+    { headers: authHeaders(token) },
+  );
