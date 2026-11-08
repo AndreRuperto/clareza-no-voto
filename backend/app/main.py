@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes.admin import router as admin_router
+from app.api.routes.data_quality import router as data_quality_router
 from app.api.routes.auth import router as auth_router
 from app.api.routes.feed import router as feed_router
 from app.api.routes.politicos import router as politicos_router
@@ -30,7 +31,33 @@ app.include_router(politicos_router)
 app.include_router(rankings_router)
 app.include_router(feed_router)
 app.include_router(admin_router)
+app.include_router(data_quality_router)
 app.include_router(sync_router)
+
+
+@app.middleware("http")
+async def registrar_sincronizacao_manual(request, call_next):
+    """Registra execuções de /sync sem registrar tentativas sem permissão."""
+    if request.method != "POST" or not request.url.path.startswith("/sync/"):
+        return await call_next(request)
+    from datetime import datetime, timezone
+    from app.services.sync_audit import registrar_execucao
+    import logging
+
+    inicio = datetime.now(timezone.utc)
+    response = await call_next(request)
+    if response.status_code not in (401, 403):
+        try:
+            await registrar_execucao(
+                source=request.url.path.removeprefix("/sync/"),
+                origin="manual",
+                status="sucesso" if response.status_code < 400 else "erro",
+                started_at=inicio,
+                error_message=f"HTTP {response.status_code}" if response.status_code >= 400 else None,
+            )
+        except Exception:
+            logging.getLogger(__name__).exception("Falha ao registrar execução manual")
+    return response
 
 
 @app.get("/health")
