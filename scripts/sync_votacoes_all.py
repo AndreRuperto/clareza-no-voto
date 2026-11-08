@@ -1,11 +1,12 @@
 """Script to sync all votacoes in 7-day chunks. Auto-refreshes JWT token."""
+import os
 import requests
 import time
 from datetime import date, timedelta
 
 API_URL = "https://clareza-no-voto-api.up.railway.app"
-EMAIL = "andre@clareza.com"
-SENHA = "clareza2026"
+EMAIL = os.environ["SYNC_ADMIN_EMAIL"]
+SENHA = os.environ["SYNC_ADMIN_PASSWORD"]
 
 
 def get_token():

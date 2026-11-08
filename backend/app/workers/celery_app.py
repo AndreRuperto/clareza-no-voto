@@ -4,6 +4,20 @@ try:
     from app.core.config import settings
 
     celery_app = Celery("clareza", broker=settings.REDIS_URL)
+    celery_app.conf.include = (
+        "app.workers.sync_camara",
+        "app.workers.sync_senado",
+        "app.workers.sync_gastos",
+        "app.workers.sync_votacoes",
+        "app.workers.sync_orientacoes",
+        "app.workers.sync_etica",
+        "app.workers.sync_presenca",
+        "app.workers.sync_presenca_senado",
+        "app.workers.sync_indicadores",
+        "app.workers.sync_eleitos_tse",
+    )
+    from app.services.sync_audit import registrar_sinais_celery
+    registrar_sinais_celery()
 
     celery_app.conf.beat_schedule = {
         "sync-camara-daily": {

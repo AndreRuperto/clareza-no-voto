@@ -1,14 +1,19 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { StatCounter } from "@/components/stat-counter";
+import { fetchResumoDados } from "@/lib/api";
 
 export function Hero() {
   const [query, setQuery] = useState("");
+  const [resumo, setResumo] = useState<{ deputados: number; senadores: number; gastos: number } | null>(null);
+  useEffect(() => {
+    fetchResumoDados().then(setResumo).catch(() => setResumo(null));
+  }, []);
   const router = useRouter();
 
   function handleSearch(e: React.FormEvent) {
@@ -76,29 +81,27 @@ export function Hero() {
           className="animate-fade-in-up flex flex-wrap items-center justify-center gap-x-8 gap-y-2 mt-10 text-civic-faixa-suave text-sm"
           style={{ animationDelay: "0.35s" }}
         >
-          <span className="flex items-center gap-1">
+          {resumo && <span className="flex items-center gap-1">
             <StatCounter
-              end={513}
-              suffix="+"
+              end={resumo.deputados}
               className="font-bold text-white tabular-nums"
             />
             <span>deputados</span>
-          </span>
-          <span className="flex items-center gap-1">
+          </span>}
+          {resumo && <span className="flex items-center gap-1">
             <StatCounter
-              end={81}
+              end={resumo.senadores}
               className="font-bold text-white tabular-nums"
             />
             <span>senadores</span>
-          </span>
-          <span className="flex items-center gap-1">
+          </span>}
+          {resumo && <span className="flex items-center gap-1">
             <StatCounter
-              end={68}
-              suffix="k+"
+              end={resumo.gastos}
               className="font-bold text-white tabular-nums"
             />
             <span>gastos rastreados</span>
-          </span>
+          </span>}
         </div>
       </div>
     </section>

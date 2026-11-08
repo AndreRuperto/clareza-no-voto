@@ -3,12 +3,13 @@ Sync presença do Senado directly to PostgreSQL from local machine.
 Derives attendance from voting records (voted = present, no vote = absent).
 Handles Senado API max 2-month range limitation.
 """
+import os
 import asyncio
 import httpx
 import asyncpg
 from datetime import date, timedelta
 
-DB_URL = "postgresql://postgres:ovxSFCqMuLAmNmGJBRGKwXvdDXODUbOC@mainline.proxy.rlwy.net:31343/railway"
+DB_URL = os.environ["DATABASE_URL"].replace("postgresql+asyncpg://", "postgresql://", 1)
 SENADO_API = "https://legis.senado.leg.br/dadosabertos"
 
 # Default: last 60 days

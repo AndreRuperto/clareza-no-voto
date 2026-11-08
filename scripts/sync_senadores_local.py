@@ -2,11 +2,12 @@
 Sync senadores directly to PostgreSQL from local machine.
 Fetches current senators from Senado API.
 """
+import os
 import asyncio
 import httpx
 import asyncpg
 
-DB_URL = "postgresql://postgres:ovxSFCqMuLAmNmGJBRGKwXvdDXODUbOC@mainline.proxy.rlwy.net:31343/railway"
+DB_URL = os.environ["DATABASE_URL"].replace("postgresql+asyncpg://", "postgresql://", 1)
 SENADO_API = "https://legis.senado.leg.br/dadosabertos"
 
 

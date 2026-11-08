@@ -11,6 +11,7 @@ import {
   syncEtica,
 } from "@/lib/api";
 import { Navbar } from "@/components/navbar";
+import Link from "next/link";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -240,7 +241,10 @@ export default function AdminPage() {
     <>
       <Navbar />
       <main className="max-w-3xl mx-auto px-4 py-8">
-        <h1 className="text-2xl font-bold text-civic-blue mb-6">Painel Admin</h1>
+        <h1 className="text-2xl font-bold text-civic-blue mb-3">Painel Admin</h1>
+        <Link href="/admin/dados" className="inline-flex mb-6 px-4 py-2 rounded-lg bg-civic-blue text-white text-sm font-medium hover:opacity-90">
+          Cobertura e qualidade dos dados →
+        </Link>
 
         <Tabs defaultValue="promessas">
           <TabsList>
