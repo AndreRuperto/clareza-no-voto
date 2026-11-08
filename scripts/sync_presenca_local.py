@@ -2,13 +2,14 @@
 Sync presença (Câmara attendance) directly to PostgreSQL from local machine.
 Fetches plenary session events and records presence/absence for current deputados only.
 """
+import os
 import asyncio
 import httpx
 import asyncpg
 from datetime import date, timedelta
 from tqdm import tqdm
 
-DB_URL = "postgresql://postgres:ovxSFCqMuLAmNmGJBRGKwXvdDXODUbOC@mainline.proxy.rlwy.net:31343/railway"
+DB_URL = os.environ["DATABASE_URL"].replace("postgresql+asyncpg://", "postgresql://", 1)
 CAMARA_API = "https://dadosabertos.camara.leg.br/api/v2"
 
 # Default: last 90 days
