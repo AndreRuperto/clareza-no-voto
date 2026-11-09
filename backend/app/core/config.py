@@ -10,6 +10,7 @@ _env_file = Path(__file__).resolve().parents[3] / ".env"
 class Settings(BaseSettings):
     DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/clareza_no_voto"
     REDIS_URL: str = "redis://localhost:6379/0"
+    DATABASE_DISABLE_POOL: bool = False
     SECRET_KEY: str = "dev-secret-key-change-in-production"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440  # 24 hours
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
@@ -25,7 +26,7 @@ class Settings(BaseSettings):
     @field_validator("DATABASE_URL")
     @classmethod
     def _usar_asyncpg(cls, v: str) -> str:
-        """O Railway entrega postgres:// ou postgresql://; o app só tem o driver asyncpg."""
+        """O Railway entrega postgres:// ou postgresql://; o app sÃ³ tem o driver asyncpg."""
         for prefixo in ("postgres://", "postgresql://"):
             if v.startswith(prefixo):
                 return "postgresql+asyncpg://" + v[len(prefixo):]
