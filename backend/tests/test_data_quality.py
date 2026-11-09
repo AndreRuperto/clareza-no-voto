@@ -68,7 +68,7 @@ def test_import_elected_roles_and_mandates():
     prefeito = _eleito(_candidato(2024, "11"), 2024, None)
     assert prefeito["cargo_atual"] == "prefeito"
     assert prefeito["data_inicio_mandato"].year == 2025
-    assert _eleito(_candidato(2024, "13", "NÃƒO ELEITO"), 2024, None) is None
+    assert _eleito(_candidato(2024, "13", "NÃO ELEITO"), 2024, None) is None
     assert _eleito(_candidato(2022, "7"), 2022, None)["cargo_atual"] == "deputado_estadual"
     assert _eleito(_candidato(2022, "8"), 2022, None)["cargo_atual"] == "deputado_distrital"
     assert _eleito(_candidato(2022, "3"), 2022, None)["cargo_atual"] == "governador"
@@ -136,8 +136,8 @@ def test_finance_unknown_columns_are_not_zeros():
 
 
 def test_finance_match_is_unambiguous_and_limit_is_not_revenue():
-    assert _match_nome("JosÃ©", [{"nomeUrna": "JosÃ© Silva"}]) is None
-    assert _match_nome("JosÃ©", [{"nomeUrna": "JosÃ©"}, {"nomeUrna": "JosÃ©"}]) is None
+    assert _match_nome("José", [{"nomeUrna": "José Silva"}]) is None
+    assert _match_nome("José", [{"nomeUrna": "José"}, {"nomeUrna": "José"}]) is None
     parsed = _parse_detail({"gastoCampanha": 5000, "gastoCampanha1T": 1000}, 1, 2022, "senador")
     assert parsed["total_receitas"] is None
     assert parsed["total_despesas"] is None
