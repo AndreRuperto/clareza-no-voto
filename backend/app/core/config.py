@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     @field_validator("DATABASE_URL")
     @classmethod
     def _usar_asyncpg(cls, v: str) -> str:
-        """O Railway entrega postgres:// ou postgresql://; o app sÃ³ tem o driver asyncpg."""
+        """O Railway entrega postgres:// ou postgresql://; o app só tem o driver asyncpg."""
         for prefixo in ("postgres://", "postgresql://"):
             if v.startswith(prefixo):
                 return "postgresql+asyncpg://" + v[len(prefixo):]

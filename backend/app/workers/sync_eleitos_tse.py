@@ -1,9 +1,9 @@
-"""ImportaÃ§Ã£o incremental dos ELEITOS (nÃ£o candidatos em geral) pelo TSE.
+"""Importação incremental dos ELEITOS (não candidatos em geral) pelo TSE.
 
 Fontes: consulta_cand_2022.zip e consulta_cand_2024.zip. Esses arquivos
-registram o resultado eleitoral, nÃ£o confirmam permanÃªncia no cargo
-(afastamentos, renÃºncias, cassaÃ§Ãµes etc. exigem fontes legislativas).
-NÃ£o importamos 2026 como exercÃ­cio atual antes da posse de 2027.
+registram o resultado eleitoral, não confirmam permanência no cargo
+(afastamentos, renúncias, cassações etc. exigem fontes legislativas).
+Não importamos 2026 como exercício atual antes da posse de 2027.
 """
 import asyncio
 import csv
@@ -52,8 +52,8 @@ def _csvs(z: zipfile.ZipFile):
 
 
 def _eleito(row: dict, ano: int, cargo_filter: set[str] | None):
-    # Os ZIPs tambÃ©m recebem eleiÃ§Ãµes suplementares posteriores ao ano nominal.
-    # Elas precisam de outro fluxo para definir posse/substituiÃ§Ã£o, nÃ£o destes mandatos.
+    # Os ZIPs também recebem eleições suplementares posteriores ao ano nominal.
+    # Elas precisam de outro fluxo para definir posse/substituição, não destes mandatos.
     if (row.get("CD_ELEICAO") or "").strip() not in ELEICOES_ORDINARIAS[ano]:
         return None
     cargo = CARGOS[ano].get((row.get("CD_CARGO") or "").strip())
@@ -68,8 +68,8 @@ def _eleito(row: dict, ano: int, cargo_filter: set[str] | None):
     if not sq or not nome or len(uf) != 2:
         return None
     municipio = (row.get("NM_UE") or "").strip().title() if ano == 2024 else None
-    # O link de foto sÃ³ usa o formato conhecido de 2024; falha no link nÃ£o Ã©
-    # preenchimento vÃ¡lido e deve ser verificada separadamente no painel.
+    # O link de foto só usa o formato conhecido de 2024; falha no link não é
+    # preenchimento válido e deve ser verificada separadamente no painel.
     sg_ue = (row.get("SG_UE") or "").strip()
     foto = (
         f"https://divulgacandcontas.tse.jus.br/divulga/rest/arquivo/img/2045202024/{sq}/{sg_ue}"
@@ -95,11 +95,11 @@ async def _sync_eleitos_tse(
     uf: str | None = None, limit: int | None = None, dry_run: bool = False,
 ) -> int:
     if ano not in CARGOS:
-        raise ValueError("Ano nÃ£o suportado. Use 2022 ou 2024.")
+        raise ValueError("Ano não suportado. Use 2022 ou 2024.")
     if cargos and not cargos.issubset(set(CARGOS[ano].values())):
-        raise ValueError("Cargo incompatÃ­vel com a eleiÃ§Ã£o")
+        raise ValueError("Cargo incompatível com a eleição")
     if uf is not None and uf not in UFS:
-        raise ValueError("UF invÃ¡lida")
+        raise ValueError("UF inválida")
     if limit is not None and (isinstance(limit, bool) or limit < 1):
         raise ValueError("O limite deve ser positivo")
 
@@ -115,7 +115,7 @@ async def _sync_eleitos_tse(
 
     async with httpx.AsyncClient(follow_redirects=True, timeout=180) as client:
         # Arquivo grande: processa do disco e as linhas CSV em streaming,
-        # sem response.content nem f.read() de dezenas de milhÃµes de linhas.
+        # sem response.content nem f.read() de dezenas de milhões de linhas.
         with tempfile.TemporaryFile() as temp:
             async with client.stream("GET", TSE_CANDIDATOS.format(ano=ano)) as resp:
                 resp.raise_for_status()
@@ -156,7 +156,7 @@ async def _sync_eleitos_tse(
                                         novos += 1
                                     continue
                                 if politico:
-                                    # NÃ£o sobrescrever atualizaÃ§Ãµes posteriores de fontes
+                                    # Não sobrescrever atualizações posteriores de fontes
                                     # legislativas para campos de mandato/cargo.
                                     if politico.cargo_atual in ("ex-deputado", "deputado", "senador"):
                                         continue
@@ -177,7 +177,7 @@ async def _sync_eleitos_tse(
                                     await db.commit()
                     await db.commit()
 
-    logger.info("TSE %s (uf=%s, simulaÃ§Ã£o=%s): %d novos, %d atualizados", ano, uf, dry_run, novos, atualizados)
+    logger.info("TSE %s (uf=%s, simulação=%s): %d novos, %d atualizados", ano, uf, dry_run, novos, atualizados)
     return novos + atualizados
 
 
@@ -194,7 +194,7 @@ try:
                     ano, set(cargos) if cargos else None, uf=uf, limit=limit, dry_run=dry_run,
                 ))
             except Exception as exc:
-                logger.exception("Falha importaÃ§Ã£o TSE %s", ano)
+                logger.exception("Falha importação TSE %s", ano)
                 raise self.retry(exc=exc, countdown=120)
 except ImportError:
     pass
