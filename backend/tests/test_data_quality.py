@@ -56,6 +56,7 @@ async def test_data_quality_admin(async_client, make_user, auth_token, make_poli
 
 def _candidato(ano: int, cargo: str, status="ELEITO POR QP"):
     return {
+        "CD_ELEICAO": "546" if ano == 2022 else "619",
         "CD_CARGO": cargo, "DS_SIT_TOT_TURNO": status,
         "SQ_CANDIDATO": f"{ano}123456", "NM_URNA_CANDIDATO": "PESSOA TESTE",
         "NM_CANDIDATO": "PESSOA COMPLETA", "SG_PARTIDO": "ABC",
@@ -67,10 +68,50 @@ def test_import_elected_roles_and_mandates():
     prefeito = _eleito(_candidato(2024, "11"), 2024, None)
     assert prefeito["cargo_atual"] == "prefeito"
     assert prefeito["data_inicio_mandato"].year == 2025
-    assert _eleito(_candidato(2024, "13", "NÃO ELEITO"), 2024, None) is None
+    assert _eleito(_candidato(2024, "13", "NÃƒO ELEITO"), 2024, None) is None
     assert _eleito(_candidato(2022, "7"), 2022, None)["cargo_atual"] == "deputado_estadual"
     assert _eleito(_candidato(2022, "8"), 2022, None)["cargo_atual"] == "deputado_distrital"
     assert _eleito(_candidato(2022, "3"), 2022, None)["cargo_atual"] == "governador"
+
+
+def test_import_does_not_assign_ordinary_mandates_to_supplementary_elections():
+    row = _candidato(2024, "11")
+    row["CD_ELEICAO"] = "6286"
+    assert _eleito(row, 2024, None) is None
+    row.pop("CD_ELEICAO")
+    assert _eleito(row, 2024, None) is None
+
+
+@pytest.mark.asyncio
+async def test_elected_import_scope_preview_limit_and_rerun(db_session, monkeypatch, httpx_mock):
+    import csv
+    from sqlalchemy import func, select
+    from sqlalchemy.ext.asyncio import async_sessionmaker
+    from app.workers import sync_eleitos_tse as importer
+
+    rows = [_candidato(2024, "11") for _ in range(3)]
+    for i, row in enumerate(rows):
+        row["SQ_CANDIDATO"] = str(i + 1)
+    rows[0]["SG_UF"] = "RJ"
+    stream = io.StringIO()
+    writer = csv.DictWriter(stream, fieldnames=list(rows[0]), delimiter=";")
+    writer.writeheader()
+    writer.writerows(rows)
+    payload = io.BytesIO()
+    with zipfile.ZipFile(payload, "w") as z:
+        z.writestr("consulta_cand_2024_BRASIL.csv", stream.getvalue().encode("latin-1"))
+    for _ in range(3):
+        httpx_mock.add_response(content=payload.getvalue())
+    monkeypatch.setattr(importer, "async_session", async_sessionmaker(db_session.bind, expire_on_commit=False))
+
+    assert await importer._sync_eleitos_tse(2024, uf="SP", limit=1, dry_run=True) == 1
+    assert await db_session.scalar(select(func.count(Politico.id))) == 0
+    assert await importer._sync_eleitos_tse(2024, uf="SP", limit=1) == 1
+    assert await db_session.scalar(select(func.count(Politico.id))) == 1
+    p = (await db_session.execute(select(Politico))).scalar_one()
+    assert (p.estado, p.id_externo_tse) == ("SP", "2")
+    assert await importer._sync_eleitos_tse(2024, uf="SP", limit=1) == 1
+    assert await db_session.scalar(select(func.count(Politico.id))) == 1
 
 
 def test_finance_csv_does_not_double_count_brasil_and_uf():
@@ -95,8 +136,8 @@ def test_finance_unknown_columns_are_not_zeros():
 
 
 def test_finance_match_is_unambiguous_and_limit_is_not_revenue():
-    assert _match_nome("José", [{"nomeUrna": "José Silva"}]) is None
-    assert _match_nome("José", [{"nomeUrna": "José"}, {"nomeUrna": "José"}]) is None
+    assert _match_nome("JosÃ©", [{"nomeUrna": "JosÃ© Silva"}]) is None
+    assert _match_nome("JosÃ©", [{"nomeUrna": "JosÃ©"}, {"nomeUrna": "JosÃ©"}]) is None
     parsed = _parse_detail({"gastoCampanha": 5000, "gastoCampanha1T": 1000}, 1, 2022, "senador")
     assert parsed["total_receitas"] is None
     assert parsed["total_despesas"] is None
