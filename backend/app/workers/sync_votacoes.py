@@ -259,15 +259,17 @@ async def _sync_votacoes_batch(
     data_inicio: str | None = None,
     data_fim: str | None = None,
 ) -> int:
-    """Sync votacoes in 90-day chunks to avoid API limits."""
-    end = date.fromisoformat(data_fim) if data_fim else min(date.today(), date(2025, 12, 31))
-    start = date.fromisoformat(data_inicio) if data_inicio else date(2025, 2, 1)
+    """Sync votacoes em blocos de até 90 dias, sem atravessar a virada do ano."""
+    # Padrão: últimos 30 dias. Antes ficava preso em fev–dez/2025 e nunca pegava o ano corrente.
+    end = date.fromisoformat(data_fim) if data_fim else date.today()
+    start = date.fromisoformat(data_inicio) if data_inicio else end - timedelta(days=30)
     chunk_days = 90
     total = 0
 
     current = start
-    while current < end:
-        chunk_end = min(current + timedelta(days=chunk_days), end)
+    while current <= end:
+        # A API da Câmara exige início e fim no mesmo ano
+        chunk_end = min(current + timedelta(days=chunk_days), end, date(current.year, 12, 31))
         count = await _sync_votacoes_chunk(current.isoformat(), chunk_end.isoformat())
         total += count
         logger.info("Chunk %s to %s: %d votacoes", current.isoformat(), chunk_end.isoformat(), count)

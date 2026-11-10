@@ -67,7 +67,7 @@ function Metric({ label, value, note }: { label: string; value: string; note?: s
 }
 
 export default function PainelDados() {
-  const { token, isAuthenticated } = useAuth();
+  const { token, isAuthenticated, pronto } = useAuth();
   const router = useRouter();
   const [uf, setUf] = useState("");
   const [dados, setDados] = useState<Cobertura | null>(null);
@@ -76,8 +76,8 @@ export default function PainelDados() {
   const [versao, setVersao] = useState(0);
 
   useEffect(() => {
-    if (!isAuthenticated) router.push("/login");
-  }, [isAuthenticated, router]);
+    if (pronto && !isAuthenticated) router.push("/login");
+  }, [pronto, isAuthenticated, router]);
 
   useEffect(() => {
     if (!token || !isAuthenticated) return;
@@ -242,7 +242,12 @@ export default function PainelDados() {
             </div>
 
             <section className="rounded-xl border border-border bg-card p-5">
-              <h2 className="font-semibold text-lg mb-1">Últimas sincronizações registradas</h2>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="font-semibold text-lg mb-1">Últimas sincronizações registradas</h2>
+                <Link href="/admin/sincronizacao" className="text-sm text-civic-blue-light dark:text-civic-blue underline underline-offset-2">
+                  Rodar sincronização
+                </Link>
+              </div>
               <p className="text-xs text-muted-foreground mb-4">
                 Registros começam após a implantação do histórico. Ausência de log não prova que uma fonte nunca foi atualizada.
               </p>

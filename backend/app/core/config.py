@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/clareza_no_voto"
     REDIS_URL: str = "redis://localhost:6379/0"
     DATABASE_DISABLE_POOL: bool = False
+    # Liga o agendador da rotina diária de sincronização dentro da API
+    SYNC_AGENDADOR: bool = True
     SECRET_KEY: str = "dev-secret-key-change-in-production"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440  # 24 hours
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7

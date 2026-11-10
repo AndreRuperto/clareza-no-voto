@@ -15,42 +15,18 @@ try:
         "app.workers.sync_presenca_senado",
         "app.workers.sync_indicadores",
         "app.workers.sync_eleitos_tse",
+        "app.workers.painel_jobs",
     )
     from app.services.sync_audit import registrar_sinais_celery
     registrar_sinais_celery()
 
+    # A rotina diária (votações, presença, orientações, gastos, ética, cadastro) é um job só,
+    # o mesmo do painel /admin/sincronizacao. O beat confere de hora em hora se ela está devida;
+    # a API tem um agendador equivalente, e o registro no banco impede rodar duas vezes.
     celery_app.conf.beat_schedule = {
-        "sync-camara-daily": {
-            "task": "app.workers.sync_camara.sync_deputados",
-            "schedule": 86400.0,
-        },
-        "sync-senado-daily": {
-            "task": "app.workers.sync_senado.sync_senadores",
-            "schedule": 86400.0,
-        },
-        "sync-gastos-camara-daily": {
-            "task": "app.workers.sync_gastos.sync_gastos_camara",
-            "schedule": 86400.0,
-        },
-        "sync-votacoes-daily": {
-            "task": "app.workers.sync_votacoes.sync_votacoes_camara",
-            "schedule": 86400.0,
-        },
-        "sync-orientacoes-daily": {
-            "task": "app.workers.sync_orientacoes.sync_orientacoes_camara",
-            "schedule": 86400.0,
-        },
-        "sync-etica-daily": {
-            "task": "app.workers.sync_etica.sync_etica_camara",
-            "schedule": 86400.0,
-        },
-        "sync-presenca-camara-daily": {
-            "task": "app.workers.sync_presenca.sync_presenca_camara",
-            "schedule": 86400.0,
-        },
-        "sync-presenca-senado-daily": {
-            "task": "app.workers.sync_presenca_senado.sync_presenca_senado",
-            "schedule": 86400.0,
+        "rotina-diaria-se-devida": {
+            "task": "app.workers.painel_jobs.rotina_se_devida",
+            "schedule": 3600.0,
         },
         "sync-indicadores-weekly": {
             "task": "app.workers.sync_indicadores.sync_indicadores_ibge",

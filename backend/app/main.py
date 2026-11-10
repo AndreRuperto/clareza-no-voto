@@ -1,3 +1,6 @@
+import asyncio
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -7,13 +10,28 @@ from app.api.routes.auth import router as auth_router
 from app.api.routes.feed import router as feed_router
 from app.api.routes.politicos import router as politicos_router
 from app.api.routes.rankings import router as rankings_router
+from app.api.routes.sincronizacao import router as sincronizacao_router
 from app.api.routes.sync import router as sync_router
 from app.core.config import settings
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Agendador da rotina diária dentro da própria API: não depende de GitHub Actions nem de worker
+    tarefa = None
+    if settings.SYNC_AGENDADOR:
+        from app.services.sync_jobs import agendador
+        tarefa = asyncio.create_task(agendador())
+    yield
+    if tarefa:
+        tarefa.cancel()
+
 
 app = FastAPI(
     title="Clareza no Voto API",
     description="API para transparencia politica brasileira",
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 _origins = {o.strip() for o in settings.CORS_ORIGINS.split(",") if o.strip()}
@@ -34,6 +52,7 @@ app.include_router(admin_router)
 app.include_router(data_quality_router)
 app.include_router(public_router)
 app.include_router(sync_router)
+app.include_router(sincronizacao_router)
 
 
 @app.middleware("http")

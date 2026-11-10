@@ -8,6 +8,7 @@ import asyncio
 import logging
 import unicodedata
 from collections.abc import Callable
+from datetime import date
 
 import httpx
 from sqlalchemy import select
@@ -70,6 +71,7 @@ LOTE = 200
 async def _sync_orientacoes_camara(
     limite: int | None = None,
     progresso: Callable[[int, int], None] | None = None,
+    desde: date | None = None,
 ) -> int:
     """Busca orientações das votações da Câmara que ainda não têm nenhuma registrada.
 
@@ -90,6 +92,8 @@ async def _sync_orientacoes_camara(
             .where(Votacao.id.not_in(ja_tem))
             .order_by(Votacao.data.desc())
         )
+        if desde:  # rotina diária: só as votações recentes, não as ~28 mil antigas sem orientação
+            stmt = stmt.where(Votacao.data >= desde)
         if limite:
             stmt = stmt.limit(limite)
         pendentes = (await db.execute(stmt)).all()

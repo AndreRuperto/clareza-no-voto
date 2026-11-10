@@ -1,0 +1,487 @@
+"""Jobs de sincronização disparados pelo painel /admin/sincronizacao e pelo agendador diário.
+
+Cada execução fica registrada em `sync_executions` (status, passo atual, executor, erros).
+Quem roda o job, em ordem de preferência:
+  1. o worker Celery (serviço separado no Railway), se responder ao ping;
+  2. a própria API, em segundo plano (asyncio), quando não há worker disponível.
+O mesmo job também pode ser rodado por linha de comando, por exemplo num Cron do Railway:
+  python -m app.services.sync_jobs rotina_diaria
+"""
+import asyncio
+import logging
+import uuid
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta, timezone
+
+from sqlalchemy import or_, select, update
+
+logger = logging.getLogger(__name__)
+
+INICIO_MANDATO = date(2023, 2, 1)
+ATIVOS = ("na_fila", "executando")
+# Uma execução ativa sem sinal de vida por este tempo é considerada interrompida (deploy, queda)
+SEM_SINAL = timedelta(minutes=5)
+BATIMENTO_SEGUNDOS = 60
+INTERVALO_ROTINA = timedelta(hours=24)
+
+Progresso = Callable[[str], Awaitable[None]]
+
+
+@dataclass(frozen=True)
+class Job:
+    chave: str
+    titulo: str
+    descricao: str
+    executar: Callable[..., Awaitable[dict]]
+    aceita_periodo: bool = False
+    periodo_padrao: int | None = None
+
+
+def _agora() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def meses(inicio: date, fim: date):
+    """Blocos mensais [ini, fim]; a API da Câmara exige início e fim no mesmo ano."""
+    d = inicio
+    while d <= fim:
+        prox = (d.replace(day=28) + timedelta(days=4)).replace(day=1)
+        yield d.isoformat(), min(prox - timedelta(days=1), fim).isoformat()
+        d = prox
+
+
+def _janela(dias: int | None, padrao: int) -> tuple[date, date]:
+    fim = date.today()
+    inicio = fim - timedelta(days=dias or padrao)
+    return max(inicio, INICIO_MANDATO), fim
+
+
+class Passos:
+    """Roda passos isolados: a falha de um é registrada e os seguintes continuam."""
+
+    def __init__(self, progresso: Progresso):
+        self.progresso = progresso
+        self.registros = 0
+        self.erros: list[str] = []
+        self.ok = 0
+
+    async def __call__(self, nome: str, coro_fn: Callable[[], Awaitable]):
+        await self.progresso(nome)
+        try:
+            r = await coro_fn()
+            if isinstance(r, int):
+                self.registros += r
+            self.ok += 1
+        except Exception as e:  # noqa: BLE001 — um passo nunca derruba o job inteiro
+            logger.exception("Passo %s falhou", nome)
+            self.erros.append(f"{nome}: {type(e).__name__}: {e}"[:300])
+
+    def resultado(self) -> dict:
+        return {"registros": self.registros, "erros": self.erros, "passos_ok": self.ok}
+
+
+# ---------- passos ----------
+
+async def _camara(p: Passos, dias: int | None, padrao: int = 30):
+    from app.workers.sync_presenca import _sync_presenca_camara
+    from app.workers.sync_votacoes import _sync_votacoes_chunk
+
+    ini, fim = _janela(dias, padrao)
+    for a, b in meses(ini, fim):
+        nome = f"Votações da Câmara {a[:7]}"
+
+        async def votacoes(a=a, b=b, nome=nome):
+            ultimo = {"t": 0.0}
+
+            def prog(feitas, total):
+                agora = asyncio.get_running_loop().time()
+                if agora - ultimo["t"] > 10:  # não grava progresso a cada lote
+                    ultimo["t"] = agora
+                    asyncio.ensure_future(p.progresso(f"{nome}: {feitas}/{total}"))
+
+            return await _sync_votacoes_chunk(a, b, progresso=prog)
+
+        await p(nome, votacoes)
+        await p(f"Presença na Câmara {a[:7]}", lambda a=a, b=b: _sync_presenca_camara(data_inicio=a, data_fim=b))
+
+
+async def _senado(p: Passos, dias: int | None, padrao: int = 60):
+    from app.workers.sync_presenca_senado import _sync_presenca_senado
+    from app.workers.sync_votacoes_senado import _sync_votacoes_senado_chunk
+
+    ini, fim = _janela(dias, padrao)
+    for a, b in meses(ini, fim):
+        await p(f"Votações do Senado {a[:7]}", lambda a=a, b=b: _sync_votacoes_senado_chunk(a, b))
+        await p(f"Presença no Senado {a[:7]}", lambda a=a, b=b: _sync_presenca_senado(data_inicio=a, data_fim=b))
+
+
+async def _orientacoes(p: Passos, dias: int | None, padrao: int = 60):
+    from app.workers.sync_orientacoes import _sync_orientacoes_camara
+
+    ini, _ = _janela(dias, padrao)
+
+    async def rodar():
+        async def prog_async(f, t):
+            await p.progresso(f"Orientações das bancadas: {f}/{t}")
+        return await _sync_orientacoes_camara(
+            desde=ini, progresso=lambda f, t: asyncio.ensure_future(prog_async(f, t))
+        )
+
+    await p("Orientações das bancadas", rodar)
+
+
+async def _gastos(p: Passos):
+    from sqlalchemy import func
+
+    from app.core.database import async_session
+    from app.models.politico import Politico
+    from app.workers.sync_gastos import _sync_gastos_batch
+    from app.workers.sync_gastos_senado import _sync_gastos_senado
+
+    async with async_session() as db:
+        total = await db.scalar(select(func.count()).select_from(Politico).where(
+            Politico.cargo_atual == "deputado", Politico.id_externo_camara.isnot(None)))
+    for off in range(0, total or 0, 50):
+        await p(f"Gastos da Câmara: deputados {off + 1}–{min(off + 50, total)} de {total}",
+                lambda off=off: _sync_gastos_batch(offset=off, limit=50))
+    await p("Gastos do Senado", lambda: _sync_gastos_senado(ano=date.today().year))
+
+
+async def _cadastro(p: Passos):
+    from app.workers.sync_camara import _sync_deputados
+    from app.workers.sync_senado import _sync_senadores
+
+    await p("Cadastro de deputados", _sync_deputados)
+    await p("Cadastro de senadores", _sync_senadores)
+
+
+# ---------- jobs ----------
+
+async def job_rotina_diaria(progresso: Progresso, dias: int | None = None) -> dict:
+    p = Passos(progresso)
+    await _camara(p, None)
+    await _senado(p, None)
+    await _orientacoes(p, None)
+    await _gastos(p)
+    from app.workers.sync_etica import _sync_etica_camara
+    await p("Ética (representações na Câmara)", _sync_etica_camara)
+    await _cadastro(p)
+    return p.resultado()
+
+
+async def job_camara(progresso: Progresso, dias: int | None = None) -> dict:
+    p = Passos(progresso)
+    await _camara(p, dias)
+    return p.resultado()
+
+
+async def job_senado(progresso: Progresso, dias: int | None = None) -> dict:
+    p = Passos(progresso)
+    await _senado(p, dias)
+    return p.resultado()
+
+
+async def job_orientacoes(progresso: Progresso, dias: int | None = None) -> dict:
+    p = Passos(progresso)
+    await _orientacoes(p, dias)
+    return p.resultado()
+
+
+async def job_gastos(progresso: Progresso, dias: int | None = None) -> dict:
+    p = Passos(progresso)
+    await _gastos(p)
+    return p.resultado()
+
+
+async def job_cadastro(progresso: Progresso, dias: int | None = None) -> dict:
+    p = Passos(progresso)
+    await _cadastro(p)
+    return p.resultado()
+
+
+async def job_etica(progresso: Progresso, dias: int | None = None) -> dict:
+    from app.workers.sync_etica import _sync_etica_camara
+    p = Passos(progresso)
+    await p("Ética (representações na Câmara)", _sync_etica_camara)
+    return p.resultado()
+
+
+async def job_emendas(progresso: Progresso, dias: int | None = None) -> dict:
+    from app.workers.sync_emendas import _sync_emendas
+    p = Passos(progresso)
+    ano = date.today().year
+    await p(f"Emendas {ano - 1}–{ano}", lambda: _sync_emendas(anos=[ano - 1, ano]))
+    return p.resultado()
+
+
+async def job_noticias(progresso: Progresso, dias: int | None = None) -> dict:
+    from sqlalchemy import func
+
+    from app.core.database import async_session
+    from app.models.politico import Politico
+    from app.workers.sync_noticias import _sync_noticias
+
+    async with async_session() as db:
+        total = await db.scalar(select(func.count()).select_from(Politico).where(
+            Politico.cargo_atual.in_(("deputado", "senador"))))
+    p = Passos(progresso)
+    for off in range(0, total or 0, 50):
+        await p(f"Notícias: políticos {off + 1}–{min(off + 50, total)} de {total}",
+                lambda off=off: _sync_noticias(offset=off, limit=50))
+    return p.resultado()
+
+
+async def job_indicadores(progresso: Progresso, dias: int | None = None) -> dict:
+    from app.workers.sync_indicadores import _sync_indicadores_ibge
+    p = Passos(progresso)
+    await p("Indicadores do IBGE", _sync_indicadores_ibge)
+    return p.resultado()
+
+
+JOBS: dict[str, Job] = {j.chave: j for j in (
+    Job("rotina_diaria", "Atualização diária",
+        "Votações e presença dos últimos 30 dias (Câmara) e 60 dias (Senado), orientações recentes, "
+        "gastos do ano, ética e cadastro. Roda sozinha uma vez por dia.", job_rotina_diaria),
+    Job("camara", "Câmara: votações e presença",
+        "Votações nominais, votos de cada deputado e presença em plenário.", job_camara,
+        aceita_periodo=True, periodo_padrao=30),
+    Job("senado", "Senado: votações e presença",
+        "Votações do plenário, votos de cada senador e presença.", job_senado,
+        aceita_periodo=True, periodo_padrao=60),
+    Job("orientacoes", "Orientações das bancadas",
+        "Como cada partido, bloco e o governo orientaram o voto nas votações da Câmara.", job_orientacoes,
+        aceita_periodo=True, periodo_padrao=60),
+    Job("gastos", "Gastos da cota parlamentar",
+        "Despesas do ano corrente de deputados e senadores.", job_gastos),
+    Job("cadastro", "Cadastro de parlamentares",
+        "Dados pessoais, partido, foto e mandato de deputados e senadores.", job_cadastro),
+    Job("etica", "Ética", "Representações e processos no Conselho de Ética da Câmara.", job_etica),
+    Job("emendas", "Emendas parlamentares", "Emendas do ano corrente e do anterior.", job_emendas),
+    Job("noticias", "Notícias", "Notícias recentes sobre deputados e senadores.", job_noticias),
+    Job("indicadores", "Indicadores do IBGE", "PIB, população e indicadores sociais por estado.", job_indicadores),
+)}
+
+
+# ---------- registro e execução ----------
+
+async def _atualizar(execucao_id: int, **campos):
+    from app.core.database import async_session
+    from app.models.sync_execution import SyncExecution
+
+    async with async_session() as db:
+        await db.execute(update(SyncExecution).where(SyncExecution.id == execucao_id).values(**campos))
+        await db.commit()
+
+
+async def em_andamento(chave: str | None = None):
+    """Execuções do painel ativas e com sinal de vida recente."""
+    from app.core.database import async_session
+    from app.models.sync_execution import SyncExecution
+
+    limite = _agora() - SEM_SINAL
+    async with async_session() as db:
+        stmt = select(SyncExecution).where(
+            SyncExecution.status.in_(ATIVOS),
+            SyncExecution.source.in_(list(JOBS)),
+            or_(SyncExecution.heartbeat_at >= limite, SyncExecution.started_at >= limite),
+        )
+        if chave:
+            stmt = stmt.where(SyncExecution.source == chave)
+        return list((await db.execute(stmt.order_by(SyncExecution.id.desc()))).scalars())
+
+
+async def marcar_interrompidas() -> int:
+    """Execuções ativas sem sinal de vida (o processo caiu ou houve deploy) viram 'interrompido'."""
+    from app.core.database import async_session
+    from app.models.sync_execution import SyncExecution
+
+    limite = _agora() - SEM_SINAL
+    async with async_session() as db:
+        r = await db.execute(
+            update(SyncExecution)
+            .where(
+                SyncExecution.status.in_(ATIVOS),
+                SyncExecution.source.in_(list(JOBS)),
+                or_(SyncExecution.heartbeat_at.is_(None), SyncExecution.heartbeat_at < limite),
+                SyncExecution.started_at < limite,
+            )
+            .values(status="interrompido", finished_at=_agora(),
+                    error_message="Execução parou sem terminar (reinício ou deploy do serviço).")
+        )
+        await db.commit()
+        return r.rowcount or 0
+
+
+async def executar(execucao_id: int, chave: str, dias: int | None = None, executor: str = "api") -> dict:
+    """Roda o job registrado em `execucao_id`, mantendo status, passo atual e batimento."""
+    job = JOBS[chave]
+    await _atualizar(execucao_id, status="executando", executor=executor,
+                     heartbeat_at=_agora(), progresso="Começando")
+
+    async def progresso(texto: str):
+        await _atualizar(execucao_id, progresso=texto[:300], heartbeat_at=_agora())
+
+    async def batimento():
+        while True:
+            await asyncio.sleep(BATIMENTO_SEGUNDOS)
+            try:
+                await _atualizar(execucao_id, heartbeat_at=_agora())
+            except Exception:  # noqa: BLE001
+                logger.warning("Falha ao registrar batimento da execução %s", execucao_id)
+
+    pulso = asyncio.create_task(batimento())
+    try:
+        resultado = await job.executar(progresso, dias=dias)
+        erros = resultado["erros"]
+        status = "sucesso" if not erros else ("parcial" if resultado["passos_ok"] else "erro")
+        await _atualizar(
+            execucao_id, status=status, records=resultado["registros"], finished_at=_agora(),
+            progresso=f"{resultado['passos_ok']} passos concluídos, {len(erros)} com erro",
+            error_message=("\n".join(erros))[:2000] or None,
+        )
+        return resultado
+    except Exception as e:  # noqa: BLE001
+        logger.exception("Job %s falhou", chave)
+        await _atualizar(execucao_id, status="erro", finished_at=_agora(),
+                         error_message=f"{type(e).__name__}: {e}"[:2000])
+        raise
+    finally:
+        pulso.cancel()
+
+
+async def registrar(chave: str, origem: str, dias: int | None = None) -> int:
+    """Confere se o job já está rodando e cria o registro 'na_fila'. Devolve o id da execução."""
+    from app.core.database import async_session
+    from app.models.sync_execution import SyncExecution
+
+    if chave not in JOBS:
+        raise KeyError(chave)
+    await marcar_interrompidas()
+    ativos = await em_andamento(chave)
+    if ativos:
+        raise JaEmAndamento(ativos[0])
+    async with async_session() as db:
+        ex = SyncExecution(source=chave, origin=origem, status="na_fila", task_id=uuid.uuid4().hex,
+                           started_at=_agora(), heartbeat_at=_agora(),
+                           progresso=f"Período: últimos {dias} dias" if dias else None)
+        db.add(ex)
+        await db.commit()
+        return ex.id
+
+
+class JaEmAndamento(Exception):
+    def __init__(self, execucao):
+        self.execucao = execucao
+
+
+_tarefas_locais: set[asyncio.Task] = set()
+
+
+def _worker_celery_disponivel() -> bool:
+    try:
+        from app.workers.celery_app import celery_app
+        if celery_app is None:
+            return False
+        # Antes do ping do Celery (que fica tentando reconectar), confere o Redis com prazo curto
+        import redis
+
+        from app.core.config import settings
+        redis.Redis.from_url(settings.REDIS_URL, socket_connect_timeout=1, socket_timeout=1).ping()
+        return bool(celery_app.control.ping(timeout=1.0))
+    except Exception:  # noqa: BLE001 — Redis fora do ar, sem worker etc.
+        return False
+
+
+async def disparar(chave: str, origem: str = "painel", dias: int | None = None) -> dict:
+    """Registra e inicia um job. Usa o worker Celery se houver; senão roda na própria API."""
+    execucao_id = await registrar(chave, origem, dias)
+
+    executor = "api"
+    motivo_fallback = None
+    try:  # o ping do Celery pode demorar para conectar; o clique não espera mais que isso
+        worker_ok = await asyncio.wait_for(asyncio.to_thread(_worker_celery_disponivel), timeout=3)
+    except asyncio.TimeoutError:
+        worker_ok = False
+    if worker_ok:
+        try:
+            from app.workers.celery_app import celery_app
+            celery_app.send_task("app.workers.painel_jobs.executar_job",
+                                 kwargs={"execucao_id": execucao_id, "chave": chave, "dias": dias})
+            executor = "celery"
+        except Exception as e:  # noqa: BLE001
+            motivo_fallback = f"Fila Celery falhou ({type(e).__name__}); rodando na API"
+    else:
+        motivo_fallback = "Nenhum worker Celery respondeu; rodando na API"
+
+    if executor == "api":
+        await _atualizar(execucao_id, executor="api", progresso=motivo_fallback)
+        tarefa = asyncio.create_task(executar(execucao_id, chave, dias, executor="api"))
+        _tarefas_locais.add(tarefa)
+        tarefa.add_done_callback(_tarefas_locais.discard)
+
+    return {"execucao_id": execucao_id, "job": chave, "executor": executor, "aviso": motivo_fallback}
+
+
+async def rotina_devida() -> bool:
+    """A rotina diária está devida se nenhuma começou nas últimas 24 h (exceto as interrompidas)."""
+    from app.core.database import async_session
+    from app.models.sync_execution import SyncExecution
+
+    async with async_session() as db:
+        ultima = await db.scalar(
+            select(SyncExecution.started_at)
+            .where(SyncExecution.source == "rotina_diaria",
+                   SyncExecution.status.notin_(("interrompido",)))
+            .order_by(SyncExecution.started_at.desc()).limit(1)
+        )
+    if ultima is None:
+        return True
+    if ultima.tzinfo is None:
+        ultima = ultima.replace(tzinfo=timezone.utc)
+    return _agora() - ultima >= INTERVALO_ROTINA
+
+
+async def agendador(intervalo_segundos: int = 900):
+    """Laço da API: a cada 15 min, dispara a rotina diária se ela estiver devida."""
+    await asyncio.sleep(60)  # deixa a API subir antes
+    while True:
+        try:
+            await marcar_interrompidas()
+            if await rotina_devida():
+                r = await disparar("rotina_diaria", origem="agendado")
+                logger.info("Rotina diária disparada: %s", r)
+        except JaEmAndamento:
+            pass
+        except Exception:  # noqa: BLE001 — o agendador nunca pode morrer
+            logger.exception("Falha no agendador de sincronização")
+        await asyncio.sleep(intervalo_segundos)
+
+
+async def rodar_aqui(chave: str, origem: str, executor: str, dias: int | None = None) -> dict | None:
+    """Registra e roda o job no processo atual (Cron do Railway, beat do Celery). None se já roda."""
+    try:
+        execucao_id = await registrar(chave, origem, dias)
+    except JaEmAndamento:
+        return None
+    return await executar(execucao_id, chave, dias, executor=executor)
+
+
+async def _rodar_cli(chave: str, dias: int | None):
+    if chave == "rotina_diaria" and not await rotina_devida():
+        print("A rotina diária já rodou nas últimas 24 h; nada a fazer.")
+        return
+    r = await rodar_aqui(chave, "cron", "cron", dias)
+    if r is None:
+        print(f"{chave} já está em andamento; nada a fazer.")
+    else:
+        print(f"{chave}: {r['registros']} registros, {r['passos_ok']} passos ok, {len(r['erros'])} erros")
+
+
+if __name__ == "__main__":
+    import sys
+
+    logging.basicConfig(level=logging.INFO)
+    chave = sys.argv[1] if len(sys.argv) > 1 else "rotina_diaria"
+    dias = int(sys.argv[2]) if len(sys.argv) > 2 else None
+    asyncio.run(_rodar_cli(chave, dias))

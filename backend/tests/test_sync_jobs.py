@@ -1,0 +1,201 @@
+"""Jobs do painel de sincronização: disparo, fallback para a API, trava, interrupção e rotas."""
+import asyncio
+from datetime import date, datetime, timedelta, timezone
+
+import pytest
+from sqlalchemy import select
+
+from app.core.auth import create_access_token, hash_password
+from app.models.sync_execution import SyncExecution
+from app.models.usuario import Usuario
+from app.services import sync_jobs
+from tests.conftest import TestAsyncSession
+
+
+@pytest.fixture
+def jobs_falsos(monkeypatch):
+    """Troca os jobs reais por falsos controláveis e desliga o Celery."""
+    liberar = asyncio.Event()
+
+    async def ok(progresso, dias=None):
+        p = sync_jobs.Passos(progresso)
+
+        async def passo():
+            return 7
+
+        await p("passo único", passo)
+        return p.resultado()
+
+    async def metade(progresso, dias=None):
+        p = sync_jobs.Passos(progresso)
+
+        async def bom():
+            return 3
+
+        async def ruim():
+            raise RuntimeError("API fora do ar")
+
+        await p("bom", bom)
+        await p("ruim", ruim)
+        return p.resultado()
+
+    async def lento(progresso, dias=None):
+        await liberar.wait()
+        return {"registros": 0, "erros": [], "passos_ok": 1}
+
+    jobs = {
+        "ok": sync_jobs.Job("ok", "Ok", "", ok),
+        "metade": sync_jobs.Job("metade", "Metade", "", metade),
+        "lento": sync_jobs.Job("lento", "Lento", "", lento),
+        "rotina_diaria": sync_jobs.Job("rotina_diaria", "Rotina", "", ok),
+    }
+    monkeypatch.setattr(sync_jobs, "JOBS", jobs)
+    monkeypatch.setattr(sync_jobs, "_worker_celery_disponivel", lambda: False)
+    monkeypatch.setattr("app.core.database.async_session", TestAsyncSession)
+    return liberar
+
+
+async def _execucao(id_):
+    async with TestAsyncSession() as db:
+        return await db.get(SyncExecution, id_)
+
+
+async def _esperar_fim(id_, tentativas=100):
+    for _ in range(tentativas):
+        e = await _execucao(id_)
+        if e.status not in sync_jobs.ATIVOS:
+            return e
+        await asyncio.sleep(0.02)
+    raise AssertionError("job não terminou")
+
+
+async def test_sem_worker_roda_na_api_e_registra(jobs_falsos):
+    r = await sync_jobs.disparar("ok")
+    assert r["executor"] == "api"
+    assert "worker" in r["aviso"]
+    e = await _esperar_fim(r["execucao_id"])
+    assert (e.status, e.records, e.executor, e.origin) == ("sucesso", 7, "api", "painel")
+    assert e.finished_at is not None
+
+
+async def test_passo_com_erro_nao_derruba_os_outros(jobs_falsos):
+    r = await sync_jobs.disparar("metade")
+    e = await _esperar_fim(r["execucao_id"])
+    assert e.status == "parcial"
+    assert e.records == 3
+    assert "ruim: RuntimeError: API fora do ar" in e.error_message
+
+
+async def test_nao_roda_o_mesmo_job_duas_vezes(jobs_falsos):
+    r = await sync_jobs.disparar("lento")
+    with pytest.raises(sync_jobs.JaEmAndamento):
+        await sync_jobs.disparar("lento")
+    jobs_falsos.set()
+    assert (await _esperar_fim(r["execucao_id"])).status == "sucesso"
+    # depois de terminar, pode rodar de novo
+    r2 = await sync_jobs.disparar("lento")
+    assert (await _esperar_fim(r2["execucao_id"])).status == "sucesso"
+
+
+async def test_execucao_sem_sinal_de_vida_vira_interrompida(jobs_falsos):
+    velho = datetime.now(timezone.utc) - timedelta(minutes=30)
+    async with TestAsyncSession() as db:
+        db.add(SyncExecution(source="ok", origin="painel", status="executando",
+                             started_at=velho, heartbeat_at=velho))
+        await db.commit()
+    assert await sync_jobs.marcar_interrompidas() == 1
+    # e não bloqueia um disparo novo
+    r = await sync_jobs.disparar("ok")
+    assert (await _esperar_fim(r["execucao_id"])).status == "sucesso"
+
+
+async def test_celery_disponivel_envia_para_a_fila(jobs_falsos, monkeypatch):
+    enviados = []
+
+    class FakeCelery:
+        def send_task(self, nome, kwargs):
+            enviados.append((nome, kwargs))
+
+    monkeypatch.setattr(sync_jobs, "_worker_celery_disponivel", lambda: True)
+    monkeypatch.setattr("app.workers.celery_app.celery_app", FakeCelery())
+    r = await sync_jobs.disparar("ok", dias=10)
+    assert r["executor"] == "celery"
+    assert enviados == [("app.workers.painel_jobs.executar_job",
+                         {"execucao_id": r["execucao_id"], "chave": "ok", "dias": 10})]
+    assert (await _execucao(r["execucao_id"])).status == "na_fila"
+
+
+async def test_fila_com_erro_cai_para_a_api(jobs_falsos, monkeypatch):
+    class Quebrado:
+        def send_task(self, *a, **k):
+            raise ConnectionError("redis")
+
+    monkeypatch.setattr(sync_jobs, "_worker_celery_disponivel", lambda: True)
+    monkeypatch.setattr("app.workers.celery_app.celery_app", Quebrado())
+    r = await sync_jobs.disparar("ok")
+    assert r["executor"] == "api"
+    assert "Celery falhou" in r["aviso"]
+    assert (await _esperar_fim(r["execucao_id"])).status == "sucesso"
+
+
+async def test_rotina_devida(jobs_falsos):
+    assert await sync_jobs.rotina_devida()
+    r = await sync_jobs.disparar("rotina_diaria", origem="agendado")
+    await _esperar_fim(r["execucao_id"])
+    assert not await sync_jobs.rotina_devida()
+
+
+def test_meses_respeitam_a_virada_do_ano():
+    assert list(sync_jobs.meses(date(2025, 12, 20), date(2026, 1, 10))) == [
+        ("2025-12-20", "2025-12-31"), ("2026-01-01", "2026-01-10"),
+    ]
+
+
+async def test_votacoes_padrao_pega_o_ano_corrente(monkeypatch):
+    import app.workers.sync_votacoes as sv
+
+    blocos = []
+
+    async def chunk(a, b, progresso=None):
+        blocos.append((a, b))
+        return 0
+
+    monkeypatch.setattr(sv, "_sync_votacoes_chunk", chunk)
+    await sv._sync_votacoes_batch()
+    hoje = date.today()
+    assert blocos[-1][1] == hoje.isoformat()
+    assert all(a[:4] == b[:4] for a, b in blocos)  # nunca atravessa o ano
+
+
+@pytest.fixture
+async def admin_headers(db_session):
+    u = Usuario(email="adm@x.org", senha_hash=hash_password("x"), nome="Adm", is_admin=True)
+    db_session.add(u)
+    await db_session.commit()
+    await db_session.refresh(u)
+    return {"Authorization": f"Bearer {create_access_token(u.id)}"}
+
+
+async def test_rotas_do_painel(client, admin_headers, jobs_falsos):
+    assert (await client.get("/admin/sincronizacao")).status_code in (401, 403)
+
+    r = await client.post("/admin/sincronizacao/ok", headers=admin_headers)
+    assert r.status_code == 202
+    await _esperar_fim(r.json()["execucao_id"])
+
+    assert (await client.post("/admin/sincronizacao/nao-existe", headers=admin_headers)).status_code == 404
+
+    jobs_falsos.clear()
+    r = await client.post("/admin/sincronizacao/lento", headers=admin_headers)
+    conflito = await client.post("/admin/sincronizacao/lento", headers=admin_headers)
+    assert conflito.status_code == 409
+    jobs_falsos.set()
+    await _esperar_fim(r.json()["execucao_id"])
+
+    painel = (await client.get("/admin/sincronizacao", headers=admin_headers)).json()
+    assert {j["chave"] for j in painel["jobs"]} == {"ok", "metade", "lento", "rotina_diaria"}
+    ok = next(j for j in painel["jobs"] if j["chave"] == "ok")
+    assert ok["ultima"]["status"] == "sucesso" and ok["em_andamento"] is None
+    assert painel["rotina_devida"] is True
+    async with TestAsyncSession() as db:
+        assert len((await db.execute(select(SyncExecution))).scalars().all()) == 2  # o 409 não cria registro

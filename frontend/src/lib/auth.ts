@@ -14,6 +14,8 @@ export interface AuthContextType {
   login: (token: string, refreshToken: string) => void;
   logout: () => void;
   isAuthenticated: boolean;
+  /** true depois que o token salvo foi lido (evita redirecionar para o login antes disso) */
+  pronto: boolean;
 }
 
 export const AuthContext = createContext<AuthContextType>({
@@ -22,6 +24,7 @@ export const AuthContext = createContext<AuthContextType>({
   login: () => {},
   logout: () => {},
   isAuthenticated: false,
+  pronto: false,
 });
 
 export const useAuth = () => useContext(AuthContext);
