@@ -176,22 +176,32 @@ export default function DashboardPage() {
             {loading ? (
               <SkeletonTable />
             ) : tab === "gastos" ? (
+              <>
+              <p className="mb-3 text-sm text-muted-foreground">
+                Soma da cota parlamentar registrada desde 2023. Senadores e deputados têm cotas diferentes,
+                que também variam por estado.
+              </p>
               <RankingTable
                 data={gastosData}
                 valueKey="total_gastos"
-                valueLabel="Total Gastos"
+                valueLabel="Total gasto"
+                barLabel="Comparado ao maior gasto da lista"
                 formatValue={(v) =>
                   `R$ ${Number(v).toLocaleString("pt-BR", {
                     minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
                   })}`
                 }
               />
+              </>
             ) : (
               <RankingTable
                 data={presencaData}
                 valueKey="percentual"
-                valueLabel="Presença %"
-                formatValue={(v) => `${v}%`}
+                valueLabel="Presença"
+                barLabel="Sessões com presença"
+                maxValue={100}
+                formatValue={(v) => `${Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`}
               />
             )}
           </div>
