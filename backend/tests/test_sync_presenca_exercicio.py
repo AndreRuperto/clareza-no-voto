@@ -89,3 +89,50 @@ async def test_limpeza_apaga_so_faltas_fora_do_exercicio(monkeypatch):
     async with TestAsyncSession() as db:
         restantes = set((await db.execute(select(Presenca.politico_id, Presenca.presente))).all())
     assert restantes == {(em, False), (lic, True), (sen, False)}
+
+
+def test_so_sessoes_do_plenario_contam():
+    plen = {"orgaos": [{"sigla": "PLEN"}], "situacao": "Encerrada"}
+    comissao = {"orgaos": [{"sigla": "CFT"}], "situacao": "Encerrada"}
+    cancelada = {"orgaos": [{"sigla": "PLEN"}], "situacao": "Cancelada"}
+    assert sp._eh_sessao_do_plenario(plen)
+    assert not sp._eh_sessao_do_plenario(comissao)
+    assert not sp._eh_sessao_do_plenario(cancelada)
+
+
+async def test_limpeza_apaga_reunioes_de_comissao(monkeypatch):
+    em, _, _, sen = await _deputados()
+    dia = date(2026, 10, 7)
+    async with TestAsyncSession() as db:
+        db.add_all([
+            Presenca(politico_id=em, sessao_id="100", data=dia, presente=True),   # Plenário
+            Presenca(politico_id=em, sessao_id="200", data=dia, presente=True),   # comissão
+            Presenca(politico_id=em, sessao_id="201", data=dia, presente=False),  # comissão
+            Presenca(politico_id=sen, sessao_id="sen-1", data=dia, presente=False),
+        ])
+        await db.commit()
+
+    async def eventos(ini, fim):
+        return [{"id": 100}]
+
+    monkeypatch.setattr(sp, "fetch_eventos_plenario", eventos)
+    monkeypatch.setattr("app.core.database.async_session", TestAsyncSession)
+
+    assert await sp._limpar_sessoes_fora_plenario("2026-10-01", "2026-10-31") == 2
+    async with TestAsyncSession() as db:
+        restantes = set((await db.execute(select(Presenca.sessao_id))).scalars())
+    assert restantes == {"100", "sen-1"}
+
+
+async def test_limpeza_sem_sessoes_do_plenario_nao_apaga(monkeypatch):
+    em, *_ = await _deputados()
+    async with TestAsyncSession() as db:
+        db.add(Presenca(politico_id=em, sessao_id="200", data=date(2026, 1, 10), presente=False))
+        await db.commit()
+
+    async def vazio(ini, fim):
+        return []
+
+    monkeypatch.setattr(sp, "fetch_eventos_plenario", vazio)
+    monkeypatch.setattr("app.core.database.async_session", TestAsyncSession)
+    assert await sp._limpar_sessoes_fora_plenario("2026-01-01", "2026-01-31") == 0

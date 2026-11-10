@@ -12,6 +12,13 @@ logger = logging.getLogger(__name__)
 # Câmara event type codes for plenary sessions
 # 110 = Sessão Deliberativa, 112 = Reunião Deliberativa
 PLENARY_EVENT_TYPES = [110, 112]
+# Só conta o Plenário: reuniões de comissão contavam como falta para todos os não membros
+SIGLA_PLENARIO = "PLEN"
+
+
+def _eh_sessao_do_plenario(evento: dict) -> bool:
+    orgaos = {o.get("sigla") for o in evento.get("orgaos") or []}
+    return SIGLA_PLENARIO in orgaos and "cancelad" not in (evento.get("situacao") or "").lower()
 
 
 async def fetch_eventos_plenario(data_inicio: str, data_fim: str) -> list[dict]:
@@ -35,7 +42,7 @@ async def fetch_eventos_plenario(data_inicio: str, data_fim: str) -> list[dict]:
                 response = await client.get(url, params=params)
                 response.raise_for_status()
                 data = response.json()
-                all_eventos.extend(data.get("dados", []))
+                all_eventos.extend(e for e in data.get("dados", []) if _eh_sessao_do_plenario(e))
 
                 links = {link["rel"]: link["href"] for link in data.get("links", [])}
                 if "next" not in links:
@@ -228,6 +235,36 @@ async def _limpar_faltas_fora_exercicio(data_inicio: str, data_fim: str) -> int:
                 apagadas += r.rowcount or 0
             await db.commit()
     logger.info("Faltas fora do exercício apagadas (%s a %s): %d", data_inicio, data_fim, apagadas)
+    return apagadas
+
+
+async def _limpar_sessoes_fora_plenario(data_inicio: str, data_fim: str) -> int:
+    """Apaga presenças e faltas da Câmara gravadas em reuniões de comissão ou sessões canceladas."""
+    from sqlalchemy import delete
+
+    from app.core.database import async_session
+    from app.models.politico import Politico
+    from app.models.presenca import Presenca
+
+    plenario = {str(e["id"]) for e in await fetch_eventos_plenario(data_inicio, data_fim) if e.get("id")}
+    if not plenario:
+        # Recesso ou resposta vazia: sem a lista do Plenário não dá para saber o que apagar
+        logger.info("Sem sessões do Plenário entre %s e %s; nada apagado", data_inicio, data_fim)
+        return 0
+
+    async with async_session() as db:
+        deputados = select(Politico.id).where(Politico.id_externo_camara.isnot(None))
+        r = await db.execute(
+            delete(Presenca).where(
+                Presenca.data >= date.fromisoformat(data_inicio),
+                Presenca.data <= date.fromisoformat(data_fim),
+                Presenca.politico_id.in_(deputados),
+                Presenca.sessao_id.not_in(plenario),
+            )
+        )
+        await db.commit()
+    apagadas = r.rowcount or 0
+    logger.info("Registros fora do Plenário apagados (%s a %s): %d", data_inicio, data_fim, apagadas)
     return apagadas
 
 
