@@ -248,6 +248,133 @@ async def _sync_all_redes():
         logger.info("Updated %d/%d redes sociais", updated, len(records))
 
 
+# ---------- perfis informados pela Câmara ----------
+
+_DOMINIOS = {
+    "instagram.com": "instagram",
+    "twitter.com": "twitter",
+    "x.com": "twitter",
+    "youtube.com": "youtube",
+    "tiktok.com": "tiktok",
+    "facebook.com": "facebook",
+    "fb.com": "facebook",
+}
+# Primeiros segmentos que não são o nome do perfil
+_PREFIXOS = {"channel", "c", "user", "pg", "people", "profile.php", "#!"}
+
+
+def perfil_de_url(url: str) -> tuple[str, str] | None:
+    """Converte a URL de uma rede social em (plataforma, usuário). None se não reconhecer."""
+    from urllib.parse import urlparse
+
+    if not url:
+        return None
+    url = url.strip()
+    if "://" not in url:
+        url = "https://" + url
+    parte = urlparse(url)
+    host = (parte.hostname or "").lower().removeprefix("www.").removeprefix("m.").removeprefix("mobile.")
+    plataforma = _DOMINIOS.get(host)
+    if not plataforma:
+        return None
+    segmentos = [s for s in parte.path.split("/") if s]
+    if plataforma == "youtube" and segmentos and segmentos[0] in ("channel", "c", "user"):
+        segmentos = segmentos[1:]
+    elif segmentos and segmentos[0] in _PREFIXOS:
+        segmentos = segmentos[1:]
+    if not segmentos:
+        return None
+    usuario = segmentos[0].lstrip("@").strip()
+    return (plataforma, usuario) if usuario else None
+
+
+async def _importar_redes_camara(offset: int = 0, limit: int = 50) -> int:
+    """Grava os perfis que cada deputado informa à Câmara (campo redeSocial). Não duplica."""
+    from app.core.config import settings
+    from app.models.politico import Politico
+    from app.workers.sync_votacoes import _get_dados
+
+    async with async_session() as db:
+        deputados = (await db.execute(
+            select(Politico.id, Politico.id_externo_camara)
+            .where(Politico.cargo_atual == "deputado", Politico.id_externo_camara.isnot(None))
+            .order_by(Politico.id).offset(offset).limit(limit)
+        )).all()
+        if not deputados:
+            return 0
+        ids = [d[0] for d in deputados]
+        existentes = {
+            (pid, plat) for pid, plat in (await db.execute(
+                select(RedeSocial.politico_id, RedeSocial.plataforma)
+                .where(RedeSocial.politico_id.in_(ids))
+            )).all()
+        }
+
+        sem = asyncio.Semaphore(6)
+        async with httpx.AsyncClient(timeout=30.0, headers={"Accept": "application/json"}) as client:
+            async def detalhe(id_camara):
+                async with sem:
+                    return await _get_dados(client, f"{settings.CAMARA_API_BASE_URL}/deputados/{id_camara}")
+
+            respostas = await asyncio.gather(
+                *(detalhe(idc) for _, idc in deputados), return_exceptions=True
+            )
+
+        novos = 0
+        falhas = 0
+        for (politico_id, _), dados in zip(deputados, respostas):
+            if isinstance(dados, BaseException) or not isinstance(dados, dict):
+                falhas += 1
+                continue
+            for url in dados.get("redeSocial") or []:
+                perfil = perfil_de_url(url)
+                if not perfil or (politico_id, perfil[0]) in existentes:
+                    continue
+                db.add(RedeSocial(politico_id=politico_id, plataforma=perfil[0], username=perfil[1]))
+                existentes.add((politico_id, perfil[0]))
+                novos += 1
+        await db.commit()
+
+    if falhas == len(deputados):
+        raise RuntimeError(f"A API da Câmara não respondeu para nenhum dos {falhas} deputados")
+    logger.info("Redes da Câmara: %d perfis novos (%d falhas)", novos, falhas)
+    return novos
+
+
+async def _atualizar_seguidores(
+    cargos: tuple[str, ...] = ("deputado", "senador"), offset: int = 0, limit: int = 100
+) -> int:
+    """Atualiza seguidores dos perfis de políticos com esses cargos, em lotes, gravando cada lote."""
+    from datetime import date
+
+    from app.models.politico import Politico
+
+    async with async_session() as db:
+        registros = (await db.execute(
+            select(RedeSocial).join(Politico, Politico.id == RedeSocial.politico_id)
+            .where(Politico.cargo_atual.in_(cargos), RedeSocial.plataforma.in_(tuple(SCRAPERS)))
+            .order_by(RedeSocial.id).offset(offset).limit(limit)
+        )).scalars().all()
+
+        atualizados = 0
+        async with httpx.AsyncClient(follow_redirects=True, timeout=20.0) as client:
+            for rec in registros:
+                if not rec.username:
+                    continue
+                try:
+                    total = await SCRAPERS[rec.plataforma](client, rec.username)
+                except httpx.HTTPError as e:
+                    logger.warning("%s @%s: %s", rec.plataforma, rec.username, e)
+                    total = None
+                if total and total > 0:
+                    rec.seguidores = total
+                    rec.data_atualizacao = date.today()
+                    atualizados += 1
+                await asyncio.sleep(8 if rec.plataforma == "instagram" else 2)
+        await db.commit()
+    return atualizados
+
+
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
     asyncio.run(_sync_all_redes())
