@@ -116,3 +116,38 @@ async def test_destaques_with_data(async_client: AsyncClient, db_session):
     assert data["top_gastador"] is not None
     assert data["mais_faltoso"] is not None
     assert data["votacao_recente"] is not None
+
+
+@pytest.mark.asyncio
+async def test_ranking_presenca_conta_faltas_justificadas(async_client: AsyncClient, db_session):
+    p = Politico(nome="Justifica", cargo_atual="senador", partido="PT", estado="SP")
+    db_session.add(p)
+    await db_session.commit()
+    await db_session.refresh(p)
+    db_session.add_all([
+        Presenca(politico_id=p.id, sessao_id="a", data=date(2024, 1, 1), presente=True),
+        Presenca(politico_id=p.id, sessao_id="b", data=date(2024, 1, 2), presente=False, justificativa="LS"),
+        Presenca(politico_id=p.id, sessao_id="c", data=date(2024, 1, 3), presente=False),
+    ])
+    await db_session.commit()
+
+    data = (await async_client.get("/rankings/presenca?limit=1000")).json()
+    assert data[0]["faltas_justificadas"] == 1
+    assert data[0]["presencas"] == 1
+
+
+@pytest.mark.asyncio
+async def test_ranking_presenca_omite_ex_deputados(async_client: AsyncClient, db_session):
+    atual = Politico(nome="Atual", cargo_atual="deputado", partido="PT", estado="SP")
+    antigo = Politico(nome="Antigo", cargo_atual="ex-deputado", partido="PL", estado="RJ")
+    db_session.add_all([atual, antigo])
+    await db_session.commit()
+    for p in (atual, antigo):
+        await db_session.refresh(p)
+        db_session.add(Presenca(politico_id=p.id, sessao_id="s1", data=date(2024, 1, 1), presente=p is atual))
+    await db_session.commit()
+
+    nomes = [d["nome"] for d in (await async_client.get("/rankings/presenca")).json()]
+    assert nomes == ["Atual"]
+    filtrado = (await async_client.get("/rankings/presenca?cargo=ex-deputado")).json()
+    assert [d["nome"] for d in filtrado] == ["Antigo"]

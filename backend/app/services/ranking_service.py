@@ -1,4 +1,4 @@
-from sqlalchemy import case, func, select
+from sqlalchemy import and_, case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.gasto import Gasto
@@ -70,6 +70,9 @@ async def ranking_presenca(
     presentes = func.count(
         func.nullif(Presenca.presente, False)
     ).label("presentes")
+    justificadas = func.sum(
+        case((and_(Presenca.presente == False, Presenca.justificativa.isnot(None)), 1), else_=0)  # noqa: E712
+    ).label("justificadas")
 
     stmt = (
         select(
@@ -81,6 +84,7 @@ async def ranking_presenca(
             Politico.foto_url,
             total,
             presentes,
+            justificadas,
         )
         .join(Presenca, Presenca.politico_id == Politico.id)
         .group_by(Politico.id, Politico.nome, Politico.partido, Politico.estado, Politico.cargo_atual, Politico.foto_url)
@@ -99,6 +103,10 @@ async def ranking_presenca(
         stmt = stmt.where(Politico.nome.ilike(f"%{nome}%"))
     if cargo:
         stmt = stmt.where(Politico.cargo_atual == cargo)
+    else:
+        # Ex-deputados de legislaturas passadas têm faltas gravadas em sessões fora do mandato
+        # (a sincronização marcava ausente todo deputado conhecido); sem cargo explícito, ficam fora.
+        stmt = stmt.where(Politico.cargo_atual != "ex-deputado")
     result = await db.execute(stmt)
     return [
         {
@@ -111,6 +119,7 @@ async def ranking_presenca(
             "total_sessoes": row.total,
             "presencas": row.presentes,
             "percentual": round(row.presentes / row.total * 100, 1) if row.total > 0 else 0,
+            "faltas_justificadas": int(row.justificadas or 0),
         }
         for row in result.all()
     ]

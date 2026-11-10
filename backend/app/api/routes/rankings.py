@@ -9,7 +9,7 @@ router = APIRouter(tags=["rankings"])
 
 @router.get("/rankings/gastos")
 async def get_ranking_gastos(
-    limit: int = Query(10, ge=1, le=600),
+    limit: int = Query(10, ge=1, le=1000),
     casa: str | None = None,
     cargo: str | None = None,
     uf: str | None = None,
@@ -22,7 +22,7 @@ async def get_ranking_gastos(
 
 @router.get("/rankings/presenca")
 async def get_ranking_presenca(
-    limit: int = Query(10, ge=1, le=600),
+    limit: int = Query(10, ge=1, le=1000),
     casa: str | None = None,
     cargo: str | None = None,
     uf: str | None = None,
