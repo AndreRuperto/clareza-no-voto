@@ -37,7 +37,7 @@ export default function DashboardPage() {
     if (casa !== "all") params.set("casa", casa);
     if (cargo !== "all") params.set("cargo", cargo);
     if (nome.trim()) params.set("nome", nome.trim());
-    params.set("limit", "600");
+    params.set("limit", "1000");
     return params.toString();
   }, [estado, partido, casa, cargo, nome]);
 
@@ -202,6 +202,16 @@ export default function DashboardPage() {
                 barLabel="Sessões com presença"
                 maxValue={100}
                 formatValue={(v) => `${Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`}
+                formatDetail={(item) => {
+                  const total = Number(item.total_sessoes) || 0;
+                  if (!total) return null;
+                  const presentes = Number(item.presencas) || 0;
+                  const justificadas = Number(item.faltas_justificadas) || 0;
+                  const sessoes = `${presentes.toLocaleString("pt-BR")} de ${total.toLocaleString("pt-BR")} sessões`;
+                  return justificadas
+                    ? `${sessoes}\n${justificadas} ${justificadas === 1 ? "falta justificada" : "faltas justificadas"}`
+                    : sessoes;
+                }}
               />
             )}
           </div>

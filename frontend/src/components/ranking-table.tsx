@@ -27,6 +27,9 @@ interface RankingTableProps {
   maxValue?: number;
   /** Rótulo da coluna da barra, ex.: "Comparado ao maior gasto da lista". */
   barLabel?: string;
+  /** Texto pequeno abaixo do valor, ex.: "121 de 123 sessões"; "
+" quebra a linha. */
+  formatDetail?: (item: RankingItem) => string | null;
 }
 
 const CARGO: Record<string, string> = {
@@ -37,7 +40,8 @@ const CARGO: Record<string, string> = {
   vereador: "Vereador",
   prefeito: "Prefeito",
   governador: "Governador",
-  "ex-senador": "Ex-senador",
+  // Inclui licenciados (com suplente no lugar) e quem já encerrou o mandato
+  "ex-senador": "Senador fora do exercício",
   "ex-deputado": "Ex-deputado federal",
 };
 
@@ -87,6 +91,7 @@ export function RankingTable({
   formatValue = (v) => String(v),
   maxValue,
   barLabel = "Comparado ao maior da lista",
+  formatDetail,
 }: RankingTableProps) {
   const [sortKey, setSortKey] = useState<SortKey>("value");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
@@ -167,6 +172,7 @@ export function RankingTable({
               const valor = Number(item[valueKey]) || 0;
               const fracao = escala ? valor / escala : 0;
               const textoValor = formatValue(item[valueKey]);
+              const detalhe = formatDetail?.(item) ?? null;
               const cargo = typeof item.cargo_atual === "string" ? CARGO[item.cargo_atual] ?? item.cargo_atual : null;
               const rotuloBarra = `${textoValor}, ${Math.round(fracao * 100)}% do maior da lista`;
               return (
@@ -198,8 +204,15 @@ export function RankingTable({
                   <td className="hidden py-3 pr-6 align-middle md:table-cell">
                     <Barra fracao={fracao} rotulo={rotuloBarra} />
                   </td>
-                  <td className="whitespace-nowrap py-3 pr-3 text-right align-middle font-semibold tabular-nums text-foreground sm:pr-5">
-                    {textoValor}
+                  <td className="py-3 pr-3 text-right align-middle sm:pr-5">
+                    <span className="block whitespace-nowrap font-semibold tabular-nums text-foreground">
+                      {textoValor}
+                    </span>
+                    {detalhe && (
+                      <span className="mt-0.5 block whitespace-pre-line text-xs tabular-nums text-muted-foreground">
+                        {detalhe}
+                      </span>
+                    )}
                   </td>
                 </tr>
               );
