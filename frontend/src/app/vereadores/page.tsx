@@ -6,12 +6,9 @@ import Link from "next/link";
 import { Navbar } from "@/components/navbar";
 import { Skeleton } from "@/components/skeleton";
 import { BrazilMap } from "@/components/brazil-map";
+import { LocationSelect } from "@/components/location-select";
+import { ESTADOS } from "@/lib/estados";
 import { fetchMunicipios, fetchPoliticos, fetchVereadoresCountByState } from "@/lib/api";
-
-const ESTADOS = [
-  "AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB",
-  "PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO",
-];
 
 interface Politico {
   id: number;
@@ -151,37 +148,30 @@ export default function VereadoresPage() {
       {/* Selector section */}
       <div ref={selectorRef} className="bg-civic-blue-muted/40 py-8 px-4 border-t border-border">
         <div className="max-w-4xl mx-auto">
-          <div className="flex flex-col sm:flex-row gap-3 max-w-xl mx-auto">
-            <select
+          <div className="mx-auto grid max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2">
+            <LocationSelect
+              id="estado-vereadores"
+              label="Estado"
+              placeholder="Selecione o estado"
               value={uf}
-              onChange={(e) => setUf(e.target.value)}
-              className="flex-1 px-4 py-3 rounded-lg bg-card text-foreground text-sm shadow-lg border-0 focus:outline-none focus:ring-2 focus:ring-civic-amber"
-            >
-              <option value="">Selecione o estado</option>
-              {ESTADOS.filter((estado) => stateData[estado] && stateData[estado] > 0).map((estado) => (
-                <option key={estado} value={estado}>
-                  {estado} ({stateData[estado].toLocaleString("pt-BR")} vereadores)
-                </option>
-              ))}
-            </select>
+              onValueChange={setUf}
+              options={ESTADOS.filter(estado => stateData[estado.uf] > 0).map(estado => ({
+                value: estado.uf,
+                label: estado.nome,
+                description: `${stateData[estado.uf].toLocaleString("pt-BR")} vereadores`,
+                flag: `/flags/${estado.uf.toLowerCase()}.svg`,
+              }))}
+            />
 
-            <select
+            <LocationSelect
+              id="municipio-vereadores"
+              label="Município"
+              placeholder={loadingMunicipios ? "Carregando municípios..." : "Selecione o município"}
               value={municipio}
-              onChange={(e) => setMunicipio(e.target.value)}
+              onValueChange={setMunicipio}
               disabled={!uf || loadingMunicipios}
-              className="flex-1 px-4 py-3 rounded-lg bg-card text-foreground text-sm shadow-lg border-0 focus:outline-none focus:ring-2 focus:ring-civic-amber disabled:opacity-50"
-            >
-              <option value="">
-                {loadingMunicipios
-                  ? "Carregando municipios..."
-                  : "Selecione o municipio"}
-              </option>
-              {municipios.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </select>
+              options={municipios.map(nome => ({ value: nome, label: nome }))}
+            />
           </div>
         </div>
       </div>
