@@ -1,6 +1,7 @@
 "use client";
 
 import { Select } from "@base-ui/react/select";
+import Image from "next/image";
 import { Check, ChevronDown, MapPin } from "lucide-react";
 
 export interface LocationOption {
@@ -45,7 +46,7 @@ export function LocationSelect({
           <Select.Value className="flex min-w-0 flex-1 items-center gap-3">
             {selected ? (
               <>
-                {selected.flag && <img src={selected.flag} alt="" aria-hidden="true" width={30} height={20} className="h-5 w-[30px] shrink-0 rounded-sm object-cover ring-1 ring-foreground/10" />}
+                {selected.flag && <Image src={selected.flag} alt="" aria-hidden="true" width={30} height={20} unoptimized className="h-5 w-[30px] shrink-0 rounded-sm object-cover ring-1 ring-foreground/10" />}
                 <span className="min-w-0 truncate font-medium">{selected.label}</span>
                 {selected.flag && <span className="shrink-0 text-xs text-muted-foreground">{selected.value}</span>}
               </>
@@ -75,7 +76,7 @@ export function LocationSelect({
                     label={option.label}
                     className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm outline-none select-none data-highlighted:bg-civic-blue-muted data-selected:bg-civic-blue-muted/60"
                   >
-                    {option.flag && <img src={option.flag} alt="" aria-hidden="true" width={30} height={20} className="h-5 w-[30px] shrink-0 rounded-sm object-cover ring-1 ring-foreground/10" />}
+                    {option.flag && <Image src={option.flag} alt="" aria-hidden="true" width={30} height={20} unoptimized className="h-5 w-[30px] shrink-0 rounded-sm object-cover ring-1 ring-foreground/10" />}
                     <div className="min-w-0 flex-1">
                       <Select.ItemText className="block truncate font-medium">{option.label}</Select.ItemText>
                       {option.description && <span className="mt-0.5 block truncate text-xs text-muted-foreground">{option.description}</span>}
