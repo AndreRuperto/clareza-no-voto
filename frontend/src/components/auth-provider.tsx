@@ -26,12 +26,14 @@ function isTokenExpired(token: string): boolean {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [token, setToken] = useState<string | null>(null);
+  const [pronto, setPronto] = useState(false);
 
   useEffect(() => {
     const stored = getStoredToken();
     if (stored && !isTokenExpired(stored)) {
       setToken(stored);
       setUser(parseJwt(stored));
+      setPronto(true);
       return;
     }
 
@@ -57,10 +59,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             clearTokens();
           }
         })
-        .catch(() => clearTokens());
+        .catch(() => clearTokens())
+        .finally(() => setPronto(true));
     } else if (stored || refreshToken) {
       // Both expired
       clearTokens();
+      setPronto(true);
+    } else {
+      setPronto(true);
     }
   }, []);
 
@@ -99,7 +105,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, token, login, logout, isAuthenticated: !!token }}
+      value={{ user, token, login, logout, isAuthenticated: !!token, pronto }}
     >
       {children}
     </AuthContext.Provider>

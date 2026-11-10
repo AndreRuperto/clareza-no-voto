@@ -10,7 +10,10 @@ async function apiFetch(path: string, options?: RequestInit) {
   });
   if (!res.ok) {
     const error = await res.json().catch(() => ({ detail: res.statusText }));
-    throw new Error(error.detail || "Erro na requisicao");
+    const detail = error.detail;
+    // detail pode ser texto ou objeto ({ mensagem, ... }) conforme a rota
+    const msg = typeof detail === "string" ? detail : detail?.mensagem || "Erro na requisicao";
+    throw new Error(msg);
   }
   return res.json();
 }
@@ -133,3 +136,13 @@ export const fetchCoberturaDados = (token: string, uf?: string) =>
 
 export const fetchResumoDados = (): Promise<{ deputados: number; senadores: number; gastos: number; total_politicos: number }> =>
   apiFetch("/dados/resumo");
+
+// Painel de sincronização: jobs sob demanda e rotina diária (acesso restrito no backend).
+export const fetchPainelSincronizacao = (token: string) =>
+  apiFetchWithRefresh("/admin/sincronizacao", { headers: authHeaders(token) });
+
+export const rodarJobSincronizacao = (token: string, chave: string, dias?: number) =>
+  apiFetchWithRefresh(
+    `/admin/sincronizacao/${encodeURIComponent(chave)}${dias ? `?dias=${dias}` : ""}`,
+    { method: "POST", headers: authHeaders(token) },
+  );

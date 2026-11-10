@@ -58,7 +58,7 @@ function FeedbackMessage({ message, isError }: { message: string; isError: boole
 }
 
 export default function AdminPage() {
-  const { token, isAuthenticated } = useAuth();
+  const { token, isAuthenticated, pronto } = useAuth();
   const router = useRouter();
 
   // Promessa create form
@@ -111,10 +111,10 @@ export default function AdminPage() {
   const [syncLoading, setSyncLoading] = useState(false);
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (pronto && !isAuthenticated) {
       router.push("/login");
     }
-  }, [isAuthenticated, router]);
+  }, [pronto, isAuthenticated, router]);
 
   if (!isAuthenticated || !token) return null;
 
@@ -242,9 +242,14 @@ export default function AdminPage() {
       <Navbar />
       <main className="max-w-3xl mx-auto px-4 py-8">
         <h1 className="text-2xl font-bold text-civic-blue mb-3">Painel Admin</h1>
-        <Link href="/admin/dados" className="inline-flex mb-6 px-4 py-2 rounded-lg bg-civic-blue text-white text-sm font-medium hover:opacity-90">
-          Cobertura e qualidade dos dados →
-        </Link>
+        <div className="mb-6 flex flex-wrap gap-3">
+          <Link href="/admin/sincronizacao" className="inline-flex min-h-11 items-center px-4 rounded-lg bg-civic-blue text-white dark:text-background text-sm font-medium hover:opacity-90">
+            Sincronização dos dados
+          </Link>
+          <Link href="/admin/dados" className="inline-flex min-h-11 items-center px-4 rounded-lg border border-border bg-card text-foreground text-sm font-medium hover:bg-muted">
+            Cobertura e qualidade dos dados
+          </Link>
+        </div>
 
         <Tabs defaultValue="promessas">
           <TabsList>

@@ -18,3 +18,7 @@ class SyncExecution(Base):
     started_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
     finished_at = Column(DateTime(timezone=True), nullable=True)
     error_message = Column(Text, nullable=True)
+    # Campos dos jobs do painel: quem executou, passo atual e último sinal de vida
+    executor = Column(String(20), nullable=True)
+    progresso = Column(String(300), nullable=True)
+    heartbeat_at = Column(DateTime(timezone=True), nullable=True)
