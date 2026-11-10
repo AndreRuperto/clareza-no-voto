@@ -148,6 +148,36 @@ async def _gastos(p: Passos):
     await p("Gastos do Senado", lambda: _sync_gastos_senado(ano=date.today().year))
 
 
+PARLAMENTARES = ("deputado", "senador")
+
+
+async def _total_parlamentares() -> int:
+    from sqlalchemy import func
+
+    from app.core.database import async_session
+    from app.models.politico import Politico
+
+    async with async_session() as db:
+        return await db.scalar(select(func.count()).select_from(Politico).where(
+            Politico.cargo_atual.in_(PARLAMENTARES))) or 0
+
+
+async def _noticias(p: Passos):
+    from app.workers.sync_noticias import _sync_noticias
+
+    total = await _total_parlamentares()
+    for off in range(0, total, 50):
+        await p(f"Notícias: parlamentares {off + 1}–{min(off + 50, total)} de {total}",
+                lambda off=off: _sync_noticias(offset=off, limit=50, cargos=PARLAMENTARES))
+
+
+async def _emendas(p: Passos, anos: list[int]):
+    from app.workers.sync_emendas import _sync_emendas
+
+    rotulo = "–".join(str(a) for a in (anos[0], anos[-1])) if len(anos) > 1 else str(anos[0])
+    await p(f"Emendas {rotulo}", lambda: _sync_emendas(anos=anos))
+
+
 async def _cadastro(p: Passos):
     from app.workers.sync_camara import _sync_deputados
     from app.workers.sync_senado import _sync_senadores
@@ -167,6 +197,8 @@ async def job_rotina_diaria(progresso: Progresso, dias: int | None = None) -> di
     from app.workers.sync_etica import _sync_etica_camara
     await p("Ética (representações na Câmara)", _sync_etica_camara)
     await _cadastro(p)
+    await _noticias(p)
+    await _emendas(p, [date.today().year])
     return p.resultado()
 
 
@@ -208,27 +240,59 @@ async def job_etica(progresso: Progresso, dias: int | None = None) -> dict:
 
 
 async def job_emendas(progresso: Progresso, dias: int | None = None) -> dict:
-    from app.workers.sync_emendas import _sync_emendas
     p = Passos(progresso)
     ano = date.today().year
-    await p(f"Emendas {ano - 1}–{ano}", lambda: _sync_emendas(anos=[ano - 1, ano]))
+    await _emendas(p, [ano - 1, ano])
     return p.resultado()
 
 
 async def job_noticias(progresso: Progresso, dias: int | None = None) -> dict:
+    p = Passos(progresso)
+    await _noticias(p)
+    return p.resultado()
+
+
+async def job_processos(progresso: Progresso, dias: int | None = None) -> dict:
+    from app.core.config import settings
+    from app.workers.sync_processos import _sync_processos
+
+    p = Passos(progresso)
+    if not settings.DATAJUD_API_KEY:
+        async def sem_chave():
+            raise RuntimeError("DATAJUD_API_KEY não está configurada no serviço da API")
+        await p("Processos no DataJud", sem_chave)
+        return p.resultado()
+    total = await _total_parlamentares()
+    for off in range(0, total, 50):
+        await p(f"Processos: parlamentares {off + 1}–{min(off + 50, total)} de {total}",
+                lambda off=off: _sync_processos(offset=off, limit=50))
+    return p.resultado()
+
+
+async def job_redes(progresso: Progresso, dias: int | None = None) -> dict:
     from sqlalchemy import func
 
     from app.core.database import async_session
     from app.models.politico import Politico
-    from app.workers.sync_noticias import _sync_noticias
+    from app.models.rede_social import RedeSocial
+    from app.workers.sync_redes_sociais import SCRAPERS, _atualizar_seguidores, _importar_redes_camara
+
+    p = Passos(progresso)
+    async with async_session() as db:
+        deputados = await db.scalar(select(func.count()).select_from(Politico).where(
+            Politico.cargo_atual == "deputado", Politico.id_externo_camara.isnot(None)))
+    for off in range(0, deputados or 0, 50):
+        await p(f"Perfis informados à Câmara: deputados {off + 1}–{min(off + 50, deputados)} de {deputados}",
+                lambda off=off: _importar_redes_camara(offset=off, limit=50))
 
     async with async_session() as db:
-        total = await db.scalar(select(func.count()).select_from(Politico).where(
-            Politico.cargo_atual.in_(("deputado", "senador"))))
-    p = Passos(progresso)
-    for off in range(0, total or 0, 50):
-        await p(f"Notícias: políticos {off + 1}–{min(off + 50, total)} de {total}",
-                lambda off=off: _sync_noticias(offset=off, limit=50))
+        perfis = await db.scalar(
+            select(func.count()).select_from(RedeSocial)
+            .join(Politico, Politico.id == RedeSocial.politico_id)
+            .where(Politico.cargo_atual.in_(PARLAMENTARES), RedeSocial.plataforma.in_(tuple(SCRAPERS))))
+    for off in range(0, perfis or 0, 100):
+        await p(f"Seguidores: perfis {off + 1}–{min(off + 100, perfis)} de {perfis}",
+                lambda off=off: _atualizar_seguidores(PARLAMENTARES, offset=off, limit=100))
     return p.resultado()
 
 
@@ -242,7 +306,7 @@ async def job_indicadores(progresso: Progresso, dias: int | None = None) -> dict
 JOBS: dict[str, Job] = {j.chave: j for j in (
     Job("rotina_diaria", "Atualização diária",
         "Votações e presença dos últimos 30 dias (Câmara) e 60 dias (Senado), orientações recentes, "
-        "gastos do ano, ética e cadastro. Roda sozinha uma vez por dia.", job_rotina_diaria),
+        "gastos do ano, ética, cadastro, notícias e emendas do ano. Roda sozinha uma vez por dia.", job_rotina_diaria),
     Job("camara", "Câmara: votações e presença",
         "Votações nominais, votos de cada deputado e presença em plenário.", job_camara,
         aceita_periodo=True, periodo_padrao=30),
@@ -259,6 +323,12 @@ JOBS: dict[str, Job] = {j.chave: j for j in (
     Job("etica", "Ética", "Representações e processos no Conselho de Ética da Câmara.", job_etica),
     Job("emendas", "Emendas parlamentares", "Emendas do ano corrente e do anterior.", job_emendas),
     Job("noticias", "Notícias", "Notícias recentes sobre deputados e senadores.", job_noticias),
+    Job("processos", "Processos judiciais",
+        "Processos de deputados e senadores no DataJud (STJ, TSE, TRF1 e TRF3). Demora de duas a três horas.",
+        job_processos),
+    Job("redes", "Redes sociais",
+        "Perfis que os deputados informam à Câmara e número de seguidores dos parlamentares.",
+        job_redes),
     Job("indicadores", "Indicadores do IBGE", "PIB, população e indicadores sociais por estado.", job_indicadores),
 )}
 

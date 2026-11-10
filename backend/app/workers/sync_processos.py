@@ -142,8 +142,12 @@ def _nome_presente_no_processo(nome: str, raw: dict) -> bool:
     return False
 
 
-async def _sync_processos() -> int:
-    """Sync judicial processes from DataJud for all politicians."""
+async def _sync_processos(offset: int = 0, limit: int | None = None) -> int:
+    """Sync judicial processes from DataJud for all politicians.
+
+    `offset`/`limit` recortam a lista de deputados e senadores (ordenada por id), para o
+    painel rodar em lotes com progresso.
+    """
     from app.core.database import async_session
     from app.models.politico import Politico
     from app.models.processo import ProcessoJudicial
@@ -158,7 +162,7 @@ async def _sync_processos() -> int:
         result = await db.execute(
             select(Politico.id, Politico.nome, Politico.cargo_atual).where(
                 Politico.cargo_atual.in_(["deputado", "senador"]),
-            )
+            ).order_by(Politico.id).offset(offset).limit(limit)
         )
         politicos = result.all()
 

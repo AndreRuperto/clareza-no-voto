@@ -78,8 +78,14 @@ async def _fetch_news_for_politician(
         return []
 
 
-async def _sync_noticias(offset: int = 0, limit: int = 50) -> int:
-    """Sync news from Google News RSS for all politicians."""
+async def _sync_noticias(
+    offset: int = 0, limit: int = 50, cargos: tuple[str, ...] | None = None
+) -> int:
+    """Sync news from Google News RSS for all politicians.
+
+    `cargos` restringe a paginação a esses cargos (ex.: deputados e senadores em exercício);
+    sem ele, a página percorre todos os políticos por id.
+    """
     from app.core.database import async_session
     from app.models.noticia import Noticia
     from app.models.politico import Politico
@@ -88,8 +94,11 @@ async def _sync_noticias(offset: int = 0, limit: int = 50) -> int:
 
     async with async_session() as db:
         # Fetch batch of politicians
+        consulta = select(Politico.id, Politico.nome, Politico.cargo_atual)
+        if cargos:
+            consulta = consulta.where(Politico.cargo_atual.in_(cargos))
         result = await db.execute(
-            select(Politico.id, Politico.nome, Politico.cargo_atual)
+            consulta
             .order_by(Politico.id)
             .offset(offset)
             .limit(limit)
