@@ -303,6 +303,16 @@ async def job_indicadores(progresso: Progresso, dias: int | None = None) -> dict
     return p.resultado()
 
 
+async def job_presenca_exercicio(progresso: Progresso, dias: int | None = None) -> dict:
+    from app.workers.sync_presenca import _limpar_faltas_fora_exercicio
+
+    p = Passos(progresso)
+    ini, fim = _janela(dias, (date.today() - INICIO_MANDATO).days)
+    for a, b in meses(ini, fim):
+        await p(f"Faltas fora do mandato {a[:7]}", lambda a=a, b=b: _limpar_faltas_fora_exercicio(a, b))
+    return p.resultado()
+
+
 JOBS: dict[str, Job] = {j.chave: j for j in (
     Job("rotina_diaria", "Atualização diária",
         "Votações e presença dos últimos 30 dias (Câmara) e 60 dias (Senado), orientações recentes, "
@@ -323,6 +333,10 @@ JOBS: dict[str, Job] = {j.chave: j for j in (
     Job("etica", "Ética", "Representações e processos no Conselho de Ética da Câmara.", job_etica),
     Job("emendas", "Emendas parlamentares", "Emendas do ano corrente e do anterior.", job_emendas),
     Job("noticias", "Notícias", "Notícias recentes sobre deputados e senadores.", job_noticias),
+    Job("presenca_exercicio", "Corrigir faltas na Câmara",
+        "Apaga faltas gravadas para deputados que não estavam em exercício no dia "
+        "(licenciados, ministros, suplentes fora e ex-deputados). Uma consulta à Câmara por dia de sessão.",
+        job_presenca_exercicio),
     Job("processos", "Processos judiciais",
         "Processos de deputados e senadores no DataJud (STJ, TSE, TRF1 e TRF3). Demora de duas a três horas.",
         job_processos),
