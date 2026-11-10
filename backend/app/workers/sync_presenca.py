@@ -56,6 +56,36 @@ async def fetch_evento_deputados(evento_id: int) -> list[dict]:
         return data.get("dados", [])
 
 
+async def fetch_deputados_em_exercicio(dia: date) -> set[str]:
+    """Ids (Câmara) dos deputados em exercício nesse dia. Licenciados e suplentes fora não entram."""
+    url = f"{settings.CAMARA_API_BASE_URL}/deputados"
+    params = {"dataInicio": dia.isoformat(), "dataFim": dia.isoformat(), "itens": 1000, "pagina": 1}
+    ids: set[str] = set()
+    async with httpx.AsyncClient(timeout=30.0, headers={"Accept": "application/json"}) as client:
+        while True:
+            for tentativa in range(3):
+                try:
+                    response = await client.get(url, params=params)
+                    if response.status_code >= 500 and tentativa < 2:
+                        await asyncio.sleep(2 * (tentativa + 1))
+                        continue
+                    response.raise_for_status()
+                    break
+                except (httpx.TimeoutException, httpx.TransportError):
+                    if tentativa == 2:
+                        raise
+                    await asyncio.sleep(2 * (tentativa + 1))
+            data = response.json()
+            ids.update(str(d["id"]) for d in data.get("dados", []) if d.get("id"))
+            links = {link["rel"]: link["href"] for link in data.get("links", [])}
+            if "next" not in links:
+                break
+            params["pagina"] += 1
+    if not ids:
+        raise RuntimeError(f"A Câmara não listou deputados em exercício em {dia}")
+    return ids
+
+
 async def _sync_presenca_camara(
     data_inicio: str | None = None,
     data_fim: str | None = None,
@@ -98,6 +128,7 @@ async def _sync_presenca_camara(
         existing_keys = {(row.sessao_id, row.politico_id) for row in existing_result.all()}
 
         count = 0
+        em_exercicio: dict[date, set[str]] = {}
         for evento in eventos:
             evento_id = evento.get("id")
             data_str = evento.get("dataHoraInicio", "")
@@ -125,8 +156,18 @@ async def _sync_presenca_camara(
                 if ext_id:
                     presentes_ext_ids.add(ext_id)
 
-            # Record presence for all known deputados
+            # Só conta falta de quem estava em exercício no dia (fora licenciados e ex-deputados)
+            if evento_date not in em_exercicio:
+                try:
+                    em_exercicio[evento_date] = await fetch_deputados_em_exercicio(evento_date)
+                except (httpx.HTTPError, RuntimeError) as e:
+                    logger.warning("Sem lista de exercício em %s, sessão %s pulada: %s", evento_date, evento_id, e)
+                    continue
+            esperados = em_exercicio[evento_date] | presentes_ext_ids
+
             for ext_id, politico_id in politico_map.items():
+                if ext_id not in esperados:
+                    continue
                 key = (sessao_id, politico_id)
                 if key in existing_keys:
                     continue
@@ -146,6 +187,48 @@ async def _sync_presenca_camara(
 
     logger.info("Presença sync complete: %d records added", count)
     return count
+
+
+async def _limpar_faltas_fora_exercicio(data_inicio: str, data_fim: str) -> int:
+    """Apaga faltas da Câmara gravadas para quem não estava em exercício no dia. Devolve quantas."""
+    from sqlalchemy import delete, distinct
+
+    from app.core.database import async_session
+    from app.models.politico import Politico
+    from app.models.presenca import Presenca
+
+    inicio, fim = date.fromisoformat(data_inicio), date.fromisoformat(data_fim)
+    async with async_session() as db:
+        deputados = {
+            row.id_externo_camara: row.id for row in (await db.execute(
+                select(Politico.id, Politico.id_externo_camara)
+                .where(Politico.id_externo_camara.isnot(None))
+            )).all()
+        }
+        dias = [d for (d,) in (await db.execute(
+            select(distinct(Presenca.data))
+            .where(Presenca.data >= inicio, Presenca.data <= fim,
+                   Presenca.politico_id.in_(list(deputados.values())))
+            .order_by(Presenca.data)
+        )).all()]
+
+    apagadas = 0
+    for dia in dias:
+        exercicio = await fetch_deputados_em_exercicio(dia)
+        fora = [pid for ext, pid in deputados.items() if ext not in exercicio]
+        async with async_session() as db:
+            for i in range(0, len(fora), 500):
+                r = await db.execute(
+                    delete(Presenca).where(
+                        Presenca.data == dia,
+                        Presenca.presente.is_(False),
+                        Presenca.politico_id.in_(fora[i:i + 500]),
+                    )
+                )
+                apagadas += r.rowcount or 0
+            await db.commit()
+    logger.info("Faltas fora do exercício apagadas (%s a %s): %d", data_inicio, data_fim, apagadas)
+    return apagadas
 
 
 try:
