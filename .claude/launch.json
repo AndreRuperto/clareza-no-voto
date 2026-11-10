@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api-indicadores-teste",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "C:\\Users\\USURIO~2\\AppData\\Local\\Temp\\claude\\5f17ef1e1caaaf7d\\8bba2e9f-7b4c-41f4-adb0-d59bd9c6582b\\scratchpad\\run_api.cmd"],
+      "port": 8100
+    },
+    {
+      "name": "web-indicadores-teste",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "C:\\Users\\USURIO~2\\AppData\\Local\\Temp\\claude\\5f17ef1e1caaaf7d\\8bba2e9f-7b4c-41f4-adb0-d59bd9c6582b\\scratchpad\\run_web.cmd"],
+      "port": 3100
+    }
+  ]
+}
