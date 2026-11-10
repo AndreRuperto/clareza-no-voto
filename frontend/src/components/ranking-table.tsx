@@ -13,7 +13,7 @@ export interface RankingItem {
   [key: string]: unknown;
 }
 
-type SortKey = "nome" | "partido" | "value";
+type SortKey = "nome" | "value";
 type SortDir = "asc" | "desc";
 
 const PER_PAGE = 20;
@@ -23,14 +23,60 @@ interface RankingTableProps {
   valueKey: string;
   valueLabel: string;
   formatValue?: (val: unknown) => string;
+  /** Escala da barra. Sem valor, usa o maior da lista (ex.: gastos); presença usa 100. */
+  maxValue?: number;
+  /** Rótulo da coluna da barra, ex.: "Comparado ao maior gasto da lista". */
+  barLabel?: string;
 }
 
+const CARGO: Record<string, string> = {
+  deputado: "Deputado federal",
+  senador: "Senador",
+  deputado_estadual: "Deputado estadual",
+  deputado_distrital: "Deputado distrital",
+  vereador: "Vereador",
+  prefeito: "Prefeito",
+  governador: "Governador",
+  "ex-senador": "Ex-senador",
+  "ex-deputado": "Ex-deputado federal",
+};
+
 function SortIcon({ active, dir }: { active: boolean; dir: SortDir }) {
-  if (!active) return <ChevronsUpDown className="w-3.5 h-3.5 text-muted-foreground/50" />;
-  return dir === "asc" ? (
-    <ChevronUp className="w-3.5 h-3.5 text-civic-blue" />
-  ) : (
-    <ChevronDown className="w-3.5 h-3.5 text-civic-blue" />
+  if (!active) return <ChevronsUpDown aria-hidden className="w-3.5 h-3.5 opacity-50" />;
+  return dir === "asc"
+    ? <ChevronUp aria-hidden className="w-3.5 h-3.5" />
+    : <ChevronDown aria-hidden className="w-3.5 h-3.5" />;
+}
+
+function Avatar({ item }: { item: RankingItem }) {
+  if (item.foto_url) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- fotos oficiais de domínios externos variados
+      <img
+        src={item.foto_url}
+        alt=""
+        loading="lazy"
+        className="w-10 h-10 rounded-full object-cover object-top shrink-0 bg-muted"
+      />
+    );
+  }
+  return (
+    <div aria-hidden className="w-10 h-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground font-semibold text-sm shrink-0">
+      {item.nome.charAt(0)}
+    </div>
+  );
+}
+
+function Barra({ fracao, rotulo }: { fracao: number; rotulo: string }) {
+  const pct = Math.max(0, Math.min(1, fracao)) * 100;
+  return (
+    <div
+      role="img"
+      aria-label={rotulo}
+      className="h-2 w-full rounded-full bg-foreground/10 overflow-hidden"
+    >
+      <div className="h-full rounded-full bg-civic-blue" style={{ width: `${pct}%` }} />
+    </div>
   );
 }
 
@@ -39,6 +85,8 @@ export function RankingTable({
   valueKey,
   valueLabel,
   formatValue = (v) => String(v),
+  maxValue,
+  barLabel = "Comparado ao maior da lista",
 }: RankingTableProps) {
   const [sortKey, setSortKey] = useState<SortKey>("value");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
@@ -49,7 +97,7 @@ export function RankingTable({
       setSortDir((d) => (d === "asc" ? "desc" : "asc"));
     } else {
       setSortKey(key);
-      setSortDir(key === "nome" || key === "partido" ? "asc" : "desc");
+      setSortDir(key === "nome" ? "asc" : "desc");
     }
     setPage(1);
   }
@@ -57,158 +105,133 @@ export function RankingTable({
   const sorted = useMemo(() => {
     const arr = [...data];
     arr.sort((a, b) => {
-      let cmp = 0;
-      if (sortKey === "nome") {
-        cmp = a.nome.localeCompare(b.nome, "pt-BR");
-      } else if (sortKey === "partido") {
-        cmp = (a.partido || "").localeCompare(b.partido || "", "pt-BR");
-      } else {
-        cmp = (Number(a[valueKey]) || 0) - (Number(b[valueKey]) || 0);
-      }
+      const cmp = sortKey === "nome"
+        ? a.nome.localeCompare(b.nome, "pt-BR")
+        : (Number(a[valueKey]) || 0) - (Number(b[valueKey]) || 0);
       return sortDir === "asc" ? cmp : -cmp;
     });
     return arr;
   }, [data, sortKey, sortDir, valueKey]);
 
+  // A escala é a lista inteira (todas as páginas), para a barra significar o mesmo em qualquer página
+  const escala = useMemo(
+    () => maxValue ?? Math.max(0, ...data.map((d) => Number(d[valueKey]) || 0)),
+    [data, valueKey, maxValue],
+  );
+
   const totalPages = Math.ceil(sorted.length / PER_PAGE);
   const paginated = sorted.slice((page - 1) * PER_PAGE, page * PER_PAGE);
 
-  const thClass =
-    "py-3 pr-3 cursor-pointer select-none hover:text-foreground transition-colors";
+  const ariaSort = (k: SortKey) =>
+    sortKey === k ? (sortDir === "asc" ? "ascending" : "descending") : "none";
+  const botaoOrdenar =
+    "inline-flex min-h-11 items-center gap-1 rounded-md hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-civic-blue";
+
+  if (data.length === 0) {
+    return (
+      <p className="py-12 text-center text-muted-foreground">
+        Nenhum político com esses filtros. Tente outro estado, partido ou cargo.
+      </p>
+    );
+  }
 
   return (
-    <div className="animate-fade-in">
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+    <div>
+      <div className="rounded-xl border border-border bg-card">
+        <table className="w-full table-fixed text-sm">
           <thead>
-            <tr className="border-b border-border text-left text-muted-foreground text-xs uppercase tracking-wider">
-              <th className="py-3 pr-3 w-12">#</th>
-              <th className={thClass} onClick={() => toggleSort("nome")}>
-                <span className="inline-flex items-center gap-1">
+            <tr className="border-b border-border text-left text-muted-foreground">
+              <th scope="col" className="w-10 pl-3 pr-2 font-medium sm:w-14 sm:pl-5">
+                <span className="sr-only">Posição</span>
+              </th>
+              <th scope="col" aria-sort={ariaSort("nome")} className="pr-3 font-medium">
+                <button type="button" onClick={() => toggleSort("nome")} className={botaoOrdenar}>
                   Nome
                   <SortIcon active={sortKey === "nome"} dir={sortDir} />
-                </span>
+                </button>
               </th>
-              <th
-                className={`${thClass} hidden sm:table-cell`}
-                onClick={() => toggleSort("partido")}
-              >
-                <span className="inline-flex items-center gap-1">
-                  Partido / UF
-                  <SortIcon active={sortKey === "partido"} dir={sortDir} />
-                </span>
+              <th scope="col" className="hidden w-[34%] pr-6 font-medium md:table-cell">
+                {barLabel}
               </th>
-              <th className={`${thClass} text-right`} onClick={() => toggleSort("value")}>
-                <span className="inline-flex items-center gap-1 justify-end">
+              <th scope="col" aria-sort={ariaSort("value")} className="w-32 pr-3 text-right font-medium sm:w-44 sm:pr-5">
+                <button type="button" onClick={() => toggleSort("value")} className={`${botaoOrdenar} justify-end`}>
                   {valueLabel}
                   <SortIcon active={sortKey === "value"} dir={sortDir} />
-                </span>
+                </button>
               </th>
             </tr>
           </thead>
           <tbody>
             {paginated.map((item, i) => {
-              const rank = (page - 1) * PER_PAGE + i + 1;
+              const posicao = (page - 1) * PER_PAGE + i + 1;
+              const valor = Number(item[valueKey]) || 0;
+              const fracao = escala ? valor / escala : 0;
+              const textoValor = formatValue(item[valueKey]);
+              const cargo = typeof item.cargo_atual === "string" ? CARGO[item.cargo_atual] ?? item.cargo_atual : null;
+              const rotuloBarra = `${textoValor}, ${Math.round(fracao * 100)}% do maior da lista`;
               return (
-                <tr
-                  key={item.id}
-                  className={`border-b border-border/50 transition-colors hover:bg-civic-warm-50 ${
-                    i % 2 === 0 ? "bg-card" : "bg-civic-warm-bg"
-                  }`}
-                >
-                  <td className="py-3 pr-3">
-                    <span className="flex items-center justify-center w-7 h-7 rounded-full bg-civic-blue-muted text-civic-blue text-xs font-bold">
-                      {rank}
-                    </span>
+                <tr key={item.id} className="border-b border-border/60 last:border-0 hover:bg-muted/40">
+                  <td className="py-3 pl-3 pr-2 align-middle text-right tabular-nums text-muted-foreground sm:pl-5">
+                    {posicao}
                   </td>
                   <td className="py-3 pr-3">
-                    <div className="flex items-center gap-2.5">
-                      {item.foto_url ? (
-                        <img
-                          src={item.foto_url as string}
-                          alt={item.nome}
-                          className="w-8 h-8 rounded-full object-cover shrink-0 ring-1 ring-border"
-                        />
-                      ) : (
-                        <div className="w-8 h-8 rounded-full bg-civic-blue-muted flex items-center justify-center text-civic-blue font-semibold text-xs shrink-0">
-                          {item.nome.charAt(0)}
-                        </div>
-                      )}
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <Link
-                            href={`/politico/${item.id}`}
-                            className="font-medium text-foreground hover:text-civic-blue-light hover:underline underline-offset-2 truncate"
-                          >
-                            {item.nome}
-                          </Link>
-                          {typeof item.cargo_atual === "string" && item.cargo_atual && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-civic-blue-muted text-civic-blue shrink-0">
-                              {item.cargo_atual.charAt(0).toUpperCase() + item.cargo_atual.slice(1)}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex gap-1.5 mt-0.5 sm:hidden">
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-civic-blue-muted text-civic-blue">
-                            {item.partido}
-                          </span>
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-civic-warm-100 text-muted-foreground">
-                            {item.estado}
-                          </span>
+                    <div className="flex items-center gap-2.5 sm:gap-3">
+                      <Avatar item={item} />
+                      <div className="min-w-0 flex-1">
+                        <Link
+                          href={`/politico/${item.id}`}
+                          className="block truncate font-medium text-foreground hover:underline underline-offset-2"
+                        >
+                          {item.nome}
+                        </Link>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {cargo && <>{cargo}, </>}
+                          {item.partido}-{item.estado}
+                        </p>
+                        {/* No celular a barra fica abaixo do nome */}
+                        <div className="mt-2 md:hidden">
+                          <Barra fracao={fracao} rotulo={rotuloBarra} />
                         </div>
                       </div>
                     </div>
                   </td>
-                  <td className="py-3 pr-3 hidden sm:table-cell">
-                    <div className="flex gap-1.5">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-civic-blue-muted text-civic-blue">
-                        {item.partido}
-                      </span>
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-civic-warm-100 text-muted-foreground">
-                        {item.estado}
-                      </span>
-                    </div>
+                  <td className="hidden py-3 pr-6 align-middle md:table-cell">
+                    <Barra fracao={fracao} rotulo={rotuloBarra} />
                   </td>
-                  <td className="py-3 text-right font-semibold tabular-nums text-foreground">
-                    {formatValue(item[valueKey])}
+                  <td className="whitespace-nowrap py-3 pr-3 text-right align-middle font-semibold tabular-nums text-foreground sm:pr-5">
+                    {textoValor}
                   </td>
                 </tr>
               );
             })}
-            {data.length === 0 && (
-              <tr>
-                <td colSpan={4} className="py-12 text-center text-muted-foreground">
-                  Sem dados disponíveis
-                </td>
-              </tr>
-            )}
           </tbody>
         </table>
       </div>
 
-      {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2 pt-4">
+        <nav aria-label="Páginas do ranking" className="flex items-center justify-center gap-2 pt-4">
           <button
+            type="button"
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page === 1}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium border border-muted/40 hover:bg-muted/20 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-border px-4 text-sm font-medium hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <ChevronLeft className="w-4 h-4" />
+            <ChevronLeft aria-hidden className="w-4 h-4" />
             Anterior
           </button>
-          <span className="text-sm text-muted-foreground tabular-nums px-3">
-            {page} de {totalPages}
+          <span className="px-3 text-sm tabular-nums text-muted-foreground">
+            Página {page} de {totalPages}
           </span>
           <button
+            type="button"
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             disabled={page === totalPages}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium border border-muted/40 hover:bg-muted/20 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-border px-4 text-sm font-medium hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
           >
-            Próximo
-            <ChevronRight className="w-4 h-4" />
+            Próxima
+            <ChevronRight aria-hidden className="w-4 h-4" />
           </button>
-        </div>
+        </nav>
       )}
     </div>
   );
