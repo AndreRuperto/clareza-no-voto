@@ -41,6 +41,8 @@ A consulta por legislatura reúne quem passou pelo período, incluindo suplentes
 
 Os ausentes no rol diário deixam de ser marcados como deputado atual; seus históricos continuam preservados e nenhuma data exata de afastamento é inventada. O rol completo da legislatura atual continua sendo importado apenas para inserir históricos ainda ausentes. A trava conservadora também abortará em caso de uma vaga legítima: exige conferência da fonte antes de relaxar a regra.
 
+Na primeira prévia de produção após o PR #18, a API recebeu `idLegislatura` junto com as datas e devolveu 882 linhas / 648 pessoas. A trava abortou antes de abrir a transação; nenhum político foi alterado por essa tentativa. A verificação com a mesma função corrigida confirmou que remover `idLegislatura` quando há data retorna 513 linhas / 513 pessoas. Consultas históricas continuam passando `idLegislatura` sem datas. A regressão desses parâmetros está coberta nos testes; o resultado real foi verificado diretamente na API oficial.
+
 ## Reconciliação financeira limitada
 
 Plano: [2026-11-11-finance-rr-plan.json](2026-11-11-finance-rr-plan.json). Cinco vereadores de RR, eleição ordinária de 2024, somente registros existentes com ambos os totais zerados. Foram baixados 4.808.151 bytes por HTTP Range, sem baixar o ZIP nacional inteiro; hashes dos dois CSVs, ETag e valores anteriores estão no plano. Receitas diretas e despesas contratadas foram lidas separadamente, com Decimal, sem misturar arquivo BRASIL, doador originário ou despesas pagas.

@@ -24,7 +24,9 @@ def parse_deputado(raw: dict) -> dict:
 async def fetch_deputados(legislatura: int | None = None, *, em_exercicio: date | None = None) -> list[dict]:
     all_deputados = []
     params: dict = {"itens": 100, "pagina": 1, "ordem": "ASC", "ordenarPor": "nome"}
-    if legislatura:
+    # A API prioriza idLegislatura e devolve todo o histórico quando este
+    # filtro é combinado com datas. Exercício diário deve usar só as datas.
+    if legislatura and em_exercicio is None:
         params["idLegislatura"] = legislatura
     if em_exercicio:
         params["dataInicio"] = params["dataFim"] = em_exercicio.isoformat()
