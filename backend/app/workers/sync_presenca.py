@@ -17,8 +17,9 @@ SIGLA_PLENARIO = "PLEN"
 
 
 def _eh_sessao_do_plenario(evento: dict) -> bool:
+    """Sessão do Plenário já realizada. Convocada ou em andamento ainda não tem lista de presença."""
     orgaos = {o.get("sigla") for o in evento.get("orgaos") or []}
-    return SIGLA_PLENARIO in orgaos and "cancelad" not in (evento.get("situacao") or "").lower()
+    return SIGLA_PLENARIO in orgaos and (evento.get("situacao") or "").strip().lower().startswith("encerrada")
 
 
 async def fetch_eventos_plenario(data_inicio: str, data_fim: str) -> list[dict]:
