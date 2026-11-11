@@ -93,11 +93,17 @@ async def test_limpeza_apaga_so_faltas_fora_do_exercicio(monkeypatch):
 
 def test_so_sessoes_do_plenario_contam():
     plen = {"orgaos": [{"sigla": "PLEN"}], "situacao": "Encerrada"}
+    final = {"orgaos": [{"sigla": "PLEN"}], "situacao": "Encerrada (Final)"}
+    assert sp._eh_sessao_do_plenario(final)
     comissao = {"orgaos": [{"sigla": "CFT"}], "situacao": "Encerrada"}
     cancelada = {"orgaos": [{"sigla": "PLEN"}], "situacao": "Cancelada"}
+    convocada = {"orgaos": [{"sigla": "PLEN"}], "situacao": "Convocada"}
+    andamento = {"orgaos": [{"sigla": "PLEN"}], "situacao": "Em Andamento"}
     assert sp._eh_sessao_do_plenario(plen)
     assert not sp._eh_sessao_do_plenario(comissao)
     assert not sp._eh_sessao_do_plenario(cancelada)
+    assert not sp._eh_sessao_do_plenario(convocada)
+    assert not sp._eh_sessao_do_plenario(andamento)
 
 
 async def test_limpeza_apaga_reunioes_de_comissao(monkeypatch):

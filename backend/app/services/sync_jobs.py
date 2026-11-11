@@ -84,7 +84,7 @@ class Passos:
 # ---------- passos ----------
 
 async def _camara(p: Passos, dias: int | None, padrao: int = 30):
-    from app.workers.sync_presenca import _sync_presenca_camara
+    from app.workers.sync_presenca import _limpar_sessoes_fora_plenario, _sync_presenca_camara
     from app.workers.sync_votacoes import _sync_votacoes_chunk
 
     ini, fim = _janela(dias, padrao)
@@ -103,6 +103,9 @@ async def _camara(p: Passos, dias: int | None, padrao: int = 30):
             return await _sync_votacoes_chunk(a, b, progresso=prog)
 
         await p(nome, votacoes)
+        # Tira registros de sessões que não estão encerradas (ex.: gravadas ainda convocadas),
+        # para a presença ser gravada de novo quando a Câmara publicar a lista
+        await p(f"Sessões não encerradas {a[:7]}", lambda a=a, b=b: _limpar_sessoes_fora_plenario(a, b))
         await p(f"Presença na Câmara {a[:7]}", lambda a=a, b=b: _sync_presenca_camara(data_inicio=a, data_fim=b))
 
 
