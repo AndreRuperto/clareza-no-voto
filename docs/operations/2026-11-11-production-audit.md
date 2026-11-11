@@ -49,7 +49,9 @@ A prévia encontrou identificadores repetidos com linhas diferentes. Até esclar
 
 A aplicação confere ID TSE, político, UF, cargo, ano, ID financeiro e valores anteriores sob trava; qualquer divergência rejeita as cinco alterações. Uma transação única grava os totais e o histórico com hash do plano; repetição do mesmo lote é ignorada. O arquivo mantém os valores anteriores para reversão com conferência dos valores atuais.
 
-Estado da aplicação e contadores posteriores serão acrescentados após a execução monitorada.
+Aplicação concluída em `2026-11-11T03:25:27Z`, deploy `245e3ce9-d1a8-4c94-9b86-449090bfe59a`: cinco registros atualizados e releitura direta do banco aprovada. Hash do plano aplicado: `140c581ddc12517a1f59ee439647ce00408cc83daf069173931e41a561d81d62`.
+
+O script exato da transação também passou, antes da produção, em PostgreSQL 16 local: uma divergência no último registro não gravou nenhuma das outras alterações; o lote completo gravou cinco alterações e uma auditoria; uma segunda execução não gravou novamente. O banco local foi encerrado após o teste.
 
 ## Validação e pendências
 
