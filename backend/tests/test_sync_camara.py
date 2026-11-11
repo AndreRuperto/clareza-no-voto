@@ -50,10 +50,13 @@ async def test_fetch_deputados():
         mock_client.return_value.__aenter__ = AsyncMock(return_value=mock_instance)
         mock_client.return_value.__aexit__ = AsyncMock(return_value=False)
 
-        result = await fetch_deputados()
+        result = await fetch_deputados(57)
         assert len(result) == 2
         assert result[0]["nome"] == "DEP 1"
         assert result[1]["nome"] == "DEP 2"
+        params = mock_instance.get.call_args.kwargs["params"]
+        assert params["idLegislatura"] == 57
+        assert "dataInicio" not in params and "dataFim" not in params
 
 
 @pytest.mark.asyncio
@@ -67,7 +70,8 @@ async def test_current_deputies_request_exact_exercise_day():
         await fetch_deputados(57, em_exercicio=date(2026, 11, 11))
         params = instance.get.call_args.kwargs["params"]
         assert params["dataInicio"] == params["dataFim"] == "2026-11-11"
-        assert params["idLegislatura"] == 57
+        # A API ignora o recorte diário quando há idLegislatura na consulta.
+        assert "idLegislatura" not in params
 
 
 @pytest.mark.asyncio
