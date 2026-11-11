@@ -1,0 +1,109 @@
+{
+  "batch": "rr-2024-20261111-01",
+  "created_at": "2026-11-11T03:16:40.857538+00:00",
+  "year": 2024,
+  "uf": "RR",
+  "source": "https://cdn.tse.jus.br/estatistica/sead/odsele/prestacao_contas/prestacao_de_contas_eleitorais_candidatos_2024.zip",
+  "etag": "\"4a995dd7-65ff758c05113\"",
+  "source_bytes": 1251565015,
+  "downloaded_bytes": 4808151,
+  "files": [
+    {
+      "name": "receitas_candidatos_2024_RR.csv",
+      "crc32": 3755057379,
+      "sha256": "fa4bf725eee942abdc0f4b1cb54d653d797266775cc6fead716933010c60f05b",
+      "bytes": 3488552
+    },
+    {
+      "name": "despesas_contratadas_candidatos_2024_RR.csv",
+      "crc32": 3950845577,
+      "sha256": "8d4616cdc3114144f2f8969d828435c445cb995f0b9a28fb7b3c7857caf2a1ff",
+      "bytes": 17134844
+    }
+  ],
+  "validation": {
+    "receitas": {
+      "types": {
+        "FINAL": 416
+      },
+      "repeated_ids": 23,
+      "candidates_excluded_for_ambiguity": 13,
+      "transactions": 388
+    },
+    "despesas": {
+      "types": {
+        "FINAL": 2850
+      },
+      "repeated_ids": 728,
+      "candidates_excluded_for_ambiguity": 94,
+      "transactions": 2115
+    }
+  },
+  "changes": [
+    {
+      "politico_id": 223139,
+      "sq_candidato": "230002137072",
+      "finance_id": 112531,
+      "before": {
+        "total_receitas": 0.0,
+        "total_despesas": 0.0
+      },
+      "after": {
+        "total_receitas": "16240.00",
+        "total_despesas": "15000.00"
+      }
+    },
+    {
+      "politico_id": 219225,
+      "sq_candidato": "230001974949",
+      "finance_id": 118566,
+      "before": {
+        "total_receitas": 0.0,
+        "total_despesas": 0.0
+      },
+      "after": {
+        "total_receitas": "22000.00",
+        "total_despesas": "22000.00"
+      }
+    },
+    {
+      "politico_id": 212874,
+      "sq_candidato": "230002109192",
+      "finance_id": 123453,
+      "before": {
+        "total_receitas": 0.0,
+        "total_despesas": 0.0
+      },
+      "after": {
+        "total_receitas": "3500.00",
+        "total_despesas": "3500.00"
+      }
+    },
+    {
+      "politico_id": 182544,
+      "sq_candidato": "230002050659",
+      "finance_id": 125631,
+      "before": {
+        "total_receitas": 0.0,
+        "total_despesas": 0.0
+      },
+      "after": {
+        "total_receitas": "28800.00",
+        "total_despesas": "14900.00"
+      }
+    },
+    {
+      "politico_id": 192688,
+      "sq_candidato": "230002109195",
+      "finance_id": 137919,
+      "before": {
+        "total_receitas": 0.0,
+        "total_despesas": 0.0
+      },
+      "after": {
+        "total_receitas": "3500.00",
+        "total_despesas": "3500.00"
+      }
+    }
+  ]
+}

@@ -21,11 +21,13 @@ def parse_deputado(raw: dict) -> dict:
     }
 
 
-async def fetch_deputados(legislatura: int | None = None) -> list[dict]:
+async def fetch_deputados(legislatura: int | None = None, *, em_exercicio: date | None = None) -> list[dict]:
     all_deputados = []
     params: dict = {"itens": 100, "pagina": 1, "ordem": "ASC", "ordenarPor": "nome"}
     if legislatura:
         params["idLegislatura"] = legislatura
+    if em_exercicio:
+        params["dataInicio"] = params["dataFim"] = em_exercicio.isoformat()
 
     async with httpx.AsyncClient(timeout=30.0) as client:
         while True:
@@ -45,11 +47,10 @@ async def fetch_deputados(legislatura: int | None = None) -> list[dict]:
 
 
 async def _sync_deputados():
-    """Sync deputies from current and recent legislatures (57, 56, 55).
+    """Sincroniza exercício na data e preserva quem já passou pela legislatura.
 
-    Current legislature (57) deputies get cargo_atual='deputado'.
-    Older legislature deputies are only inserted if they don't already exist
-    (to add historical deputies without overwriting current ones).
+    O rol da legislatura inclui licenciados e suplentes fora do exercício.
+    Ausência no rol diário não permite inferir a data exata de afastamento.
     """
     from sqlalchemy import select, update
 
@@ -60,12 +61,16 @@ async def _sync_deputados():
     # 57ª: fev/2023 - jan/2027; 58ª: fev/2027 - jan/2031.
     ano_referencia = date.today().year - (date.today().month == 1)
     CURRENT_LEG = 57 + (ano_referencia - 2023) // 4
-    HISTORICAL_LEGS = [CURRENT_LEG - 1, CURRENT_LEG - 2]
+    HISTORICAL_LEGS = [CURRENT_LEG, CURRENT_LEG - 1, CURRENT_LEG - 2]
     inicio = date(2023 + (CURRENT_LEG - 57) * 4, 2, 1)
     fim = date(inicio.year + 4, 1, 31)
 
-    # Sync current legislature first (these are the active deputies)
-    current_deps = await fetch_deputados(CURRENT_LEG)
+    current_deps = await fetch_deputados(CURRENT_LEG, em_exercicio=date.today())
+    ids = [dep["id_externo_camara"] for dep in current_deps]
+    # A Câmara tem 513 cadeiras. Falha fechada se a fonte estiver incompleta,
+    # duplicada ou ignorar o filtro diário; nunca reclassificar o banco assim.
+    if len(ids) != 513 or len(set(ids)) != 513:
+        raise ValueError("Rol de deputados em exercício incompleto ou duplicado; nada foi alterado")
     logger.info("Fetched %d deputados from legislature %d", len(current_deps), CURRENT_LEG)
     for dep in current_deps:
         dep["data_inicio_mandato"] = inicio
