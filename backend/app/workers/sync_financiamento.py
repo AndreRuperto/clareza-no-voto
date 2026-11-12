@@ -21,6 +21,26 @@ CARGO_CODES = {
 }
 
 
+async def _codigo_eleicao(client: httpx.AsyncClient, ano: int) -> str | None:
+    """Código da eleição geral (federal) do ano no DivulgaCand.
+
+    Os anos conhecidos ficam fixos; os demais (ex.: 2026) vêm da lista de eleições
+    ordinárias publicada pelo próprio TSE. Primeiro turno = a de data mais antiga.
+    """
+    if ano in ELEICAO_CODES:
+        return ELEICAO_CODES[ano]["deputado_federal"]
+    response = await client.get(f"{settings.TSE_API_BASE_URL}/eleicao/ordinarias")
+    response.raise_for_status()
+    federais = [
+        e for e in response.json()
+        if int(e.get("ano") or 0) == ano and (e.get("tipoAbrangencia") or "").upper() == "F"
+    ]
+    if not federais:
+        return None
+    primeira = min(federais, key=lambda e: e.get("dataEleicao") or "")
+    return str(primeira["id"])
+
+
 def _normalize(name: str) -> str:
     return re.sub(r"\s+", " ", name.strip().upper())
 
@@ -114,8 +134,14 @@ def _parse_detail(detail: dict, politico_id: int, ano: int, cargo: str) -> dict:
     }
 
 
-async def _sync_financiamento(anos: list[int] | None = None) -> int:
-    """Sync campaign finance from TSE candidate profiles."""
+async def _sync_financiamento(
+    anos: list[int] | None = None, offset: int = 0, limit: int | None = None, atualizar: bool = False,
+) -> int:
+    """Sync campaign finance from TSE candidate profiles.
+
+    atualizar=True regrava os registros já existentes dos anos pedidos (a prestação
+    de contas de uma eleição recente muda até o prazo final de entrega).
+    """
     from app.core.database import async_session
     from app.models.financiamento import FinanciamentoCampanha
     from app.models.politico import Politico
@@ -130,6 +156,7 @@ async def _sync_financiamento(anos: list[int] | None = None) -> int:
             select(
                 Politico.id, Politico.nome, Politico.cargo_atual, Politico.estado,
             ).where(Politico.cargo_atual.in_(["deputado", "senador"]))
+            .order_by(Politico.id).offset(offset).limit(limit)
         )
         politicos = result.all()
 
@@ -137,15 +164,22 @@ async def _sync_financiamento(anos: list[int] | None = None) -> int:
 
     async with async_session() as db:
         existing_result = await db.execute(
-            select(FinanciamentoCampanha.politico_id, FinanciamentoCampanha.ano_eleicao)
+            select(FinanciamentoCampanha.id, FinanciamentoCampanha.politico_id, FinanciamentoCampanha.ano_eleicao)
         )
-        existing = {(r[0], r[1]) for r in existing_result.all()}
+        existing = {(r.politico_id, r.ano_eleicao): r.id for r in existing_result.all()}
 
         # Cache: (ano, cargo, uf) -> candidate list
         _cache: dict[tuple, list[dict]] = {}
         count = 0
 
         async with httpx.AsyncClient(timeout=30.0) as client:
+            codigos = {}
+            for ano in anos:
+                codigo = await _codigo_eleicao(client, ano)
+                if not codigo:
+                    raise RuntimeError(f"O TSE ainda não publicou a eleição geral de {ano} no DivulgaCand")
+                codigos[ano] = codigo
+
             for politico_id, nome, cargo_atual, estado in politicos:
                 cargo_name = _map_cargo(cargo_atual)
                 if not cargo_name:
@@ -155,12 +189,10 @@ async def _sync_financiamento(anos: list[int] | None = None) -> int:
                 uf = estado or "BR"
 
                 for ano in anos:
-                    if (politico_id, ano) in existing:
+                    if (politico_id, ano) in existing and not atualizar:
                         continue
 
-                    eleicao_id = ELEICAO_CODES.get(ano, {}).get(cargo_name)
-                    if not eleicao_id:
-                        continue
+                    eleicao_id = codigos[ano]
 
                     cache_key = (ano, cargo_name, uf)
                     try:
@@ -190,8 +222,16 @@ async def _sync_financiamento(anos: list[int] | None = None) -> int:
                             continue
 
                         parsed = _parse_detail(detail, politico_id, ano, cargo_name)
-                        db.add(FinanciamentoCampanha(**parsed))
-                        existing.add((politico_id, ano))
+                        atual_id = existing.get((politico_id, ano))
+                        if atual_id:
+                            registro = await db.get(FinanciamentoCampanha, atual_id)
+                            for campo, valor in parsed.items():
+                                setattr(registro, campo, valor)
+                        else:
+                            registro = FinanciamentoCampanha(**parsed)
+                            db.add(registro)
+                            await db.flush()
+                            existing[(politico_id, ano)] = registro.id
                         count += 1
                         logger.info("Added financiamento: %s (%s, %d)", nome, cargo_name, ano)
 

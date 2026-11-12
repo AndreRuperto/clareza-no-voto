@@ -123,8 +123,10 @@ async def ranking_processos(db: AsyncSession, limit=1000, casa=None, uf=None, pa
 
 async def ranking_financiamento(db: AsyncSession, limit=1000, casa=None, uf=None, partido=None, nome=None, cargo=None):
     """Receita declarada na campanha mais recente de cada político (TSE)."""
+    # Só campanhas com receita declarada: uma eleição recente ainda sem contas não esconde a anterior
     ultima = (
         select(FinanciamentoCampanha.politico_id, func.max(FinanciamentoCampanha.ano_eleicao).label("ano"))
+        .where(FinanciamentoCampanha.total_receitas > 0)
         .group_by(FinanciamentoCampanha.politico_id)
         .subquery()
     )
