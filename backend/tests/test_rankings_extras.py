@@ -113,6 +113,8 @@ async def test_financiamento_usa_a_campanha_mais_recente(async_client: AsyncClie
         FinanciamentoCampanha(politico_id=a.id, ano_eleicao=2018, total_receitas=9_000_000),
         FinanciamentoCampanha(politico_id=a.id, ano_eleicao=2022, total_receitas=1_000_000, total_despesas=900_000),
         FinanciamentoCampanha(politico_id=b.id, ano_eleicao=2022, total_receitas=2_000_000),
+        # 2026 ainda sem contas entregues não esconde a campanha de 2022
+        FinanciamentoCampanha(politico_id=b.id, ano_eleicao=2026, total_receitas=None),
     ])
     await db_session.commit()
 

@@ -299,6 +299,20 @@ async def job_redes(progresso: Progresso, dias: int | None = None) -> dict:
     return p.resultado()
 
 
+ANO_ELEICAO_GERAL = 2026
+
+
+async def job_campanha(progresso: Progresso, dias: int | None = None) -> dict:
+    from app.workers.sync_financiamento import _sync_financiamento
+
+    p = Passos(progresso)
+    total = await _total_parlamentares()
+    for off in range(0, total, 50):
+        await p(f"Campanha {ANO_ELEICAO_GERAL}: parlamentares {off + 1}–{min(off + 50, total)} de {total}",
+                lambda off=off: _sync_financiamento([ANO_ELEICAO_GERAL], offset=off, limit=50, atualizar=True))
+    return p.resultado()
+
+
 async def job_indicadores(progresso: Progresso, dias: int | None = None) -> dict:
     from app.workers.sync_indicadores import _sync_indicadores_ibge
     p = Passos(progresso)
@@ -347,6 +361,11 @@ JOBS: dict[str, Job] = {j.chave: j for j in (
     Job("redes", "Redes sociais",
         "Perfis que os deputados informam à Câmara e número de seguidores dos parlamentares.",
         job_redes),
+    Job("campanha", f"Campanha de {ANO_ELEICAO_GERAL} (TSE)",
+        f"Receitas e despesas declaradas ao TSE pelos parlamentares que disputaram a eleição de "
+        f"{ANO_ELEICAO_GERAL} para deputado federal ou senador. Rode de novo depois do prazo final "
+        "da prestação de contas para pegar os valores completos. Demora cerca de meia hora.",
+        job_campanha),
     Job("indicadores", "Indicadores do IBGE", "PIB, população e indicadores sociais por estado.", job_indicadores),
 )}
 
