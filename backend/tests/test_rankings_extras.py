@@ -21,6 +21,31 @@ async def _politicos(db, *dados):
     return ps
 
 
+@pytest.fixture(autouse=True)
+def _sem_cache():
+    from app.services import rankings_extras
+    rankings_extras._CACHE_FIDELIDADE.clear()
+
+
+@pytest.mark.asyncio
+async def test_fidelidade_conta_orientacao_da_federacao(async_client: AsyncClient, db_session):
+    (pcdob,) = await _politicos(db_session, ("Federada", "deputado", "PCdoB"))
+    for i in range(10):
+        v = Votacao(id_externo=f"f{i}", data=date(2026, 3, 1), casa="camara")
+        db_session.add(v)
+        await db_session.flush()
+        db_session.add_all([
+            OrientacaoVotacao(votacao_id=v.id, sigla_bancada="FDR PT-PCDOB-PV", orientacao="Sim"),
+            # PT sozinho não casa com PCdoB; bloco abreviado não entra
+            OrientacaoVotacao(votacao_id=v.id, sigla_bancada="BL PLFDRPTUNIPP...", orientacao="Não"),
+            VotoPolitico(politico_id=pcdob.id, votacao_id=v.id, voto="Sim" if i < 8 else "Não"),
+        ])
+    await db_session.commit()
+
+    data = (await async_client.get("/rankings/fidelidade")).json()
+    assert [(d["nome"], d["votos_iguais"], d["votos_comparaveis"]) for d in data] == [("Federada", 8, 10)]
+
+
 @pytest.mark.asyncio
 async def test_fidelidade_compara_com_o_proprio_partido(async_client: AsyncClient, db_session):
     fiel, rebelde, poucos = await _politicos(
@@ -86,14 +111,11 @@ async def test_financiamento_usa_a_campanha_mais_recente(async_client: AsyncClie
     a, b = await _politicos(db_session, ("A", "deputado", "PT"), ("B", "deputado", "PL"))
     db_session.add_all([
         FinanciamentoCampanha(politico_id=a.id, ano_eleicao=2018, total_receitas=9_000_000),
-        FinanciamentoCampanha(politico_id=a.id, ano_eleicao=2022, total_receitas=1_000_000,
-                              fundo_eleitoral=600_000, fundo_partidario=150_000),
-        FinanciamentoCampanha(politico_id=b.id, ano_eleicao=2022, total_receitas=2_000_000,
-                              fundo_eleitoral=0, fundo_partidario=0),
+        FinanciamentoCampanha(politico_id=a.id, ano_eleicao=2022, total_receitas=1_000_000, total_despesas=900_000),
+        FinanciamentoCampanha(politico_id=b.id, ano_eleicao=2022, total_receitas=2_000_000),
     ])
     await db_session.commit()
 
     data = (await async_client.get("/rankings/financiamento")).json()
-    assert [(d["nome"], d["ano_eleicao"], d["total_receitas"]) for d in data] == [
-        ("B", 2022, 2_000_000), ("A", 2022, 1_000_000)]
-    assert data[1]["percentual_publico"] == 75.0
+    assert [(d["nome"], d["ano_eleicao"], d["total_receitas"], d["total_despesas"]) for d in data] == [
+        ("B", 2022, 2_000_000, None), ("A", 2022, 1_000_000, 900_000)]

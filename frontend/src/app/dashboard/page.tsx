@@ -46,8 +46,9 @@ const EXTRAS: Record<RankingExtra, {
   formatDetail: (item: RankingItem) => string | null;
 }> = {
   fidelidade: {
-    nota: "Quanto o deputado vota igual à orientação do próprio partido, contando só votos Sim e Não. "
-      + "Só Câmara: o Senado não publica a orientação das bancadas. Quem tem menos de 10 votos comparáveis fica de fora.",
+    nota: "Quanto o deputado vota igual à orientação do partido ou da federação dele, contando só votos Sim e Não. "
+      + "Orientações de blocos não entram, porque a Câmara publica o nome do bloco abreviado. "
+      + "Só Câmara: o Senado não publica orientações. Quem tem menos de 10 votos comparáveis fica de fora.",
     valueKey: "fidelidade",
     valueLabel: "Fidelidade",
     barLabel: "Votos iguais à orientação do partido",
@@ -74,13 +75,15 @@ const EXTRAS: Record<RankingExtra, {
     formatDetail: (i) => `em ${inteiro(i.tribunais)} ${Number(i.tribunais) === 1 ? "tribunal" : "tribunais"}`,
   },
   financiamento: {
-    nota: "Receita declarada ao TSE na campanha mais recente de cada parlamentar e quanto dela veio "
-      + "do fundo eleitoral e do fundo partidário (dinheiro público).",
+    nota: "Receita declarada ao TSE na campanha mais recente de cada parlamentar (2022 para deputados; "
+      + "2018 ou 2022 para senadores). O TSE não detalha nesta fonte quanto veio de fundos públicos.",
     valueKey: "total_receitas",
     valueLabel: "Receita da campanha",
     barLabel: "Comparado à maior receita da lista",
     formatValue: reais,
-    formatDetail: (i) => `${porcento(i.percentual_publico)} de fundos públicos\nEleição de ${i.ano_eleicao}`,
+    formatDetail: (i) => i.total_despesas != null
+      ? `Eleição de ${i.ano_eleicao}\nDespesas: ${reais(i.total_despesas)}`
+      : `Eleição de ${i.ano_eleicao}`,
   },
 };
 
