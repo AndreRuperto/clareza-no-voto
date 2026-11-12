@@ -1,4 +1,5 @@
 """Rankings das abas extras do painel: fidelidade partidária, emendas, processos e financiamento."""
+import time
 from sqlalchemy import and_, case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -8,7 +9,7 @@ from app.models.orientacao import OrientacaoVotacao
 from app.models.politico import Politico
 from app.models.processo import ProcessoJudicial
 from app.models.votacao import Votacao, VotoPolitico
-from app.services.indicadores_mandato_service import MIN_VOTOS_ORIENTADOS
+from app.services.indicadores_mandato_service import MIN_VOTOS_ORIENTADOS, orientacao_do_partido
 
 COLUNAS = (
     Politico.id, Politico.nome, Politico.partido, Politico.estado,
@@ -40,24 +41,39 @@ def _base(row) -> dict:
     }
 
 
+# A consulta cruza ~500 mil votos com as orientações; os dados mudam uma vez por dia
+_CACHE_FIDELIDADE: dict[tuple, tuple[float, list[dict]]] = {}
+CACHE_SEGUNDOS = 600
+
+
 async def ranking_fidelidade(db: AsyncSession, limit=1000, casa=None, uf=None, partido=None, nome=None, cargo=None):
-    """% de votos Sim/Não iguais à orientação do próprio partido (só Câmara; mínimo de votos)."""
+    chave = (limit, casa, uf, partido, nome, cargo)
+    guardado = _CACHE_FIDELIDADE.get(chave)
+    if guardado and time.monotonic() - guardado[0] < CACHE_SEGUNDOS:
+        return guardado[1]
+    resultado = await _ranking_fidelidade(db, limit, casa, uf, partido, nome, cargo)
+    if len(_CACHE_FIDELIDADE) > 200:
+        _CACHE_FIDELIDADE.clear()
+    _CACHE_FIDELIDADE[chave] = (time.monotonic(), resultado)
+    return resultado
+
+
+async def _ranking_fidelidade(db, limit, casa, uf, partido, nome, cargo):
+    """% de votos Sim/Não iguais à orientação do partido ou da federação (só Câmara; mínimo de votos)."""
     voto = func.lower(VotoPolitico.voto)
     orientacao = func.lower(OrientacaoVotacao.orientacao)
-    iguais = func.sum(case((voto == orientacao, 1), else_=0)).label("iguais")
-    comparaveis = func.count(VotoPolitico.id).label("comparaveis")
+    # distinct: um voto pode casar com a orientação do partido e da federação ao mesmo tempo
+    iguais = func.count(func.distinct(case((voto == orientacao, VotoPolitico.id)))).label("iguais")
+    comparaveis = func.count(func.distinct(VotoPolitico.id)).label("comparaveis")
     stmt = (
         select(*COLUNAS, iguais, comparaveis)
         .join(VotoPolitico, VotoPolitico.politico_id == Politico.id)
         .join(Votacao, Votacao.id == VotoPolitico.votacao_id)
-        .join(OrientacaoVotacao, and_(
-            OrientacaoVotacao.votacao_id == Votacao.id,
-            OrientacaoVotacao.sigla_bancada == func.upper(Politico.partido),
-        ))
+        .join(OrientacaoVotacao, and_(OrientacaoVotacao.votacao_id == Votacao.id, orientacao_do_partido()))
         .where(Votacao.casa == "camara", Politico.cargo_atual == "deputado",
                voto.in_(("sim", "não")), orientacao.in_(("sim", "não")))
         .group_by(*COLUNAS)
-        .having(func.count(VotoPolitico.id) >= MIN_VOTOS_ORIENTADOS)
+        .having(comparaveis >= MIN_VOTOS_ORIENTADOS)
         .order_by((iguais * 1.0 / comparaveis).desc(), comparaveis.desc())
         .limit(limit)
     )
@@ -106,7 +122,7 @@ async def ranking_processos(db: AsyncSession, limit=1000, casa=None, uf=None, pa
 
 
 async def ranking_financiamento(db: AsyncSession, limit=1000, casa=None, uf=None, partido=None, nome=None, cargo=None):
-    """Receita da campanha mais recente de cada político e quanto veio de fundos públicos."""
+    """Receita declarada na campanha mais recente de cada político (TSE)."""
     ultima = (
         select(FinanciamentoCampanha.politico_id, func.max(FinanciamentoCampanha.ano_eleicao).label("ano"))
         .group_by(FinanciamentoCampanha.politico_id)
@@ -117,8 +133,7 @@ async def ranking_financiamento(db: AsyncSession, limit=1000, casa=None, uf=None
             *COLUNAS,
             FinanciamentoCampanha.ano_eleicao,
             FinanciamentoCampanha.total_receitas,
-            FinanciamentoCampanha.fundo_eleitoral,
-            FinanciamentoCampanha.fundo_partidario,
+            FinanciamentoCampanha.total_despesas,
         )
         .join(FinanciamentoCampanha, FinanciamentoCampanha.politico_id == Politico.id)
         .join(ultima, and_(ultima.c.politico_id == FinanciamentoCampanha.politico_id,
@@ -128,13 +143,9 @@ async def ranking_financiamento(db: AsyncSession, limit=1000, casa=None, uf=None
         .limit(limit)
     )
     stmt = _filtrar(stmt, casa, uf, partido, nome, cargo)
-    resultado = []
-    for r in (await db.execute(stmt)).all():
-        receitas = float(r.total_receitas)
-        publico = float(r.fundo_eleitoral or 0) + float(r.fundo_partidario or 0)
-        resultado.append({
-            **_base(r), "ano_eleicao": r.ano_eleicao, "total_receitas": round(receitas, 2),
-            "fundos_publicos": round(publico, 2),
-            "percentual_publico": round(min(publico / receitas, 1) * 100, 1) if receitas else 0,
-        })
-    return resultado
+    # O TSE (DivulgaCand) não detalha fundo eleitoral/partidário; por isso só receita e despesa
+    return [
+        {**_base(r), "ano_eleicao": r.ano_eleicao, "total_receitas": round(float(r.total_receitas), 2),
+         "total_despesas": round(float(r.total_despesas), 2) if r.total_despesas is not None else None}
+        for r in (await db.execute(stmt)).all()
+    ]

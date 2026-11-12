@@ -28,6 +28,25 @@ INICIO_LEGISLATURA = date(2023, 2, 1)
 SIGLAS_GOVERNO = ("GOVERNO", "GOV.", "LÍDER DO GOVERNO", "LIDER DO GOVERNO")
 VOTOS_DIRETOS = ("sim", "não")
 
+
+def orientacao_do_partido():
+    """Orientação que vale para o partido do político: a do próprio partido ou a da federação.
+
+    As siglas ficam em maiúsculas (ex.: "PL", "FDR PT-PCDOB-PV", "FDR PSOL-REDE"). Blocos vêm com
+    nome abreviado e cortado pela Câmara ("BL PLFDRPTUNIPP...") e por isso não entram.
+    """
+    from sqlalchemy import literal, or_
+
+    partido = func.upper(Politico.partido)
+    membros = literal("-") + func.substr(OrientacaoVotacao.sigla_bancada, 5) + literal("-")
+    return or_(
+        OrientacaoVotacao.sigla_bancada == partido,
+        and_(
+            OrientacaoVotacao.sigla_bancada.like("FDR %"),
+            membros.like(literal("%-") + partido + literal("-%")),
+        ),
+    )
+
 FONTE_CAMARA = "https://dadosabertos.camara.leg.br"
 FONTE_SENADO = "https://legis.senado.leg.br/dadosabertos"
 FONTE_DATAJUD = "https://datajud-wiki.cnj.jus.br/api-publica/"
@@ -207,10 +226,10 @@ async def _alinhamento(
     if governo:
         cond_bancada = OrientacaoVotacao.sigla_bancada.in_(SIGLAS_GOVERNO)
     else:
-        cond_bancada = OrientacaoVotacao.sigla_bancada == func.upper(Politico.partido)
+        cond_bancada = orientacao_do_partido()
 
     stmt = (
-        select(VotoPolitico.politico_id, VotoPolitico.voto, OrientacaoVotacao.orientacao)
+        select(VotoPolitico.id, VotoPolitico.politico_id, VotoPolitico.voto, OrientacaoVotacao.orientacao)
         .join(Politico, Politico.id == VotoPolitico.politico_id)
         .join(Votacao, Votacao.id == VotoPolitico.votacao_id)
         .join(OrientacaoVotacao, and_(OrientacaoVotacao.votacao_id == Votacao.id, cond_bancada))
@@ -218,7 +237,11 @@ async def _alinhamento(
     )
     # politico_id -> [iguais, comparáveis, obstruções, abstenções]
     contagem: dict[int, list[int]] = {}
-    for pid, voto, orientacao in (await db.execute(stmt)).all():
+    vistos: set[int] = set()  # um voto pode casar com a orientação do partido e da federação
+    for voto_id, pid, voto, orientacao in (await db.execute(stmt)).all():
+        if voto_id in vistos:
+            continue
+        vistos.add(voto_id)
         c = contagem.setdefault(pid, [0, 0, 0, 0])
         voto = (voto or "").lower()
         if voto.startswith("obstru"):
