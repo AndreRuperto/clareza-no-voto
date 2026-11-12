@@ -6,7 +6,7 @@ import { Filters } from "@/components/filters";
 import { RankingCard } from "@/components/ranking-card";
 import { RankingTable } from "@/components/ranking-table";
 import { SkeletonCard, SkeletonTable } from "@/components/skeleton";
-import { fetchRankingGastos, fetchRankingPresenca } from "@/lib/api";
+import { fetchRankingExtra, fetchRankingGastos, fetchRankingPresenca, type RankingExtra } from "@/lib/api";
 
 interface RankingItem {
   id: number;
@@ -19,6 +19,71 @@ interface RankingItem {
   [key: string]: unknown;
 }
 
+type Aba = "gastos" | "presenca" | RankingExtra;
+
+const ABAS: { chave: Aba; rotulo: string }[] = [
+  { chave: "gastos", rotulo: "Gastos" },
+  { chave: "presenca", rotulo: "Presença" },
+  { chave: "fidelidade", rotulo: "Fidelidade partidária" },
+  { chave: "emendas", rotulo: "Emendas" },
+  { chave: "processos", rotulo: "Processos" },
+  { chave: "financiamento", rotulo: "Campanha" },
+];
+
+const reais = (v: unknown) =>
+  `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+const porcento = (v: unknown) => `${Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
+const inteiro = (n: unknown) => Number(n || 0).toLocaleString("pt-BR");
+
+/** Texto explicativo e configuração da tabela de cada aba extra. */
+const EXTRAS: Record<RankingExtra, {
+  nota: string;
+  valueKey: string;
+  valueLabel: string;
+  barLabel: string;
+  maxValue?: number;
+  formatValue: (v: unknown) => string;
+  formatDetail: (item: RankingItem) => string | null;
+}> = {
+  fidelidade: {
+    nota: "Quanto o deputado vota igual à orientação do próprio partido, contando só votos Sim e Não. "
+      + "Só Câmara: o Senado não publica a orientação das bancadas. Quem tem menos de 10 votos comparáveis fica de fora.",
+    valueKey: "fidelidade",
+    valueLabel: "Fidelidade",
+    barLabel: "Votos iguais à orientação do partido",
+    maxValue: 100,
+    formatValue: porcento,
+    formatDetail: (i) => `${inteiro(i.votos_iguais)} de ${inteiro(i.votos_comparaveis)} votos`,
+  },
+  emendas: {
+    nota: "Valor das emendas parlamentares indicadas desde 2023 (custeio e investimento), segundo o TransfereGov. "
+      + "Indicar emendas faz parte do mandato: o valor mostra o volume, não uma irregularidade.",
+    valueKey: "total_emendas",
+    valueLabel: "Valor indicado",
+    barLabel: "Comparado ao maior valor da lista",
+    formatValue: reais,
+    formatDetail: (i) => `${inteiro(i.qtd_emendas)} ${Number(i.qtd_emendas) === 1 ? "emenda" : "emendas"}`,
+  },
+  processos: {
+    nota: "Processos encontrados no DataJud (STJ, TSE, TRF1 e TRF3) pela busca do nome do parlamentar. "
+      + "Ter processo não significa condenação, e a busca por nome pode incluir homônimos.",
+    valueKey: "total_processos",
+    valueLabel: "Processos",
+    barLabel: "Comparado a quem tem mais processos",
+    formatValue: inteiro,
+    formatDetail: (i) => `em ${inteiro(i.tribunais)} ${Number(i.tribunais) === 1 ? "tribunal" : "tribunais"}`,
+  },
+  financiamento: {
+    nota: "Receita declarada ao TSE na campanha mais recente de cada parlamentar e quanto dela veio "
+      + "do fundo eleitoral e do fundo partidário (dinheiro público).",
+    valueKey: "total_receitas",
+    valueLabel: "Receita da campanha",
+    barLabel: "Comparado à maior receita da lista",
+    formatValue: reais,
+    formatDetail: (i) => `${porcento(i.percentual_publico)} de fundos públicos\nEleição de ${i.ano_eleicao}`,
+  },
+};
+
 export default function DashboardPage() {
   const [estado, setEstado] = useState("all");
   const [partido, setPartido] = useState("all");
@@ -28,7 +93,9 @@ export default function DashboardPage() {
   const [gastosData, setGastosData] = useState<RankingItem[]>([]);
   const [presencaData, setPresencaData] = useState<RankingItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState("gastos");
+  const [tab, setTab] = useState<Aba>("gastos");
+  // Abas extras carregam só quando abertas; a chave inclui os filtros
+  const [extras, setExtras] = useState<Record<string, RankingItem[] | "erro">>({});
 
   const buildParams = useCallback(() => {
     const params = new URLSearchParams();
@@ -54,6 +121,16 @@ export default function DashboardPage() {
     });
   }, [buildParams]);
 
+  const chaveExtra = tab !== "gastos" && tab !== "presenca" ? `${tab}|${buildParams()}` : null;
+  useEffect(() => {
+    if (!chaveExtra || extras[chaveExtra]) return;
+    const [tipo, qs] = chaveExtra.split("|") as [RankingExtra, string];
+    let ativo = true;
+    fetchRankingExtra(tipo, qs)
+      .then((dados) => ativo && setExtras((e) => ({ ...e, [chaveExtra]: dados })))
+      .catch(() => ativo && setExtras((e) => ({ ...e, [chaveExtra]: "erro" })));
+    return () => { ativo = false; };
+  }, [chaveExtra, extras]);
 
   const topGastador = gastosData.length > 0 ? gastosData[0] : null;
   const maisFaltoso =
@@ -143,38 +220,56 @@ export default function DashboardPage() {
 
         {/* Tabs */}
         <section className="animate-fade-in">
-          <div className="flex border-b border-border">
-            <button
-              onClick={() => setTab("gastos")}
-              className={`px-5 py-2.5 text-sm font-medium transition-colors relative ${
-                tab === "gastos"
-                  ? "text-civic-blue"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Gastos
-              {tab === "gastos" && (
-                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-civic-blue rounded-t" />
-              )}
-            </button>
-            <button
-              onClick={() => setTab("presenca")}
-              className={`px-5 py-2.5 text-sm font-medium transition-colors relative ${
-                tab === "presenca"
-                  ? "text-civic-blue"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Presença
-              {tab === "presenca" && (
-                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-civic-blue rounded-t" />
-              )}
-            </button>
+          <div role="tablist" aria-label="Rankings" className="-mx-4 flex overflow-x-auto border-b border-border px-4 sm:mx-0 sm:px-0">
+            {ABAS.map(({ chave, rotulo }) => (
+              <button
+                key={chave}
+                type="button"
+                role="tab"
+                aria-selected={tab === chave}
+                onClick={() => setTab(chave)}
+                className={`relative min-h-11 shrink-0 whitespace-nowrap px-4 py-2.5 text-sm font-medium transition-colors sm:px-5 ${
+                  tab === chave ? "text-civic-blue" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {rotulo}
+                {tab === chave && (
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 rounded-t bg-civic-blue" />
+                )}
+              </button>
+            ))}
           </div>
 
           <div className="mt-4">
             {loading ? (
               <SkeletonTable />
+            ) : chaveExtra ? (
+              (() => {
+                const cfg = EXTRAS[tab as RankingExtra];
+                const dados = extras[chaveExtra];
+                return (
+                  <>
+                    <p className="mb-3 max-w-prose text-sm text-muted-foreground">{cfg.nota}</p>
+                    {dados === undefined ? (
+                      <SkeletonTable />
+                    ) : dados === "erro" ? (
+                      <p className="py-12 text-center text-muted-foreground">
+                        Não foi possível carregar este ranking agora. Tente de novo em alguns minutos.
+                      </p>
+                    ) : (
+                      <RankingTable
+                        data={dados}
+                        valueKey={cfg.valueKey}
+                        valueLabel={cfg.valueLabel}
+                        barLabel={cfg.barLabel}
+                        maxValue={cfg.maxValue}
+                        formatValue={cfg.formatValue}
+                        formatDetail={cfg.formatDetail}
+                      />
+                    )}
+                  </>
+                );
+              })()
             ) : tab === "gastos" ? (
               <>
               <p className="mb-3 text-sm text-muted-foreground">
