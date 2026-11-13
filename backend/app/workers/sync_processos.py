@@ -183,45 +183,47 @@ async def _sync_processos(offset: int = 0, limit: int | None = None) -> int:
 
         async with async_session() as db:
             for politico_id, nome, cargo_atual in batch:
-                for tribunal in TRIBUNAIS_PRIORITARIOS:
-                    try:
-                        resultados = await buscar_processos(tribunal, nome, size=10)
-
-                        for raw in resultados:
-                            numero = _clean_numero(raw.get("numeroProcesso", ""))
-                            if not numero:
-                                continue
-
-                            if (politico_id, numero) in existing:
-                                continue
-
-                            has_polo_data = any(
-                                raw.get(k) for k in ("poloAtivo", "poloPassivo")
-                            )
-                            if has_polo_data and not _nome_presente_no_processo(nome, raw):
-                                continue
-
-                            try:
-                                parsed = parse_processo(raw, politico_id, tribunal, nome)
-                                db.add(ProcessoJudicial(**parsed))
-                                existing.add((politico_id, numero))
-                                batch_count += 1
-                                logger.info(
-                                    "Added processo: %s @ %s (%s)",
-                                    nome, tribunal.upper(), numero,
-                                )
-                            except Exception as e:
-                                logger.warning("Failed to parse processo for %s: %s", nome, e)
-                                continue
-
-                    except httpx.HTTPError as e:
+                # Os 4 tribunais ao mesmo tempo: cada busca no DataJud leva vários segundos
+                respostas = await asyncio.gather(
+                    *(buscar_processos(t, nome, size=10) for t in TRIBUNAIS_PRIORITARIOS),
+                    return_exceptions=True,
+                )
+                for tribunal, resultados in zip(TRIBUNAIS_PRIORITARIOS, respostas):
+                    if isinstance(resultados, Exception):
                         logger.warning(
                             "Failed to search processos for %s @ %s: %s",
-                            nome, tribunal, e,
+                            nome, tribunal, resultados,
                         )
                         continue
 
-                    await asyncio.sleep(2.0)
+                    for raw in resultados:
+                        numero = _clean_numero(raw.get("numeroProcesso", ""))
+                        if not numero:
+                            continue
+
+                        if (politico_id, numero) in existing:
+                            continue
+
+                        has_polo_data = any(
+                            raw.get(k) for k in ("poloAtivo", "poloPassivo")
+                        )
+                        if has_polo_data and not _nome_presente_no_processo(nome, raw):
+                            continue
+
+                        try:
+                            parsed = parse_processo(raw, politico_id, tribunal, nome)
+                            db.add(ProcessoJudicial(**parsed))
+                            existing.add((politico_id, numero))
+                            batch_count += 1
+                            logger.info(
+                                "Added processo: %s @ %s (%s)",
+                                nome, tribunal.upper(), numero,
+                            )
+                        except Exception as e:
+                            logger.warning("Failed to parse processo for %s: %s", nome, e)
+                            continue
+
+                await asyncio.sleep(2.0)
 
             await db.commit()
 
