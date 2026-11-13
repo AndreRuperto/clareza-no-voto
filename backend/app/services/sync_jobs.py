@@ -382,7 +382,7 @@ JOBS: dict[str, Job] = {j.chave: j for j in (
         "estavam em exercício no dia (licenciados, ministros, suplentes fora e ex-deputados).",
         job_presenca_exercicio),
     Job("processos", "Processos judiciais",
-        "Processos de deputados e senadores no DataJud (STJ, TSE, TRF1 e TRF3). Demora de duas a três horas.",
+        "Processos de deputados e senadores no DataJud (STJ, TSE, TRF1 e TRF3). Demora de três a quatro horas.",
         job_processos),
     Job("redes", "Redes sociais",
         "Perfis que os deputados informam à Câmara e número de seguidores dos parlamentares.",
@@ -395,7 +395,7 @@ JOBS: dict[str, Job] = {j.chave: j for j in (
     Job("indicadores", "Indicadores do IBGE", "PIB, população e indicadores sociais por estado.", job_indicadores),
     Job("tudo", "Rodar tudo",
         "Atualização diária, processos judiciais, redes sociais, campanha de 2026 e indicadores do IBGE, "
-        "um depois do outro. Demora de três a quatro horas.", job_tudo),
+        "um depois do outro. Demora de cinco a seis horas.", job_tudo),
 )}
 
 
