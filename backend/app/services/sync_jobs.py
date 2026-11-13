@@ -331,6 +331,32 @@ async def job_presenca_exercicio(progresso: Progresso, dias: int | None = None) 
     return p.resultado()
 
 
+# Ordem do "Rodar tudo": a rotina primeiro (cadastro atualizado), depois as cargas longas
+SEQUENCIA_TUDO = ("rotina_diaria", "processos", "redes", "campanha", "indicadores")
+
+
+async def job_tudo(progresso: Progresso, dias: int | None = None) -> dict:
+    """Roda as partes em sequência numa execução só; a falha de uma não interrompe as outras."""
+    total = {"registros": 0, "erros": [], "passos_ok": 0}
+    for i, chave in enumerate(SEQUENCIA_TUDO, 1):
+        job = JOBS[chave]
+        prefixo = f"{i}/{len(SEQUENCIA_TUDO)} {job.titulo}"
+
+        async def prog(msg: str, prefixo=prefixo):
+            await progresso(f"{prefixo}: {msg}")
+
+        try:
+            r = await job.executar(prog)
+        except Exception as e:  # noqa: BLE001 — uma parte nunca derruba as seguintes
+            logger.exception("Parte %s falhou", chave)
+            total["erros"].append(f"{job.titulo}: {type(e).__name__}: {e}"[:300])
+            continue
+        total["registros"] += r.get("registros", 0)
+        total["passos_ok"] += r.get("passos_ok", 0)
+        total["erros"] += [f"{job.titulo} · {erro}" for erro in r.get("erros", [])]
+    return total
+
+
 JOBS: dict[str, Job] = {j.chave: j for j in (
     Job("rotina_diaria", "Atualização diária",
         "Votações e presença dos últimos 30 dias (Câmara) e 60 dias (Senado), orientações recentes, "
@@ -367,6 +393,9 @@ JOBS: dict[str, Job] = {j.chave: j for j in (
         "da prestação de contas para pegar os valores completos. Demora cerca de meia hora.",
         job_campanha),
     Job("indicadores", "Indicadores do IBGE", "PIB, população e indicadores sociais por estado.", job_indicadores),
+    Job("tudo", "Rodar tudo",
+        "Atualização diária, processos judiciais, redes sociais, campanha de 2026 e indicadores do IBGE, "
+        "um depois do outro. Demora de três a quatro horas.", job_tudo),
 )}
 
 
@@ -531,14 +560,15 @@ async def disparar(chave: str, origem: str = "painel", dias: int | None = None) 
 
 
 async def rotina_devida() -> bool:
-    """A rotina diária está devida se nenhuma começou nas últimas 24 h (exceto as interrompidas)."""
+    """A rotina diária está devida se nenhuma (nem um "Rodar tudo") começou nas últimas 24 h, exceto as interrompidas."""
     from app.core.database import async_session
     from app.models.sync_execution import SyncExecution
 
     async with async_session() as db:
         ultima = await db.scalar(
             select(SyncExecution.started_at)
-            .where(SyncExecution.source == "rotina_diaria",
+            # "Rodar tudo" inclui a rotina: conta como rotina feita e evita duas ao mesmo tempo
+            .where(SyncExecution.source.in_(("rotina_diaria", "tudo")),
                    SyncExecution.status.notin_(("interrompido",)))
             .order_by(SyncExecution.started_at.desc()).limit(1)
         )

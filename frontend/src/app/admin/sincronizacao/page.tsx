@@ -154,7 +154,8 @@ export default function PainelSincronizacao() {
   if (!isAuthenticated || !token) return null;
 
   const rotina = painel?.jobs.find(j => j.chave === "rotina_diaria");
-  const demais = painel?.jobs.filter(j => j.chave !== "rotina_diaria") ?? [];
+  const tudo = painel?.jobs.find(j => j.chave === "tudo");
+  const demais = painel?.jobs.filter(j => j.chave !== "rotina_diaria" && j.chave !== "tudo") ?? [];
   const ultimaRotina = rotina?.ultima;
   const proxima = ultimaRotina?.inicio
     ? new Date(new Date(ultimaRotina.inicio).getTime() + 24 * 3600 * 1000)
@@ -231,6 +232,22 @@ export default function PainelSincronizacao() {
               </div>
             </dl>
             {rotina.em_andamento && <Andamento e={rotina.em_andamento} />}
+          </section>
+        )}
+
+        {tudo && (
+          <section aria-labelledby="titulo-tudo" className="rounded-xl border border-border bg-card p-4 sm:p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 flex-1 basis-64">
+                <h2 id="titulo-tudo" className="font-semibold text-foreground">{tudo.titulo}</h2>
+                <p className="mt-0.5 max-w-prose text-sm text-muted-foreground">{tudo.descricao}</p>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {tudo.ultima ? <>Última: <StatusInline e={tudo.ultima} /></> : "Ainda não rodou por este painel"}
+                </p>
+              </div>
+              <BotaoRodar job={tudo} disparando={disparando} onRodar={rodar} />
+            </div>
+            {tudo.em_andamento && <Andamento e={tudo.em_andamento} />}
           </section>
         )}
 

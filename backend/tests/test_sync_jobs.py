@@ -199,3 +199,42 @@ async def test_rotas_do_painel(client, admin_headers, jobs_falsos):
     assert painel["rotina_devida"] is True
     async with TestAsyncSession() as db:
         assert len((await db.execute(select(SyncExecution))).scalars().all()) == 2  # o 409 não cria registro
+
+
+async def test_rodar_tudo_segue_mesmo_com_parte_quebrada(monkeypatch):
+    chamadas, mensagens = [], []
+
+    def parte(nome, registros=0, erro=None, explode=False):
+        async def executar(progresso, dias=None):
+            chamadas.append(nome)
+            await progresso("andando")
+            if explode:
+                raise RuntimeError("caiu")
+            return {"registros": registros, "erros": [erro] if erro else [], "passos_ok": 1}
+        return sync_jobs.Job(nome, nome.title(), "", executar)
+
+    monkeypatch.setattr(sync_jobs, "JOBS", {
+        "rotina_diaria": parte("rotina_diaria", 10),
+        "processos": parte("processos", explode=True),
+        "redes": parte("redes", 2, erro="perfil x: 404"),
+        "campanha": parte("campanha", 3),
+        "indicadores": parte("indicadores", 1),
+    })
+
+    async def prog(msg):
+        mensagens.append(msg)
+
+    r = await sync_jobs.job_tudo(prog)
+    assert chamadas == ["rotina_diaria", "processos", "redes", "campanha", "indicadores"]
+    assert r["registros"] == 16 and r["passos_ok"] == 4
+    assert r["erros"] == ["Processos: RuntimeError: caiu", "Redes · perfil x: 404"]
+    assert mensagens[0] == "1/5 Rotina_Diaria: andando"
+
+
+async def test_rodar_tudo_conta_como_rotina_do_dia(jobs_falsos):
+    jobs = dict(sync_jobs.JOBS)
+    jobs["tudo"] = sync_jobs.Job("tudo", "Tudo", "", jobs["ok"].executar)
+    sync_jobs.JOBS = jobs  # monkeypatch do fixture restaura no fim
+    r = await sync_jobs.disparar("tudo")
+    await _esperar_fim(r["execucao_id"])
+    assert not await sync_jobs.rotina_devida()
