@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
 import { fetchIndicadoresMandato } from "@/lib/api";
+import { Estado, estadoPorPercentil } from "@/components/ui/estado";
 
 /* ---------- tipos da API (/politicos/{id}/indicadores-mandato) ---------- */
 
@@ -129,6 +130,41 @@ function textoDetalhe(ind: Indicador): string[] {
   }
 }
 
+/* ---------- estado (cor + ícone + palavra) ---------- */
+
+function EstadoIndicador({ ind }: { ind: Indicador }) {
+  if (ind.status === "indisponivel") return <Estado tipo="indisponivel" />;
+  if (ind.status === "insuficiente") return <Estado tipo="insuficiente" />;
+  const n = ind.valor ?? 0;
+  switch (ind.chave) {
+    case "processos":
+      return n > 0 ? (
+        <Estado tipo="processos">{n === 1 ? "1 encontrado" : `${num.format(n)} encontrados`}</Estado>
+      ) : (
+        <Estado tipo="sem-processos" />
+      );
+    case "gastos_atipicos":
+      return n > 0 ? (
+        <Estado tipo="fora-padrao">{n === 1 ? "1 despesa fora do padrão" : `${num.format(n)} despesas fora do padrão`}</Estado>
+      ) : (
+        <Estado tipo="dentro-padrao" />
+      );
+    case "fidelidade_partido":
+      return n >= 50 ? <Estado tipo="segue" /> : <Estado tipo="diverge" />;
+  }
+  if (ind.percentil === null) return null;
+  const posicao = estadoPorPercentil(ind.percentil);
+  if (ind.chave === "alinhamento_governo") {
+    const rotulo = {
+      acima: "Mais com o governo que os colegas",
+      faixa: "Na faixa dos colegas",
+      abaixo: "Menos com o governo que os colegas",
+    }[posicao];
+    return <Estado tipo={posicao}>{rotulo}</Estado>;
+  }
+  return <Estado tipo={posicao} />;
+}
+
 /* ---------- régua com os colegas ---------- */
 
 function posicao(v: number, min: number, max: number): number {
@@ -160,7 +196,7 @@ function Regua({ ind, nomeCasa }: { ind: Indicador; nomeCasa: string }) {
       {/* Margem lateral de 8px para o ponto do parlamentar não ser cortado nas pontas */}
       <div className="px-2">
         <div role="img" aria-label={descricao} className="relative h-14">
-          <div aria-hidden="true" className="absolute inset-x-0 bottom-1 h-0.5 bg-ind-filete" />
+          <div aria-hidden="true" className="absolute inset-x-0 bottom-1 h-0.5 bg-filete" />
           {valores.map((v, i) => (
             <span
               key={i}
@@ -172,26 +208,26 @@ function Regua({ ind, nomeCasa }: { ind: Indicador; nomeCasa: string }) {
           {xMed !== null && (
             <span
               aria-hidden="true"
-              className="absolute inset-y-0 w-0 -translate-x-1/2 border-l-[1.5px] border-dashed border-ind-tinta"
+              className="absolute inset-y-0 w-0 -translate-x-1/2 border-l-[1.5px] border-dashed border-tinta"
               style={{ left: `${xMed / 10}%` }}
             />
           )}
           <span
             aria-hidden="true"
-            className="absolute top-[14px] size-4 -translate-x-1/2 rounded-full bg-ind-parlamentar ring-[3px] ring-ind-superficie motion-safe:transition-[left] motion-safe:duration-300 motion-safe:ease-out"
+            className="absolute top-[14px] size-4 -translate-x-1/2 rounded-full bg-tinta ring-[3px] ring-folha motion-safe:transition-[left] motion-safe:duration-300 motion-safe:ease-out"
             style={{ left: `${xParl / 10}%` }}
           />
         </div>
       </div>
-      <figcaption className="mt-1 flex justify-between text-sm text-ind-tinta-suave tabular-nums" aria-hidden="true">
+      <figcaption className="mt-1 flex justify-between text-sm text-tinta-2 tabular-nums" aria-hidden="true">
         <span>{num.format(min)}{unidade}</span>
         <span className="inline-flex items-center gap-1.5">
           <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-            <circle cx="7" cy="7" r="5" fill="var(--ind-parlamentar)" />
+            <circle cx="7" cy="7" r="5" fill="var(--tinta)" />
           </svg>
           Este parlamentar
           <svg width="10" height="14" viewBox="0 0 10 14" aria-hidden="true" className="ml-2">
-            <line x1="5" x2="5" y1="0" y2="14" stroke="var(--ind-tinta)" strokeWidth="1.5" strokeDasharray="3 3" />
+            <line x1="5" x2="5" y1="0" y2="14" stroke="var(--tinta)" strokeWidth="1.5" strokeDasharray="3 3" />
           </svg>
           Mediana
         </span>
@@ -222,7 +258,7 @@ function LinhaIndicador({
   let corpo: ReactNode;
   if (ind.status === "indisponivel") {
     corpo = (
-      <p className="mt-1 text-base text-ind-tinta-suave">
+      <p className="mt-1 text-base text-tinta-2">
         {String(ind.detalhe.motivo ?? "Não há fonte pública para calcular este indicador.")}
       </p>
     );
@@ -230,36 +266,48 @@ function LinhaIndicador({
     const motivo =
       typeof ind.detalhe.motivo === "string" ? ind.detalhe.motivo : "Poucos registros neste período para comparar.";
     corpo = (
-      <p className="mt-1 text-base text-ind-tinta-suave">
+      <p className="mt-1 text-base text-tinta-2">
         {motivo}
         {periodo !== "mandato" && " Escolha “Mandato” para ver o período todo."}
       </p>
     );
   } else if (ind.chave === "processos") {
     corpo = (
-      <p className="mt-1 text-base text-ind-tinta">
+      <p className="mt-2 text-base text-tinta-2">
         {ind.valor
-          ? `${num.format(ind.valor)} ${ind.valor === 1 ? "processo encontrado" : "processos encontrados"} no DataJud.`
-          : "Nenhum processo encontrado no DataJud."}
+          ? "Encontrados no DataJud pela busca do nome. Ter processo não significa condenação, e pode haver homônimos."
+          : "Nenhum processo encontrado no DataJud pela busca do nome."}
       </p>
     );
   } else {
     corpo = (
       <>
         <Regua ind={ind} nomeCasa={nomeCasa} />
-        <p className="mt-2 text-base text-ind-tinta tabular-nums">{textoBruto(ind, nomeCasa)}</p>
-        {comparacao && <p className="text-base font-semibold text-ind-tinta">{comparacao}</p>}
+        <p className="mt-2 text-base text-tinta tabular-nums">{textoBruto(ind, nomeCasa)}</p>
+        {comparacao && <p className="text-base font-semibold text-tinta">{comparacao}</p>}
       </>
     );
   }
 
   return (
-    <li className="py-5 border-b border-ind-filete last:border-b-0">
+    <li
+      className={
+        "py-5 border-b border-filete last:border-b-0" +
+        (ind.status === "indisponivel" ? " -mx-4 px-4 sm:-mx-6 sm:px-6 bg-hachura" : "")
+      }
+    >
       <div className="flex items-baseline justify-between gap-4">
-        <h3 className="text-base font-semibold text-ind-tinta">{ind.titulo}</h3>
+        <h3 className="font-sans text-base font-semibold text-tinta" style={{ fontStretch: "100%" }}>
+          {ind.titulo}
+        </h3>
         {ind.status === "ok" && ind.chave !== "processos" && (
-          <span className="text-2xl font-bold text-ind-parlamentar tabular-nums">{formatarValor(ind)}</span>
+          <span className="num text-[28px] font-semibold leading-none tracking-tight text-tinta">
+            {formatarValor(ind)}
+          </span>
         )}
+      </div>
+      <div className="mt-2">
+        <EstadoIndicador ind={ind} />
       </div>
       {corpo}
       <button
@@ -267,14 +315,14 @@ function LinhaIndicador({
         aria-expanded={aberto}
         aria-controls={idDetalhe}
         onClick={() => setAberto((a) => !a)}
-        className="mt-2 -ml-2 inline-flex min-h-11 items-center gap-1 rounded px-2 text-base text-ind-parlamentar underline underline-offset-4 hover:decoration-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ind-parlamentar"
+        className="mt-2 -ml-2 inline-flex min-h-11 items-center gap-1 rounded px-2 text-[15px] font-semibold text-azul-doc underline underline-offset-4 hover:decoration-2"
       >
         {aberto ? "Esconder detalhes" : "Ver de onde vem"}
       </button>
       {aberto && (
-        <div id={idDetalhe} className="mt-1 max-w-prose space-y-2 text-base text-ind-tinta-suave">
+        <div id={idDetalhe} className="mt-1 max-w-prose space-y-2 text-base text-tinta-2">
           {extras.length > 0 && (
-            <ul className="text-ind-tinta tabular-nums">
+            <ul className="text-tinta tabular-nums">
               {extras.map((t) => (
                 <li key={t}>{t}</li>
               ))}
@@ -287,7 +335,7 @@ function LinhaIndicador({
               href={ind.fonte_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-ind-parlamentar underline underline-offset-4"
+              className="text-azul-doc underline underline-offset-4"
             >
               {new URL(ind.fonte_url).hostname}
             </a>
@@ -353,21 +401,21 @@ export function IndicadoresMandato({ politicoId }: { politicoId: number }) {
   return (
     <section
       aria-labelledby="indicadores-titulo"
-      className="mt-8 rounded-lg border border-ind-filete bg-ind-superficie px-4 sm:px-6"
+      className="mt-8 rounded-xl border border-filete bg-folha px-4 sm:px-6"
     >
       <div className="flex flex-col gap-3 pt-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 id="indicadores-titulo" className="text-xl font-bold text-ind-tinta">
+          <h2 id="indicadores-titulo" className="text-xl font-bold text-tinta">
             Como se compara aos colegas
           </h2>
-          <p className="mt-1 text-base text-ind-tinta-suave">
+          <p className="mt-1 text-base text-tinta-2">
             {dados
               ? `De ${formatarData(dados.periodo.inicio)} a ${formatarData(dados.periodo.fim)}, com dados oficiais.`
               : "Dados oficiais da Câmara, do Senado e do CNJ."}
           </p>
         </div>
         <div role="group" aria-label="Período" className="w-full sm:w-auto">
-          <div className="flex w-full rounded border border-ind-filete">
+          <div className="flex w-full rounded border border-filete">
             {periodos.map((p) => {
               const ativo = p.valor === periodo;
               return (
@@ -377,10 +425,10 @@ export function IndicadoresMandato({ politicoId }: { politicoId: number }) {
                   aria-pressed={ativo}
                   onClick={() => escolherPeriodo(p.valor)}
                   className={
-                    "min-h-11 min-w-11 flex-auto px-1.5 text-[15px] tabular-nums sm:flex-none sm:px-3 sm:text-base first:rounded-l last:rounded-r focus-visible:relative focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ind-parlamentar " +
+                    "min-h-11 min-w-11 flex-auto px-1.5 text-[15px] tabular-nums sm:flex-none sm:px-3 sm:text-base first:rounded-l last:rounded-r focus-visible:relative " +
                     (ativo
-                      ? "bg-ind-parlamentar font-semibold text-ind-superficie"
-                      : "text-ind-tinta hover:bg-ind-fundo")
+                      ? "bg-tinta font-semibold text-folha"
+                      : "text-tinta hover:bg-papel")
                   }
                 >
                   {p.rotulo}
@@ -393,13 +441,13 @@ export function IndicadoresMandato({ politicoId }: { politicoId: number }) {
 
       {erro ? (
         <div className="py-8">
-          <p className="text-base text-ind-tinta">
+          <p className="text-base text-tinta">
             Não foi possível carregar os indicadores agora. Pode ser instabilidade momentânea do servidor.
           </p>
           <button
             type="button"
             onClick={carregar}
-            className="mt-3 min-h-11 rounded border border-ind-parlamentar px-4 text-base font-semibold text-ind-parlamentar focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ind-parlamentar"
+            className="mt-3 min-h-11 rounded border border-tinta px-4 text-base font-semibold text-tinta"
           >
             Tentar de novo
           </button>
@@ -407,7 +455,7 @@ export function IndicadoresMandato({ politicoId }: { politicoId: number }) {
       ) : !dados && carregando ? (
         <ul aria-busy="true" aria-label="Carregando indicadores">
           {[0, 1, 2].map((i) => (
-            <li key={i} className="py-5 border-b border-ind-filete last:border-b-0">
+            <li key={i} className="py-5 border-b border-filete last:border-b-0">
               <div className="skeleton h-5 w-48" />
               <div className="skeleton mt-4 h-12 w-full" />
             </li>
