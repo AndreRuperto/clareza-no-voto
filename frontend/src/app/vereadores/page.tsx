@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useState, useMemo, useRef, useCallback } from "react";
-import { MapPin, ArrowDownAZ, ArrowDownWideNarrow } from "lucide-react";
+import { ChevronRight, MapPin } from "lucide-react";
 import Link from "next/link";
 import { Navbar } from "@/components/navbar";
+import { Footer } from "@/components/footer";
+import { EmptyState } from "@/components/empty-state";
+import { Numero } from "@/components/ui/numero";
 import { Skeleton } from "@/components/skeleton";
 import { BrazilMap } from "@/components/brazil-map";
 import { LocationSelect } from "@/components/location-select";
@@ -23,16 +26,29 @@ interface Politico {
 
 type SortOption = "nome" | "bens";
 
-function SkeletonCard() {
+function ListaCarregando() {
   return (
-    <div className="rounded-lg bg-card ring-1 ring-border p-3">
-      <div className="flex items-center gap-3">
-        <Skeleton className="w-10 h-10 rounded-full shrink-0" />
-        <div className="flex-1 space-y-1.5">
-          <Skeleton className="h-4 w-32" />
-          <Skeleton className="h-3 w-20" />
-        </div>
-      </div>
+    <ul aria-busy="true" aria-label="Carregando vereadores" className="overflow-hidden rounded-xl border border-filete bg-folha">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <li key={i} className="flex items-center gap-3 border-b border-grafite-claro px-4 py-3 last:border-b-0">
+          <Skeleton className="size-11 rounded-lg" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-4 w-44" />
+            <Skeleton className="h-3 w-28" />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Passo({ n, children }: { n: number; children: React.ReactNode }) {
+  return (
+    <div className="flex gap-3">
+      <span aria-hidden className="num mt-[42px] flex size-7 shrink-0 items-center justify-center rounded-full bg-tinta text-sm font-semibold text-folha">
+        {n}
+      </span>
+      <div className="min-w-0 flex-1">{children}</div>
     </div>
   );
 }
@@ -117,211 +133,142 @@ export default function VereadoresPage() {
     });
   }, [vereadores, partido, sort]);
 
+  const bens = (v: number) => `R$ ${v.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}`;
+  const botaoOrdem = (ativo: boolean) =>
+    `min-h-10 rounded-md px-3 text-sm ${ativo ? "bg-folha font-semibold text-tinta shadow-[0_1px_2px_rgba(20,33,61,.12)]" : "font-medium text-tinta-2"}`;
+
   return (
     <>
       <Navbar />
+      <main className="mx-auto max-w-5xl px-4 pb-16 pt-8">
+        <h1 className="text-[32px] font-extrabold leading-tight tracking-tight text-tinta sm:text-[40px]">
+          Vereadores
+        </h1>
+        <p className="mt-2 max-w-prose text-base text-tinta-2">
+          Escolha o estado no mapa ou na lista e depois o município para ver quem são os vereadores.
+        </p>
 
-      {/* Hero header */}
-      <div className="bg-civic-faixa py-10 px-4">
-        <div className="max-w-5xl mx-auto">
-          <div className="flex items-center gap-2 mb-2">
-            <MapPin className="w-6 h-6 text-civic-faixa-suave" />
-            <h1 className="text-2xl font-bold text-white">
-              Vereadores do seu Municipio
-            </h1>
-          </div>
-          <p className="text-civic-faixa-suave text-sm">
-            Clique em um estado no mapa ou selecione abaixo para explorar os vereadores.
-          </p>
+        <div className="mt-6 grid gap-6 lg:grid-cols-[1.35fr_1fr] lg:items-start">
+          {/* No celular os seletores vêm antes do mapa: são o caminho mais rápido */}
+          <section aria-label="Mapa dos estados" className="order-2 min-w-0 rounded-xl border border-filete bg-folha p-4 lg:order-1">
+            <BrazilMap selectedUf={uf || null} onSelectUf={handleMapSelectUf} stateData={stateData} />
+          </section>
+
+          <section ref={selectorRef} aria-label="Escolher local" className="order-1 flex min-w-0 flex-col gap-5 lg:order-2">
+            <Passo n={1}>
+              <LocationSelect
+                id="estado-vereadores"
+                label="Estado"
+                placeholder="Selecione o estado"
+                value={uf}
+                onValueChange={setUf}
+                options={ESTADOS.filter(estado => stateData[estado.uf] > 0).map(estado => ({
+                  value: estado.uf,
+                  label: estado.nome,
+                  description: `${stateData[estado.uf].toLocaleString("pt-BR")} vereadores`,
+                  flag: `/flags/${estado.uf.toLowerCase()}.svg`,
+                }))}
+              />
+            </Passo>
+            <Passo n={2}>
+              <LocationSelect
+                id="municipio-vereadores"
+                label="Município"
+                placeholder={!uf ? "Escolha o estado primeiro" : loadingMunicipios ? "Carregando municípios…" : "Selecione o município"}
+                value={municipio}
+                onValueChange={setMunicipio}
+                disabled={!uf || loadingMunicipios}
+                options={municipios.map(nome => ({ value: nome, label: nome }))}
+              />
+            </Passo>
+          </section>
         </div>
-      </div>
 
-      {/* Map section */}
-      <div className="max-w-4xl mx-auto px-4 py-8">
-        <BrazilMap
-          selectedUf={uf || null}
-          onSelectUf={handleMapSelectUf}
-          stateData={stateData}
-        />
-      </div>
-
-      {/* Selector section */}
-      <div ref={selectorRef} className="bg-civic-blue-muted/40 py-8 px-4 border-t border-border">
-        <div className="max-w-4xl mx-auto">
-          <div className="mx-auto grid max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2">
-            <LocationSelect
-              id="estado-vereadores"
-              label="Estado"
-              placeholder="Selecione o estado"
-              value={uf}
-              onValueChange={setUf}
-              options={ESTADOS.filter(estado => stateData[estado.uf] > 0).map(estado => ({
-                value: estado.uf,
-                label: estado.nome,
-                description: `${stateData[estado.uf].toLocaleString("pt-BR")} vereadores`,
-                flag: `/flags/${estado.uf.toLowerCase()}.svg`,
-              }))}
-            />
-
-            <LocationSelect
-              id="municipio-vereadores"
-              label="Município"
-              placeholder={loadingMunicipios ? "Carregando municípios..." : "Selecione o município"}
-              value={municipio}
-              onValueChange={setMunicipio}
-              disabled={!uf || loadingMunicipios}
-              options={municipios.map(nome => ({ value: nome, label: nome }))}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Content area */}
-      <div className="max-w-4xl mx-auto px-4 py-8">
-        {/* Loading skeleton */}
-        {loading && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {Array.from({ length: 9 }).map((_, i) => (
-              <SkeletonCard key={i} />
-            ))}
-          </div>
-        )}
-
-        {/* Results */}
-        {!loading && vereadores.length > 0 && (
-          <>
-            {/* Filters bar */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
-              <p className="text-sm text-muted-foreground">
-                {displayed.length} vereador(es)
-              </p>
-              <div className="flex gap-2 sm:ml-auto">
-                {partidos.length > 1 && (
-                  <select
-                    value={partido}
-                    onChange={(e) => setPartido(e.target.value)}
-                    className="px-3 py-1.5 rounded-md text-xs bg-card ring-1 ring-border focus:outline-none focus:ring-2 focus:ring-civic-blue"
-                  >
-                    <option value="">Todos os partidos</option>
-                    {partidos.map((p) => (
-                      <option key={p} value={p}>
-                        {p}
-                      </option>
-                    ))}
-                  </select>
-                )}
-                <button
-                  onClick={() => setSort(sort === "nome" ? "bens" : "nome")}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-card ring-1 ring-border hover:bg-civic-blue-muted/50 transition-colors"
-                  title={
-                    sort === "nome"
-                      ? "Ordenar por bens declarados"
-                      : "Ordenar por nome"
-                  }
-                >
-                  {sort === "nome" ? (
+        <section aria-live="polite" aria-label="Vereadores" className="mt-8">
+          {loading ? (
+            <ListaCarregando />
+          ) : vereadores.length > 0 ? (
+            <>
+              <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-end">
+                <div>
+                  <h2 className="text-2xl font-extrabold tracking-tight text-tinta">
+                    {municipio} <span className="font-sans text-base font-normal text-tinta-2 [font-stretch:100%]">· {uf}</span>
+                  </h2>
+                  <p className="text-sm text-tinta-2">
+                    <span className="num font-semibold text-tinta">{displayed.length}</span>{" "}
+                    {displayed.length === 1 ? "vereador" : "vereadores"}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+                  {partidos.length > 1 && (
                     <>
-                      <ArrowDownAZ className="w-3.5 h-3.5" />
-                      Nome A-Z
-                    </>
-                  ) : (
-                    <>
-                      <ArrowDownWideNarrow className="w-3.5 h-3.5" />
-                      Bens
+                      <label htmlFor="filtro-partido-vereadores" className="sr-only">Partido</label>
+                      <select
+                        id="filtro-partido-vereadores"
+                        value={partido}
+                        onChange={(e) => setPartido(e.target.value)}
+                        className="min-h-11 rounded-lg border border-input bg-folha px-3 text-sm text-tinta"
+                      >
+                        <option value="">Todos os partidos</option>
+                        {partidos.map((p) => (
+                          <option key={p} value={p}>{p}</option>
+                        ))}
+                      </select>
                     </>
                   )}
-                </button>
-              </div>
-            </div>
-
-            {/* Vereadores grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {displayed.map((v, i) => (
-                <Link
-                  key={v.id}
-                  href={`/politico/${v.id}`}
-                  className="block"
-                >
-                  <div className="card-hover rounded-lg bg-card ring-1 ring-border p-3 h-full">
-                    <div className="flex items-center gap-3">
-                      {v.foto_url ? (
-                        <img
-                          src={v.foto_url}
-                          alt={v.nome}
-                          className="w-10 h-10 rounded-full object-cover shrink-0 ring-1 ring-civic-blue-muted"
-                        />
-                      ) : (
-                        <div className="w-10 h-10 rounded-full bg-civic-blue-muted flex items-center justify-center text-civic-blue font-bold text-sm shrink-0">
-                          {v.nome.charAt(0)}
-                        </div>
-                      )}
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold text-sm text-foreground truncate">
-                          {v.nome}
-                        </h3>
-                        <div className="flex flex-wrap items-center gap-1 mt-1">
-                          {v.partido && (
-                            <span className="text-[11px] text-muted-foreground">
-                              {v.partido}
-                            </span>
-                          )}
-                          {v.total_bens != null && v.total_bens > 0 && (
-                            <span className="text-[11px] text-muted-foreground">
-                              {v.partido ? "· " : ""}
-                              R${" "}
-                              {v.total_bens.toLocaleString("pt-BR", {
-                                minimumFractionDigits: 0,
-                                maximumFractionDigits: 0,
-                              })}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
+                  <div role="group" aria-label="Ordenar por" className="flex rounded-lg bg-grafite-claro p-0.5">
+                    <button type="button" aria-pressed={sort === "nome"} onClick={() => setSort("nome")} className={botaoOrdem(sort === "nome")}>
+                      Nome
+                    </button>
+                    <button type="button" aria-pressed={sort === "bens"} onClick={() => setSort("bens")} className={botaoOrdem(sort === "bens")}>
+                      Bens declarados
+                    </button>
                   </div>
-                </Link>
-              ))}
-            </div>
-          </>
-        )}
+                </div>
+              </div>
 
-        {/* Empty state after selecting municipio */}
-        {!loading && municipio && vereadores.length === 0 && (
-          <div className="text-center py-12">
-            <MapPin className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
-            <p className="text-muted-foreground">
-              Nenhum vereador encontrado para {municipio} - {uf}.
-            </p>
-          </div>
-        )}
-
-        {/* Prompt when nothing selected */}
-        {!loading && !municipio && !uf && (
-          <div className="text-center py-12">
-            <MapPin className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
-            <p className="text-muted-foreground">
-              Selecione um estado no mapa acima ou nos seletores para ver os vereadores.
-            </p>
-          </div>
-        )}
-
-        {!loading && uf && !municipio && !loadingMunicipios && (
-          <div className="text-center py-12">
-            <p className="text-muted-foreground">
-              Agora selecione o municipio.
-            </p>
-          </div>
-        )}
-
-        <div className="mt-8 text-center">
-          <Link
-            href="/"
-            className="text-sm text-civic-blue-light hover:text-civic-blue hover:underline underline-offset-2"
-          >
-            &larr; Voltar para a pagina inicial
-          </Link>
-        </div>
-      </div>
+              <ul className="overflow-hidden rounded-xl border border-filete bg-folha">
+                {displayed.map((v) => {
+                  const iniciais = v.nome.split(" ").map((x) => x[0]).slice(0, 2).join("");
+                  return (
+                    <li key={v.id} className="border-b border-grafite-claro last:border-b-0">
+                      <Link href={`/politico/${v.id}`} className="flex min-h-[64px] items-center gap-3 px-4 py-2.5 hover:bg-papel">
+                        {v.foto_url ? (
+                          // eslint-disable-next-line @next/next/no-img-element -- fotos do TSE, domínio externo
+                          <img src={v.foto_url} alt="" loading="lazy" className="size-11 shrink-0 rounded-lg bg-grafite-claro object-cover object-top" />
+                        ) : (
+                          <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-grafite-claro text-sm font-bold text-tinta">
+                            {iniciais}
+                          </span>
+                        )}
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          <span className="truncate text-[15px] font-semibold text-tinta">{v.nome}</span>
+                          <span className="truncate text-[13px] text-tinta-2">Vereador{v.partido && <> · {v.partido}</>}</span>
+                        </span>
+                        {v.total_bens != null && v.total_bens > 0 && (
+                          <span className="flex shrink-0 flex-col items-end">
+                            <span className="num text-sm font-semibold text-tinta"><Numero>{bens(v.total_bens)}</Numero></span>
+                            <span className="text-[11px] text-tinta-2">bens declarados</span>
+                          </span>
+                        )}
+                        <ChevronRight aria-hidden className="size-[18px] shrink-0 text-tinta-2" />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="mt-3 text-xs text-tinta-2">Fonte: TSE, candidaturas e bens declarados na eleição municipal.</p>
+            </>
+          ) : municipio ? (
+            <EmptyState
+              icon={MapPin}
+              title="Nenhum vereador encontrado"
+              description={`Não há vereadores de ${municipio} (${uf}) na nossa base.`}
+            />
+          ) : null}
+        </section>
+      </main>
+      <Footer />
     </>
   );
 }
