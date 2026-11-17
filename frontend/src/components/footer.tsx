@@ -1,108 +1,69 @@
-import Image from "next/image";
 import Link from "next/link";
+import { Marca } from "@/components/marca";
+
+// Todas as fontes que o site usa, para o princípio "fonte sempre à vista" valer também aqui
+const FONTES = [
+  { nome: "Câmara dos Deputados", url: "https://dadosabertos.camara.leg.br" },
+  { nome: "Senado Federal", url: "https://legis.senado.leg.br/dadosabertos" },
+  { nome: "Portal da Transparência", url: "https://portaldatransparencia.gov.br" },
+  { nome: "TSE", url: "https://dadosabertos.tse.jus.br" },
+  { nome: "DataJud (CNJ)", url: "https://www.cnj.jus.br/sistemas/datajud/" },
+  { nome: "TransfereGov", url: "https://www.gov.br/transferegov" },
+];
+
+const PLATAFORMA = [
+  { nome: "Buscar parlamentar", href: "/busca" },
+  { nome: "Vereadores", href: "/vereadores" },
+];
+
+const link =
+  "inline-flex min-h-8 items-center underline-offset-4 hover:text-civic-faixa-tinta hover:underline";
 
 export function Footer() {
   return (
     <footer className="bg-civic-faixa text-civic-faixa-suave">
-      <div className="max-w-6xl mx-auto px-4 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
-          {/* Brand */}
-          <div>
-            <div className="flex items-center gap-2 mb-3">
-              <Image
-                src="/logo-icon-new.png"
-                alt="Clareza no Voto"
-                width={32}
-                height={32}
-                className="rounded-md"
-              />
-              <span className="text-lg font-bold text-civic-faixa-tinta">
-                Clareza no Voto
-              </span>
-            </div>
-            <p className="text-sm leading-relaxed max-w-xs">
-              Transparência política para todos. Acompanhe seus representantes
-              com dados oficiais atualizados.
-            </p>
-          </div>
+      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 py-12 md:grid-cols-[1.4fr_1fr_1fr]">
+        <div>
+          <Marca clara />
+          <p className="mt-3 max-w-xs text-sm leading-relaxed">
+            Confira o que fizeram com o seu voto: gastos, presença, votos, emendas e processos, direto das
+            fontes oficiais.
+          </p>
+        </div>
 
-          {/* Data sources */}
-          <div>
-            <h3 className="text-sm font-semibold text-civic-faixa-tinta mb-3">
-              Fontes de dados
-            </h3>
-            <ul className="space-y-2 text-sm">
-              <li>
-                <a
-                  href="https://dadosabertos.camara.leg.br"
-                  className="hover:text-civic-faixa-tinta underline-offset-4 hover:underline transition-colors"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Câmara dos Deputados
+        <div>
+          <h2 className="mb-2 font-sans text-sm font-semibold text-civic-faixa-tinta [font-stretch:100%]">
+            Fontes de dados
+          </h2>
+          <ul className="text-sm">
+            {FONTES.map((f) => (
+              <li key={f.url}>
+                <a href={f.url} target="_blank" rel="noopener noreferrer" className={link}>
+                  {f.nome}
                 </a>
               </li>
-              <li>
-                <a
-                  href="https://legis.senado.leg.br/dadosabertos"
-                  className="hover:text-civic-faixa-tinta underline-offset-4 hover:underline transition-colors"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Senado Federal
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://portaldatransparencia.gov.br"
-                  className="hover:text-civic-faixa-tinta underline-offset-4 hover:underline transition-colors"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Portal da Transparência
-                </a>
-              </li>
-            </ul>
-          </div>
+            ))}
+          </ul>
+        </div>
 
-          {/* Platform links */}
-          <div>
-            <h3 className="text-sm font-semibold text-civic-faixa-tinta mb-3">
-              Plataforma
-            </h3>
-            <ul className="space-y-2 text-sm">
-              <li>
-                <Link
-                  href="/dashboard"
-                  className="hover:text-civic-faixa-tinta underline-offset-4 hover:underline transition-colors"
-                >
-                  Dashboard
+        <div>
+          <h2 className="mb-2 font-sans text-sm font-semibold text-civic-faixa-tinta [font-stretch:100%]">
+            Plataforma
+          </h2>
+          <ul className="text-sm">
+            {PLATAFORMA.map((p) => (
+              <li key={p.href}>
+                <Link href={p.href} className={link}>
+                  {p.nome}
                 </Link>
               </li>
-              <li>
-                <Link
-                  href="/feed"
-                  className="hover:text-civic-faixa-tinta underline-offset-4 hover:underline transition-colors"
-                >
-                  Feed
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/busca"
-                  className="hover:text-civic-faixa-tinta underline-offset-4 hover:underline transition-colors"
-                >
-                  Buscar
-                </Link>
-              </li>
-            </ul>
-          </div>
+            ))}
+          </ul>
         </div>
       </div>
 
-      {/* Bottom bar */}
       <div className="border-t border-white/10">
-        <div className="max-w-6xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-sm">
+        <div className="mx-auto flex max-w-6xl flex-col justify-between gap-1 px-4 py-4 text-sm sm:flex-row">
           <p>Dados abertos, código aberto, feito para quem vota.</p>
           <p>&copy; {new Date().getFullYear()} Clareza no Voto</p>
         </div>
