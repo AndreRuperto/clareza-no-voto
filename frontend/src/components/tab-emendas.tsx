@@ -30,12 +30,12 @@ function formatCompact(value: number): string {
 }
 
 const SITUACAO_BADGE: Record<string, string> = {
-  executada: "bg-civic-green-light text-civic-green",
-  "em execução": "bg-civic-yellow-light text-civic-amber",
-  "em execucao": "bg-civic-yellow-light text-civic-amber",
+  executada: "bg-azul-doc-claro text-azul-doc",
+  "em execução": "bg-marca-texto-claro text-tinta",
+  "em execucao": "bg-marca-texto-claro text-tinta",
   empenhada: "bg-civic-blue-muted text-civic-blue",
-  paga: "bg-civic-green-light text-civic-green",
-  cancelada: "bg-civic-red-light text-civic-red",
+  paga: "bg-azul-doc-claro text-azul-doc",
+  cancelada: "bg-tijolo-claro text-tijolo",
 };
 
 function getSituacaoBadge(situacao: string | null): string {
@@ -98,7 +98,7 @@ export function TabEmendas({ politicoId }: { politicoId: number }) {
           <div key={ano} className="mb-6">
             <div className="flex items-center justify-between mb-3">
               <h3 className="font-bold text-foreground">{ano}</h3>
-              <span className="text-sm font-semibold text-civic-amber tabular-nums">
+              <span className="num text-sm font-semibold text-tinta">
                 {formatCompact(totalAno)}
               </span>
             </div>
@@ -107,7 +107,7 @@ export function TabEmendas({ politicoId }: { politicoId: number }) {
               {emendas.map((e, i) => (
                 <div
                   key={e.id}
-                  className="border border-l-4 border-l-civic-blue rounded-xl p-4 bg-card card-hover"
+                  className="border border-filete  rounded-xl p-4 bg-card card-hover"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex-1 min-w-0">

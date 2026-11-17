@@ -33,12 +33,12 @@ function formatBRL(value: number | null): string {
 }
 
 const SITUACAO_BADGE: Record<string, string> = {
-  deferido: "bg-civic-green-light text-civic-green",
-  eleito: "bg-civic-green-light text-civic-green",
-  "2o turno": "bg-civic-yellow-light text-civic-amber",
-  indeferido: "bg-civic-red-light text-civic-red",
-  "nao eleito": "bg-civic-red-light text-civic-red",
-  cassado: "bg-civic-red-light text-civic-red",
+  deferido: "bg-azul-doc-claro text-azul-doc",
+  eleito: "bg-azul-doc-claro text-azul-doc",
+  "2o turno": "bg-marca-texto-claro text-tinta",
+  indeferido: "bg-tijolo-claro text-tijolo",
+  "nao eleito": "bg-tijolo-claro text-tijolo",
+  cassado: "bg-tijolo-claro text-tijolo",
   renunciou: "bg-muted/50 text-muted-foreground",
 };
 
@@ -57,10 +57,10 @@ interface BarSegment {
 
 function RevenueBar({ data }: { data: FinanciamentoCampanha }) {
   const segments: BarSegment[] = [
-    { label: "Doações PF", value: data.doacoes_pf ?? 0, color: "#22c55e", bgClass: "bg-civic-green" },
-    { label: "Doações PJ", value: data.doacoes_pj ?? 0, color: "#3b82f6", bgClass: "bg-civic-blue" },
-    { label: "Fundo Partidário", value: data.fundo_partidario ?? 0, color: "#f59e0b", bgClass: "bg-civic-amber" },
-    { label: "Fundo Eleitoral", value: data.fundo_eleitoral ?? 0, color: "#a855f7", bgClass: "bg-purple-500" },
+    { label: "Doações PF", value: data.doacoes_pf ?? 0, color: "var(--azul-doc)", bgClass: "bg-azul-doc" },
+    { label: "Doações PJ", value: data.doacoes_pj ?? 0, color: "var(--tinta)", bgClass: "bg-tinta" },
+    { label: "Fundo Partidário", value: data.fundo_partidario ?? 0, color: "var(--tijolo)", bgClass: "bg-tijolo" },
+    { label: "Fundo Eleitoral", value: data.fundo_eleitoral ?? 0, color: "var(--ameixa)", bgClass: "bg-ameixa" },
   ].filter((s) => s.value > 0);
 
   const total = segments.reduce((sum, s) => sum + s.value, 0);
@@ -134,7 +134,7 @@ export function TabFinanciamento({ politicoId }: { politicoId: number }) {
       {sorted.map((f, i) => (
         <div
           key={f.id}
-          className="border border-l-4 border-l-civic-amber rounded-xl p-5 bg-card card-hover"
+          className="border border-filete  rounded-xl p-5 bg-card card-hover"
         >
           {/* Header */}
           <div className="flex items-center gap-2 flex-wrap mb-4">
@@ -159,7 +159,7 @@ export function TabFinanciamento({ politicoId }: { politicoId: number }) {
               <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">
                 Total Receitas
               </p>
-              <p className="text-xl font-bold text-civic-green tabular-nums">
+              <p className="num text-xl font-semibold text-tinta">
                 {formatBRL(f.total_receitas)}
               </p>
             </div>
@@ -167,7 +167,7 @@ export function TabFinanciamento({ politicoId }: { politicoId: number }) {
               <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">
                 Total Despesas
               </p>
-              <p className="text-xl font-bold text-civic-red tabular-nums">
+              <p className="num text-xl font-semibold text-tinta">
                 {formatBRL(f.total_despesas)}
               </p>
             </div>

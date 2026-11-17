@@ -116,18 +116,11 @@ export function TabVotacoes({ politicoId }: { politicoId: number }) {
         const Icon = config?.icon;
         const { titulo, votos } = parseDescricao(v.descricao || "");
 
-        const borderColor = votoKey === "sim"
-          ? "border-l-civic-sim"
-          : votoKey === "nao" || votoKey === "não"
-            ? "border-l-civic-nao"
-            : votoKey === "abstencao" || votoKey === "abstenção"
-              ? "border-l-border"
-              : "border-l-border";
 
         return (
           <div
             key={v.id}
-            className={`border border-l-4 rounded-xl p-4 bg-card ${borderColor}`}
+            className={`border border-filete rounded-xl p-4 bg-card`}
           >
             {/* Header: description + date badge */}
             <div className="flex items-start justify-between gap-3">

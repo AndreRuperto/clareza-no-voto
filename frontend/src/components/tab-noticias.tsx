@@ -120,7 +120,7 @@ export function TabNoticias({ politicoId }: { politicoId: number }) {
           href={n.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex flex-col border border-l-4 border-l-civic-blue rounded-xl p-4 bg-card card-hover group"
+          className="flex flex-col border border-filete  rounded-xl p-4 bg-card card-hover group"
         >
           {/* Title */}
           <h3 className="font-semibold text-sm text-foreground leading-snug group-hover:text-civic-blue transition-colors">

@@ -15,14 +15,14 @@ interface Gasto {
 }
 
 const BAR_COLORS = [
-  "bg-civic-blue",
-  "bg-civic-green",
-  "bg-civic-amber",
-  "bg-purple-500",
-  "bg-teal-500",
-  "bg-pink-500",
-  "bg-indigo-500",
-  "bg-orange-500",
+  "bg-tinta",
+  "bg-azul-doc",
+  "bg-tijolo",
+  "bg-ameixa",
+  "bg-grafite",
+  "bg-tinta/55",
+  "bg-azul-doc/55",
+  "bg-tijolo/55",
 ];
 
 export function TabGastos({ politicoId }: { politicoId: number }) {
@@ -128,13 +128,18 @@ export function TabGastos({ politicoId }: { politicoId: number }) {
                   key={g.id}
                   className={`border-b border-muted/20 transition-colors hover:bg-muted/10 ${
                     i % 2 === 0 ? "bg-transparent" : "bg-muted/5"
-                  } ${g.atipico ? "border-l-4 border-l-civic-amber" : ""}`}
+                  } ${g.atipico ? "bg-marca-texto-claro" : ""}`}
                 >
                   <td className="py-2.5 px-4 tabular-nums text-muted-foreground">{g.data ? g.data.split("-").reverse().join("/") : "-"}</td>
                   <td className="py-2.5 px-4">{g.categoria || "-"}</td>
                   <td className="py-2.5 px-4 text-muted-foreground">{g.fornecedor || "-"}</td>
-                  <td className={`py-2.5 px-4 text-right tabular-nums ${g.atipico ? "text-civic-amber font-semibold" : ""}`}>
-                    {g.atipico && <AlertTriangle className="w-3.5 h-3.5 inline mr-1 text-civic-amber" />}
+                  <td className={`py-2.5 px-4 text-right tabular-nums ${g.atipico ? "font-semibold" : ""}`}>
+                    {g.atipico && (
+                      <span className="mr-1.5 inline-flex items-center gap-1 rounded-full bg-marca-texto px-1.5 py-0.5 align-middle text-[11px] font-semibold text-[#14213D]">
+                        <AlertTriangle aria-hidden className="size-3" />
+                        Fora do padrão
+                      </span>
+                    )}
                     R$ {g.valor.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
                   </td>
                 </tr>

@@ -54,14 +54,14 @@ interface Emenda {
 }
 
 const EMENDA_BAR_COLORS = [
-  "bg-civic-blue",
-  "bg-civic-green",
-  "bg-civic-amber",
-  "bg-purple-500",
-  "bg-cyan-500",
-  "bg-rose-500",
-  "bg-indigo-500",
-  "bg-orange-500",
+  "bg-tinta",
+  "bg-azul-doc",
+  "bg-tijolo",
+  "bg-ameixa",
+  "bg-grafite",
+  "bg-tinta/55",
+  "bg-azul-doc/55",
+  "bg-tijolo/55",
 ];
 
 function formatBRL(value: number): string {
@@ -160,7 +160,7 @@ function TrendBadge({ current, previous }: { current: number; previous: number }
   return (
     <span
       className={`inline-flex items-center gap-0.5 text-[11px] font-medium ${
-        isUp ? "text-civic-green" : "text-civic-red"
+        isUp ? "text-azul-doc" : "text-tijolo"
       }`}
     >
       {isUp ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
