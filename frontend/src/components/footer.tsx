@@ -13,6 +13,7 @@ const FONTES = [
 
 const PLATAFORMA = [
   { nome: "Buscar parlamentar", href: "/busca" },
+  { nome: "Rankings", href: "/rankings" },
   { nome: "Vereadores", href: "/vereadores" },
 ];
 

@@ -17,7 +17,7 @@ import { Marca } from "@/components/marca";
 
 const NAV_LINKS = [
   { href: "/busca", label: "Buscar", icon: Search, auth: false },
-  { href: "/dashboard", label: "Rankings", icon: BarChart3, auth: true },
+  { href: "/rankings", label: "Rankings", icon: BarChart3, auth: false },
   { href: "/vereadores", label: "Vereadores", icon: MapPin, auth: false },
   { href: "/feed", label: "Acompanhando", icon: Bell, auth: true },
   { href: "/admin", label: "Admin", icon: Settings, auth: true },

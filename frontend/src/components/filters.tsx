@@ -57,22 +57,23 @@ export function Filters({
       {/* Nome */}
       {onNomeChange && (
         <div className="flex flex-col gap-1">
-          <label className="text-xs font-medium text-muted-foreground">Nome</label>
+          <label htmlFor="filtro-nome" className="text-[13px] font-semibold text-tinta">Nome</label>
           <input
-            type="text"
+            id="filtro-nome"
+            type="search"
             value={nome || ""}
             onChange={(e) => onNomeChange(e.target.value)}
-            placeholder="Buscar político..."
-            className="w-[180px] px-3 py-2 rounded-lg border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-civic-blue transition-shadow"
+            placeholder="Nome do parlamentar"
+            className="h-11 w-[200px] rounded-lg border border-input bg-folha px-3 text-[15px] text-tinta placeholder:text-tinta-2"
           />
         </div>
       )}
 
       {/* Estado */}
       <div className="flex flex-col gap-1">
-        <label className="text-xs font-medium text-muted-foreground">Estado</label>
+        <span aria-hidden className="text-[13px] font-semibold text-tinta">Estado</span>
         <Select value={estado} onValueChange={onEstadoChange}>
-          <SelectTrigger className="w-[120px] focus:ring-civic-blue">
+          <SelectTrigger aria-label="Estado" className="w-[120px] bg-folha text-[15px] text-tinta data-[size=default]:h-11">
             <span>{estado === "all" ? "Todos" : estado}</span>
           </SelectTrigger>
           <SelectContent>
@@ -88,9 +89,9 @@ export function Filters({
 
       {/* Partido */}
       <div className="flex flex-col gap-1">
-        <label className="text-xs font-medium text-muted-foreground">Partido</label>
+        <span aria-hidden className="text-[13px] font-semibold text-tinta">Partido</span>
         <Select value={partido} onValueChange={onPartidoChange}>
-          <SelectTrigger className="w-[150px] focus:ring-civic-blue">
+          <SelectTrigger aria-label="Partido" className="w-[150px] bg-folha text-[15px] text-tinta data-[size=default]:h-11">
             <span>{partido === "all" ? "Todos" : partido}</span>
           </SelectTrigger>
           <SelectContent>
@@ -107,9 +108,9 @@ export function Filters({
       {/* Cargo */}
       {onCargoChange && (
         <div className="flex flex-col gap-1">
-          <label className="text-xs font-medium text-muted-foreground">Cargo</label>
+          <span aria-hidden className="text-[13px] font-semibold text-tinta">Cargo</span>
           <Select value={cargo || "all"} onValueChange={onCargoChange}>
-            <SelectTrigger className="w-[140px] focus:ring-civic-blue">
+            <SelectTrigger aria-label="Cargo" className="w-[140px] bg-folha text-[15px] text-tinta data-[size=default]:h-11">
               <span>
                 {!cargo || cargo === "all"
                   ? "Todos"
@@ -129,7 +130,8 @@ export function Filters({
       {hasAnyFilter && (
         <button
           onClick={clearAll}
-          className="text-sm text-civic-blue-light hover:text-civic-blue underline underline-offset-2 transition-colors pb-1.5"
+          type="button"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-azul-doc underline underline-offset-4"
         >
           Limpar filtros
         </button>
