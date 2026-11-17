@@ -65,7 +65,7 @@ export function FeedItem({
   }
 
   return (
-    <div className="flex gap-4 animate-fade-in">
+    <div className="flex gap-4">
       {/* Timeline connector */}
       <div className="flex flex-col items-center shrink-0">
         {/* Dot indicator */}

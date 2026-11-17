@@ -52,8 +52,6 @@ export function PreviewPerfil() {
             {politicos.map((p, i) => (
               <div
                 key={p.id}
-                className="animate-fade-in"
-                style={{ animationDelay: `${0.1 + i * 0.1}s` }}
               >
                 <RaioXCard
                   politicoId={p.id}

@@ -122,7 +122,7 @@ export function TabEtica({ politicoId }: { politicoId: number }) {
     );
 
   return (
-    <div className="animate-fade-in">
+    <div>
       <p className="text-sm text-muted-foreground mb-5">
         <span className="text-lg font-bold text-foreground tabular-nums">{data.length}</span>{" "}
         apontamento{data.length !== 1 ? "s" : ""} ético{data.length !== 1 ? "s" : ""}
@@ -145,8 +145,7 @@ export function TabEtica({ politicoId }: { politicoId: number }) {
               return (
                 <div
                   key={a.id}
-                  className="relative pl-12 animate-fade-in-up"
-                  style={{ animationDelay: `${Math.min(i * 60, 500)}ms` }}
+                  className="relative pl-12"
                 >
                   {/* Timeline dot with icon */}
                   <div
@@ -227,8 +226,7 @@ export function TabEtica({ politicoId }: { politicoId: number }) {
               return (
                 <div
                   key={p.id}
-                  className="rounded-xl border bg-card p-4 card-hover animate-fade-in-up"
-                  style={{ animationDelay: `${Math.min(i * 40, 400)}ms` }}
+                  className="rounded-xl border bg-card p-4 card-hover"
                 >
                   {/* Top row: tribunal + polo */}
                   <div className="flex items-center gap-2 mb-2">

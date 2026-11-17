@@ -122,8 +122,8 @@ export default function VereadoresPage() {
       <Navbar />
 
       {/* Hero header */}
-      <div className="bg-civic-faixa hero-pattern py-10 px-4">
-        <div className="max-w-5xl mx-auto animate-fade-in">
+      <div className="bg-civic-faixa py-10 px-4">
+        <div className="max-w-5xl mx-auto">
           <div className="flex items-center gap-2 mb-2">
             <MapPin className="w-6 h-6 text-civic-faixa-suave" />
             <h1 className="text-2xl font-bold text-white">
@@ -240,8 +240,7 @@ export default function VereadoresPage() {
                 <Link
                   key={v.id}
                   href={`/politico/${v.id}`}
-                  className="block animate-fade-in"
-                  style={{ animationDelay: `${Math.min(i, 20) * 20}ms` }}
+                  className="block"
                 >
                   <div className="card-hover rounded-lg bg-card ring-1 ring-border p-3 h-full">
                     <div className="flex items-center gap-3">

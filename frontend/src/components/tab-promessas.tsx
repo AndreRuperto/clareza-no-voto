@@ -89,14 +89,13 @@ export function TabPromessas({ politicoId }: { politicoId: number }) {
   });
 
   return (
-    <div className="space-y-3 animate-fade-in">
+    <div className="space-y-3">
       {sorted.map((p, i) => {
         const cfg = STATUS_CONFIG[p.status];
         return (
           <div
             key={p.id}
-            className={`border border-l-4 rounded-xl p-4 bg-card card-hover animate-fade-in-up ${cfg?.border || "border-l-gray-300"}`}
-            style={{ animationDelay: `${Math.min(i * 50, 400)}ms` }}
+            className={`border border-l-4 rounded-xl p-4 bg-card card-hover ${cfg?.border || "border-l-gray-300"}`}
           >
             {/* Status badge + category */}
             <div className="flex items-center gap-2 flex-wrap mb-2">

@@ -73,7 +73,7 @@ export function TabProcessos({ politicoId }: { politicoId: number }) {
   const comoReu = data.filter((p) => p.polo === "passivo").length;
 
   return (
-    <div className="animate-fade-in">
+    <div>
       {/* Summary */}
       <div className="flex items-baseline gap-3 mb-5">
         <span className="text-lg font-bold text-foreground tabular-nums">{data.length}</span>
@@ -101,8 +101,7 @@ export function TabProcessos({ politicoId }: { politicoId: number }) {
             return (
               <div
                 key={p.id}
-                className="relative pl-12 animate-fade-in-up"
-                style={{ animationDelay: `${Math.min(i * 60, 500)}ms` }}
+                className="relative pl-12"
               >
                 {/* Timeline dot */}
                 <div

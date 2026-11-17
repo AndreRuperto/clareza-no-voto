@@ -40,8 +40,7 @@ export function ComoFunciona() {
             {steps.map((step, i) => (
               <div
                 key={step.num}
-                className="animate-fade-in relative flex md:flex-col items-start md:items-center gap-5 md:gap-0 pl-14 md:pl-0"
-                style={{ animationDelay: `${0.1 + i * 0.15}s` }}
+                className="relative flex md:flex-col items-start md:items-center gap-5 md:gap-0 pl-14 md:pl-0"
               >
                 {/* Step number circle */}
                 <div className="absolute left-0 md:relative md:left-auto w-12 h-12 md:w-14 md:h-14 rounded-full bg-civic-faixa text-civic-faixa-tinta flex items-center justify-center font-bold text-lg shadow-md z-10">

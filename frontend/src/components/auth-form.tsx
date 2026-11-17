@@ -59,8 +59,8 @@ export function AuthForm({
   return (
     <div className="min-h-screen flex">
       {/* Left panel — civic-blue with branding (hidden on mobile) */}
-      <div className="hidden lg:flex lg:w-1/2 bg-civic-faixa hero-pattern flex-col justify-center items-center px-12">
-        <div className="animate-fade-in text-center max-w-md">
+      <div className="hidden lg:flex lg:w-1/2 bg-civic-faixa flex-col justify-center items-center px-12">
+        <div className="text-center max-w-md">
           <h2 className="text-4xl font-bold text-white tracking-tight mb-4">
             Clareza no Voto
           </h2>
@@ -79,7 +79,7 @@ export function AuthForm({
 
       {/* Right panel — form */}
       <div className="flex-1 flex items-center justify-center bg-civic-warm-bg px-6 py-12">
-        <div className="w-full max-w-md animate-fade-in">
+        <div className="w-full max-w-md">
           {/* Mobile branding */}
           <div className="lg:hidden mb-8 text-center">
             <h2 className="text-2xl font-bold text-civic-blue tracking-tight">

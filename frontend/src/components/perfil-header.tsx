@@ -149,7 +149,7 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
   const eticaCount = eticaSummary ? eticaSummary.condenado + eticaSummary.em_andamento : 0;
 
   return (
-    <div className="animate-fade-in">
+    <div>
       {/* Main header row */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 mb-5">
         {/* Avatar */}

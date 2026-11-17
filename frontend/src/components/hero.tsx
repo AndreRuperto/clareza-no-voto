@@ -24,7 +24,7 @@ export function Hero() {
   }
 
   return (
-    <section className="relative bg-civic-faixa hero-pattern overflow-hidden">
+    <section className="relative bg-civic-faixa overflow-hidden">
       <div className="max-w-5xl mx-auto px-4 py-20 md:py-28 flex flex-col items-center text-center">
         {/* Logo */}
         <Image
@@ -32,19 +32,18 @@ export function Hero() {
           alt="Clareza no Voto"
           width={150}
           height={150}
-          className="animate-fade-in-up rounded-2xl mb-6"
+          className="rounded-2xl mb-6"
           priority
         />
 
         {/* Title */}
-        <h1 className="animate-fade-in-up text-4xl md:text-6xl font-extrabold tracking-tight text-white leading-tight max-w-4xl">
+        <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight text-white leading-tight max-w-4xl">
           Saiba o que seu pol&iacute;tico faz de verdade.
         </h1>
 
         {/* Subtitle */}
         <p
-          className="animate-fade-in-up text-lg md:text-xl text-civic-faixa-suave mt-6 max-w-2xl"
-          style={{ animationDelay: "0.1s" }}
+          className="text-lg md:text-xl text-civic-faixa-suave mt-6 max-w-2xl"
         >
           Vota&ccedil;&otilde;es, gastos, presen&ccedil;a e &eacute;tica &mdash; tudo num s&oacute; lugar, em
           linguagem que voc&ecirc; entende.
@@ -53,8 +52,7 @@ export function Hero() {
         {/* Search bar */}
         <form
           onSubmit={handleSearch}
-          className="animate-fade-in-up w-full max-w-xl mt-10"
-          style={{ animationDelay: "0.2s" }}
+          className="w-full max-w-xl mt-10"
         >
           <div className="relative flex items-center">
             <Search className="absolute left-4 w-5 h-5 text-muted-foreground pointer-events-none" />
@@ -78,8 +76,7 @@ export function Hero() {
 
         {/* Stat counters */}
         <div
-          className="animate-fade-in-up flex flex-wrap items-center justify-center gap-x-8 gap-y-2 mt-10 text-civic-faixa-suave text-sm"
-          style={{ animationDelay: "0.35s" }}
+          className="flex flex-wrap items-center justify-center gap-x-8 gap-y-2 mt-10 text-civic-faixa-suave text-sm"
         >
           {resumo && <span className="flex items-center gap-1">
             <StatCounter

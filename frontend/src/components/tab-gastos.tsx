@@ -67,7 +67,7 @@ export function TabGastos({ politicoId }: { politicoId: number }) {
   const maxCatValue = categories.length > 0 ? categories[0][1] : 1;
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-6">
       {/* Summary */}
       <div className="rounded-xl border border-muted/40 bg-card p-5">
         <p className="text-3xl font-extrabold tracking-tight text-foreground tabular-nums">

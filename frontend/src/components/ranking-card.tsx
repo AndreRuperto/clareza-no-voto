@@ -18,7 +18,7 @@ export function RankingCard({
   icon: Icon,
 }: RankingCardProps) {
   return (
-    <div className="card-hover rounded-xl bg-card ring-1 ring-border p-5 animate-fade-in">
+    <div className="card-hover rounded-xl bg-card ring-1 ring-border p-5">
       {/* Icon area */}
       {Icon && (
         <div
@@ -37,7 +37,7 @@ export function RankingCard({
       )}
 
       {/* Value */}
-      <p className={`text-2xl font-bold tabular-nums animate-count-up ${color}`}>
+      <p className={`text-2xl font-bold tabular-nums ${color}`}>
         {value}
       </p>
 

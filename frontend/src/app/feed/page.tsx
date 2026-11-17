@@ -122,7 +122,7 @@ export default function FeedPage() {
       <Navbar />
       <main className="max-w-3xl mx-auto py-8 px-4">
         {/* Header */}
-        <div className="animate-fade-in mb-8">
+        <div className="mb-8">
           <h1 className="text-3xl font-bold text-foreground tracking-tight">
             Seu Feed
           </h1>
@@ -149,7 +149,7 @@ export default function FeedPage() {
         ) : (
           <div>
             {Array.from(grouped.entries()).map(([groupLabel, groupItems]) => (
-              <div key={groupLabel} className="animate-fade-in">
+              <div key={groupLabel}>
                 {/* Date group header */}
                 <div className="flex items-center gap-3 mb-4 mt-6 first:mt-0">
                   <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
