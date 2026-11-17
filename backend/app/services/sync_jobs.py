@@ -356,6 +356,25 @@ async def job_presenca_exercicio(progresso: Progresso, dias: int | None = None) 
     return p.resultado()
 
 
+async def job_gastos_sinal(progresso: Progresso, dias: int | None = None) -> dict:
+    """Corrige o sinal dos gastos da Câmara gravados a partir de valorLiquido, do início do mandato até hoje."""
+    from sqlalchemy import func
+
+    from app.core.database import async_session
+    from app.models.politico import Politico
+    from app.workers.sync_gastos import _corrigir_sinal_gastos_camara
+
+    p = Passos(progresso)
+    async with async_session() as db:
+        total = await db.scalar(
+            select(func.count()).select_from(Politico).where(Politico.id_externo_camara.isnot(None)))
+    for ano in range(INICIO_MANDATO.year, date.today().year + 1):
+        for off in range(0, total or 0, 50):
+            await p(f"Gastos da Câmara {ano}: parlamentares {off + 1}–{min(off + 50, total)} de {total}",
+                    lambda ano=ano, off=off: _corrigir_sinal_gastos_camara(ano, offset=off, limit=50))
+    return p.resultado()
+
+
 # Ordem do "Rodar tudo": a rotina primeiro (cadastro atualizado), depois as cargas longas
 SEQUENCIA_TUDO = ("rotina_diaria", "processos", "redes", "campanha", "indicadores")
 
@@ -397,6 +416,11 @@ JOBS: dict[str, Job] = {j.chave: j for j in (
         aceita_periodo=True, periodo_padrao=60),
     Job("gastos", "Gastos da cota parlamentar",
         "Despesas do ano corrente de deputados e senadores.", job_gastos),
+    Job("gastos_sinal", "Corrigir sinal dos gastos da Câmara",
+        "A Câmara publica o valor líquido de muitas despesas com o sinal trocado, e isso deixava o total "
+        "de gastos negativo. Refaz o valor (documento menos glosa) dos gastos da Câmara de 2023 até hoje, "
+        "inclusive de ex-deputados, e inclui os que faltavam. Não mexe nos gastos do Senado. Demora cerca de uma hora.",
+        job_gastos_sinal),
     Job("cadastro", "Cadastro de parlamentares",
         "Dados pessoais, partido, foto e mandato de deputados e senadores.", job_cadastro),
     Job("etica", "Ética", "Representações e processos no Conselho de Ética da Câmara.", job_etica),
