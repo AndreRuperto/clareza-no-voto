@@ -1,135 +1,103 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { SkeletonCard } from "@/components/skeleton";
+import Link from "next/link";
 import { fetchDestaques } from "@/lib/api";
-import { Wallet, UserX, Vote } from "lucide-react";
 
 interface Destaques {
-  top_gastador: { nome: string; partido: string; total_gastos: number } | null;
-  mais_faltoso: { nome: string; partido: string; faltas: number } | null;
+  top_gastador: { id: number; nome: string; partido: string; estado: string; total_gastos: number } | null;
+  mais_faltoso: { id: number; nome: string; partido: string; estado: string; faltas: number; total_sessoes: number } | null;
   votacao_recente: { descricao: string; data: string; resultado: string } | null;
 }
 
+const reais = (v: number) => `R$ ${v.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}`;
+const dataBr = (iso: string) => iso.split("-").reverse().join("/");
+
+function Cartao({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
+  return (
+    <article className="flex flex-col gap-1.5 rounded-xl border border-filete bg-folha p-4">
+      <h3 className="font-sans text-[13px] font-semibold text-tinta-2 [font-stretch:100%]">{rotulo}</h3>
+      {children}
+    </article>
+  );
+}
+
+function LinkFicha({ id }: { id: number }) {
+  return (
+    <Link
+      href={`/politico/${id}`}
+      className="mt-auto inline-flex min-h-11 w-fit items-center text-sm font-semibold text-azul-doc underline underline-offset-4"
+    >
+      Abrir a ficha
+    </Link>
+  );
+}
+
+// "Nos dados" (prancha "1 · Início"): números em mono, sem cor de julgamento, cada um com caminho para a ficha
 export function Destaques() {
   const [data, setData] = useState<Destaques | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [carregando, setCarregando] = useState(true);
 
   useEffect(() => {
     fetchDestaques()
       .then(setData)
       .catch(() => {})
-      .finally(() => setLoading(false));
+      .finally(() => setCarregando(false));
   }, []);
 
+  if (!carregando && !data) return null;
+
   return (
-    <section className="py-20 px-4 bg-civic-warm-bg">
-      <div className="max-w-6xl mx-auto">
-        {/* Section title */}
-        <div className="mb-10">
-          <h2 className="text-3xl font-bold text-civic-blue">Destaques da semana</h2>
-          <p className="text-muted-foreground mt-2">Os números que mais chamaram atenção nos dados oficiais.</p>
-        </div>
+    <section aria-labelledby="destaques-titulo" className="mx-auto max-w-5xl px-4 pb-14 pt-10">
+      <h2 id="destaques-titulo" className="text-2xl font-extrabold tracking-tight text-tinta">
+        Nos dados
+      </h2>
+      <p className="mt-1 text-base text-tinta-2">Números que chamam atenção, para abrir e conferir.</p>
 
-        {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <SkeletonCard />
-            <SkeletonCard />
-            <SkeletonCard />
-          </div>
-        ) : !data ? null : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* Top Gastador */}
-            <Card
-            >
-              <CardContent className="p-6">
-                <div className="w-10 h-10 rounded-lg bg-civic-blue-muted flex items-center justify-center mb-4">
-                  <Wallet className="w-5 h-5 text-civic-blue" aria-hidden />
-                </div>
-                <p className="text-sm font-medium text-muted-foreground mb-1">
-                  Maior gasto com a cota
-                </p>
-                {data.top_gastador ? (
-                  <>
-                    <p className="text-2xl font-bold text-foreground tabular-nums">
-                      R${" "}
-                      {data.top_gastador.total_gastos.toLocaleString("pt-BR", {
-                        minimumFractionDigits: 2,
-                      })}
-                    </p>
-                    <p className="text-base font-semibold text-foreground mt-2">
-                      {data.top_gastador.nome}
-                    </p>
-                    <Badge variant="secondary" className="mt-1 text-xs">
-                      {data.top_gastador.partido}
-                    </Badge>
-                  </>
-                ) : (
-                  <p className="text-muted-foreground text-sm">Sem dados</p>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Mais Faltoso */}
-            <Card
-            >
-              <CardContent className="p-6">
-                <div className="w-10 h-10 rounded-lg bg-civic-blue-muted flex items-center justify-center mb-4">
-                  <UserX className="w-5 h-5 text-civic-blue" aria-hidden />
-                </div>
-                <p className="text-sm font-medium text-muted-foreground mb-1">
-                  Mais faltas em plenário
-                </p>
-                {data.mais_faltoso ? (
-                  <>
-                    <p className="text-2xl font-bold text-foreground tabular-nums">
-                      {data.mais_faltoso.faltas} faltas
-                    </p>
-                    <p className="text-base font-semibold text-foreground mt-2">
-                      {data.mais_faltoso.nome}
-                    </p>
-                    <Badge variant="secondary" className="mt-1 text-xs">
-                      {data.mais_faltoso.partido}
-                    </Badge>
-                  </>
-                ) : (
-                  <p className="text-muted-foreground text-sm">Sem dados</p>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Votacao Recente */}
-            <Card
-            >
-              <CardContent className="p-6">
-                <div className="w-10 h-10 rounded-lg bg-civic-blue-muted flex items-center justify-center mb-4">
-                  <Vote className="w-5 h-5 text-civic-blue" aria-hidden />
-                </div>
-                <p className="text-sm font-medium text-muted-foreground mb-1">
-                  Votação mais recente
-                </p>
-                {data.votacao_recente ? (
-                  <>
-                    <p className="text-base font-semibold text-foreground">
-                      {data.votacao_recente.descricao}
-                    </p>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      {data.votacao_recente.data}
-                    </p>
-                    {data.votacao_recente.resultado && (
-                      <Badge variant="outline" className="mt-2 text-xs">
-                        {data.votacao_recente.resultado}
-                      </Badge>
-                    )}
-                  </>
-                ) : (
-                  <p className="text-muted-foreground text-sm">Sem dados</p>
-                )}
-              </CardContent>
-            </Card>
-          </div>
+      <div className="mt-3 grid gap-3 md:grid-cols-3">
+        {carregando || !data ? (
+          [0, 1, 2].map((i) => <div key={i} className="skeleton h-40 rounded-xl" />)
+        ) : (
+          <>
+            {data.top_gastador && (
+              <Cartao rotulo="Maior gasto da cota desde 2023">
+                <span className="num text-[28px] font-semibold leading-tight tracking-tight text-tinta">
+                  {reais(data.top_gastador.total_gastos)}
+                </span>
+                <span className="text-sm text-tinta">
+                  {data.top_gastador.nome} · {data.top_gastador.partido}-{data.top_gastador.estado}
+                </span>
+                <LinkFicha id={data.top_gastador.id} />
+              </Cartao>
+            )}
+            {data.mais_faltoso && (
+              <Cartao rotulo="Mais faltas no plenário">
+                <span className="num text-[28px] font-semibold leading-tight tracking-tight text-tinta">
+                  {data.mais_faltoso.faltas.toLocaleString("pt-BR")} faltas
+                </span>
+                <span className="text-sm text-tinta">
+                  {data.mais_faltoso.nome} · {data.mais_faltoso.partido}-{data.mais_faltoso.estado}
+                  {data.mais_faltoso.total_sessoes > 0 && (
+                    <span className="text-tinta-2">
+                      {" "}· em {data.mais_faltoso.total_sessoes.toLocaleString("pt-BR")} sessões
+                    </span>
+                  )}
+                </span>
+                <LinkFicha id={data.mais_faltoso.id} />
+              </Cartao>
+            )}
+            {data.votacao_recente && (
+              <Cartao rotulo="Votação mais recente">
+                <span className="text-base font-semibold leading-snug text-tinta">
+                  {data.votacao_recente.descricao}
+                </span>
+                <span className="num text-sm text-tinta-2">
+                  {dataBr(data.votacao_recente.data)}
+                  {data.votacao_recente.resultado && ` · ${data.votacao_recente.resultado}`}
+                </span>
+              </Cartao>
+            )}
+          </>
         )}
       </div>
     </section>

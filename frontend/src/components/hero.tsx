@@ -3,95 +3,68 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { IconeMarca } from "@/components/marca";
-import { StatCounter } from "@/components/stat-counter";
 import { fetchResumoDados } from "@/lib/api";
 
+const FONTES = "Câmara, Senado, Portal da Transparência, TSE, DataJud e TransfereGov";
+
+// Topo da home (prancha "1 · Início"): a frase-assinatura com marca-texto e a busca como único botão primário
 export function Hero() {
   const [query, setQuery] = useState("");
-  const [resumo, setResumo] = useState<{ deputados: number; senadores: number; gastos: number } | null>(null);
+  const [resumo, setResumo] = useState<{ deputados: number; senadores: number } | null>(null);
+  const router = useRouter();
+
   useEffect(() => {
     fetchResumoDados().then(setResumo).catch(() => setResumo(null));
   }, []);
-  const router = useRouter();
 
-  function handleSearch(e: React.FormEvent) {
+  function buscar(e: React.FormEvent) {
     e.preventDefault();
-    if (query.trim().length >= 2) {
-      router.push(`/busca?q=${encodeURIComponent(query.trim())}`);
-    }
+    if (query.trim().length >= 2) router.push(`/busca?q=${encodeURIComponent(query.trim())}`);
   }
 
+  const quem = resumo
+    ? `${resumo.deputados.toLocaleString("pt-BR")} deputados federais e ${resumo.senadores.toLocaleString("pt-BR")} senadores`
+    : "deputados federais e senadores";
+
   return (
-    <section className="relative bg-civic-faixa overflow-hidden">
-      <div className="max-w-5xl mx-auto px-4 py-20 md:py-28 flex flex-col items-center text-center">
-        <IconeMarca tamanho={88} clara className="mb-6" />
-
-        {/* Title */}
-        <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight text-white leading-tight max-w-4xl">
-          Saiba o que seu pol&iacute;tico faz de verdade.
+    <section className="border-b border-filete bg-papel">
+      <div className="mx-auto max-w-5xl px-4 pb-10 pt-10 sm:pb-14 sm:pt-16">
+        <h1 className="max-w-3xl text-[38px] font-extrabold leading-[1.02] tracking-tight text-tinta sm:text-6xl">
+          Confira o que fizeram com o{" "}
+          <span className="bg-[linear-gradient(transparent_55%,var(--marca-texto)_55%,var(--marca-texto)_92%,transparent_92%)] [box-decoration-break:clone]">
+            seu voto.
+          </span>
         </h1>
-
-        {/* Subtitle */}
-        <p
-          className="text-lg md:text-xl text-civic-faixa-suave mt-6 max-w-2xl"
-        >
-          Vota&ccedil;&otilde;es, gastos, presen&ccedil;a e &eacute;tica &mdash; tudo num s&oacute; lugar, em
-          linguagem que voc&ecirc; entende.
+        <p className="mt-4 max-w-2xl text-base leading-relaxed text-tinta-2 sm:text-lg">
+          Gastos, presença, votos, emendas e processos de {quem}, direto das fontes oficiais.
         </p>
 
-        {/* Search bar */}
-        <form
-          onSubmit={handleSearch}
-          className="w-full max-w-xl mt-10"
-        >
-          <div className="relative flex items-center">
-            <Search className="absolute left-4 w-5 h-5 text-muted-foreground pointer-events-none" />
-            <label htmlFor="busca-hero" className="sr-only">Buscar pol&iacute;tico por nome</label>
-            <input
-              id="busca-hero"
-              type="search"
-              placeholder="Buscar pol&iacute;tico por nome..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              className="w-full pl-12 pr-28 py-4 rounded-full bg-card text-foreground text-base shadow-lg border-0 focus:outline-none focus:ring-2 focus:ring-civic-amber placeholder:text-muted-foreground"
-            />
-            <Button
+        <form onSubmit={buscar} role="search" className="mt-7 max-w-xl">
+          <label htmlFor="busca-hero" className="text-sm font-semibold text-tinta">
+            Buscar parlamentar
+          </label>
+          <div className="mt-1.5 flex gap-2">
+            {/* O foco aparece na caixa inteira (contorno tinta + halo marca-texto), já que o campo não tem borda própria */}
+            <div className="flex min-h-12 flex-1 items-center gap-2 rounded-lg border-[1.5px] border-tinta bg-folha px-3 focus-within:shadow-[0_0_0_2px_var(--folha),0_0_0_4px_var(--tinta),0_0_0_8px_var(--marca-texto)]">
+              <Search aria-hidden className="size-5 shrink-0 text-tinta-2" strokeWidth={1.75} />
+              <input
+                id="busca-hero"
+                type="search"
+                placeholder="Nome ou estado"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="min-w-0 flex-1 bg-transparent text-base text-tinta outline-none placeholder:text-tinta-2"
+              />
+            </div>
+            <button
               type="submit"
-              className="absolute right-2 h-10 bg-civic-acao hover:bg-civic-acao/90 text-white rounded-full px-6"
+              className="min-h-12 rounded-lg bg-tinta px-5 text-[15px] font-semibold text-folha hover:bg-tinta/90"
             >
               Buscar
-            </Button>
+            </button>
           </div>
         </form>
-
-        {/* Stat counters */}
-        <div
-          className="flex flex-wrap items-center justify-center gap-x-8 gap-y-2 mt-10 text-civic-faixa-suave text-sm"
-        >
-          {resumo && <span className="flex items-center gap-1">
-            <StatCounter
-              end={resumo.deputados}
-              className="font-bold text-white tabular-nums"
-            />
-            <span>deputados</span>
-          </span>}
-          {resumo && <span className="flex items-center gap-1">
-            <StatCounter
-              end={resumo.senadores}
-              className="font-bold text-white tabular-nums"
-            />
-            <span>senadores</span>
-          </span>}
-          {resumo && <span className="flex items-center gap-1">
-            <StatCounter
-              end={resumo.gastos}
-              className="font-bold text-white tabular-nums"
-            />
-            <span>gastos rastreados</span>
-          </span>}
-        </div>
+        <p className="mt-3 text-xs text-tinta-2">Fontes: {FONTES}.</p>
       </div>
     </section>
   );
