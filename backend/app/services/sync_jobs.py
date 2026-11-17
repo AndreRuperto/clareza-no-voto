@@ -189,6 +189,17 @@ async def _cadastro(p: Passos):
     await p("Cadastro de senadores", _sync_senadores)
 
 
+async def _fidelidade(p: Passos):
+    from app.core.database import async_session
+    from app.services.rankings_extras import recalcular_fidelidade
+
+    async def rodar():
+        async with async_session() as db:
+            return await recalcular_fidelidade(db)
+
+    await p("Fidelidade partidária (pré-cálculo do ranking)", rodar)
+
+
 # ---------- jobs ----------
 
 async def job_rotina_diaria(progresso: Progresso, dias: int | None = None) -> dict:
@@ -202,7 +213,21 @@ async def job_rotina_diaria(progresso: Progresso, dias: int | None = None) -> di
     await _cadastro(p)
     await _noticias(p)
     await _emendas(p, [date.today().year])
+    await _fidelidade(p)
     return p.resultado()
+
+
+async def job_fidelidade(progresso: Progresso, dias: int | None = None) -> dict:
+    p = Passos(progresso)
+    await _fidelidade(p)
+    return p.resultado()
+
+
+async def job_compactar(progresso: Progresso, dias: int | None = None) -> dict:
+    from app.services.manutencao import compactar_banco
+
+    r = await compactar_banco(progresso)
+    return {"registros": 0, "erros": r["erros"], "passos_ok": r["tabelas"] - len(r["erros"])}
 
 
 async def job_camara(progresso: Progresso, dias: int | None = None) -> dict:
@@ -360,7 +385,7 @@ async def job_tudo(progresso: Progresso, dias: int | None = None) -> dict:
 JOBS: dict[str, Job] = {j.chave: j for j in (
     Job("rotina_diaria", "Atualização diária",
         "Votações e presença dos últimos 30 dias (Câmara) e 60 dias (Senado), orientações recentes, "
-        "gastos do ano, ética, cadastro, notícias e emendas do ano. Roda sozinha uma vez por dia.", job_rotina_diaria),
+        "gastos do ano, ética, cadastro, notícias, emendas do ano e o ranking de fidelidade. Roda sozinha uma vez por dia.", job_rotina_diaria),
     Job("camara", "Câmara: votações e presença",
         "Votações nominais, votos de cada deputado e presença em plenário.", job_camara,
         aceita_periodo=True, periodo_padrao=30),
@@ -392,6 +417,13 @@ JOBS: dict[str, Job] = {j.chave: j for j in (
         f"{ANO_ELEICAO_GERAL} para deputado federal ou senador. Rode de novo depois do prazo final "
         "da prestação de contas para pegar os valores completos. Demora cerca de meia hora.",
         job_campanha),
+    Job("fidelidade", "Fidelidade partidária",
+        "Recalcula o ranking de fidelidade ao partido a partir dos votos e orientações já importados. "
+        "Já roda no fim da atualização diária; leva poucos segundos.", job_fidelidade),
+    Job("compactar", "Compactar o banco",
+        "Reescreve as tabelas sem o espaço deixado por linhas apagadas, o que reduz disco e memória do "
+        "banco. Cada tabela fica travada enquanto é reescrita, então o site pode ficar lento por alguns "
+        "minutos. Rode de vez em quando, depois de limpezas grandes.", job_compactar),
     Job("indicadores", "Indicadores do IBGE", "PIB, população e indicadores sociais por estado.", job_indicadores),
     Job("tudo", "Rodar tudo",
         "Atualização diária, processos judiciais, redes sociais, campanha de 2026 e indicadores do IBGE, "

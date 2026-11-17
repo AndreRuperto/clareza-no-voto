@@ -1,5 +1,6 @@
 """Rankings das abas extras do painel: fidelidade partidária, emendas, processos e financiamento."""
-import time
+from datetime import datetime, timezone
+
 from sqlalchemy import and_, case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -41,48 +42,81 @@ def _base(row) -> dict:
     }
 
 
-# A consulta cruza ~500 mil votos com as orientações; os dados mudam uma vez por dia
-_CACHE_FIDELIDADE: dict[tuple, tuple[float, list[dict]]] = {}
-CACHE_SEGUNDOS = 600
+async def recalcular_fidelidade(db: AsyncSession) -> int:
+    """Grava em `fidelidade_partidaria` a contagem de cada deputado (roda uma vez por dia).
+
+    A consulta cruza ~500 mil votos com as orientações; fazê-la a cada acesso ao ranking
+    pesava na memória do banco.
+    """
+    from sqlalchemy import delete
+
+    from app.models.fidelidade import FidelidadePartidaria
+
+    stmt = _consulta_fidelidade(Politico.id).group_by(Politico.id)
+    linhas = (await db.execute(stmt)).all()
+    agora = datetime.now(timezone.utc)
+    await db.execute(delete(FidelidadePartidaria))
+    db.add_all(
+        FidelidadePartidaria(politico_id=r.id, votos_iguais=int(r.iguais or 0),
+                             votos_comparaveis=int(r.comparaveis), atualizado_em=agora)
+        for r in linhas
+    )
+    await db.commit()
+    return len(linhas)
 
 
-async def ranking_fidelidade(db: AsyncSession, limit=1000, casa=None, uf=None, partido=None, nome=None, cargo=None):
-    chave = (limit, casa, uf, partido, nome, cargo)
-    guardado = _CACHE_FIDELIDADE.get(chave)
-    if guardado and time.monotonic() - guardado[0] < CACHE_SEGUNDOS:
-        return guardado[1]
-    resultado = await _ranking_fidelidade(db, limit, casa, uf, partido, nome, cargo)
-    if len(_CACHE_FIDELIDADE) > 200:
-        _CACHE_FIDELIDADE.clear()
-    _CACHE_FIDELIDADE[chave] = (time.monotonic(), resultado)
-    return resultado
-
-
-async def _ranking_fidelidade(db, limit, casa, uf, partido, nome, cargo):
-    """% de votos Sim/Não iguais à orientação do partido ou da federação (só Câmara; mínimo de votos)."""
+def _consulta_fidelidade(*colunas):
+    """% de votos Sim/Não iguais à orientação do partido ou da federação (só Câmara)."""
     voto = func.lower(VotoPolitico.voto)
     orientacao = func.lower(OrientacaoVotacao.orientacao)
     # distinct: um voto pode casar com a orientação do partido e da federação ao mesmo tempo
     iguais = func.count(func.distinct(case((voto == orientacao, VotoPolitico.id)))).label("iguais")
     comparaveis = func.count(func.distinct(VotoPolitico.id)).label("comparaveis")
-    stmt = (
-        select(*COLUNAS, iguais, comparaveis)
+    return (
+        select(*colunas, iguais, comparaveis)
         .join(VotoPolitico, VotoPolitico.politico_id == Politico.id)
         .join(Votacao, Votacao.id == VotoPolitico.votacao_id)
         .join(OrientacaoVotacao, and_(OrientacaoVotacao.votacao_id == Votacao.id, orientacao_do_partido()))
         .where(Votacao.casa == "camara", Politico.cargo_atual == "deputado",
                voto.in_(("sim", "não")), orientacao.in_(("sim", "não")))
-        .group_by(*COLUNAS)
-        .having(comparaveis >= MIN_VOTOS_ORIENTADOS)
+    )
+
+
+def _linha_fidelidade(r) -> dict:
+    return {**_base(r), "votos_iguais": int(r.iguais or 0), "votos_comparaveis": int(r.comparaveis),
+            "fidelidade": round((r.iguais or 0) / r.comparaveis * 100, 1)}
+
+
+async def ranking_fidelidade(db: AsyncSession, limit=1000, casa=None, uf=None, partido=None, nome=None, cargo=None):
+    from app.models.fidelidade import FidelidadePartidaria as F
+
+    iguais = F.votos_iguais.label("iguais")
+    comparaveis = F.votos_comparaveis.label("comparaveis")
+    stmt = (
+        select(*COLUNAS, iguais, comparaveis)
+        .join(F, F.politico_id == Politico.id)
+        .where(Politico.cargo_atual == "deputado", F.votos_comparaveis >= MIN_VOTOS_ORIENTADOS)
+        .order_by((F.votos_iguais * 1.0 / F.votos_comparaveis).desc(), F.votos_comparaveis.desc())
+        .limit(limit)
+    )
+    linhas = (await db.execute(_filtrar(stmt, casa, uf, partido, nome, cargo))).all()
+    if linhas or (await db.execute(select(F.politico_id).limit(1))).first():
+        return [_linha_fidelidade(r) for r in linhas]
+    # Ainda não pré-calculada (logo após o deploy): calcula na hora
+    return await _ranking_fidelidade_ao_vivo(db, limit, casa, uf, partido, nome, cargo)
+
+
+async def _ranking_fidelidade_ao_vivo(db, limit, casa, uf, partido, nome, cargo):
+    stmt = _consulta_fidelidade(*COLUNAS).group_by(*COLUNAS)
+    comparaveis = stmt.selected_columns.comparaveis
+    iguais = stmt.selected_columns.iguais
+    stmt = (
+        stmt.having(comparaveis >= MIN_VOTOS_ORIENTADOS)
         .order_by((iguais * 1.0 / comparaveis).desc(), comparaveis.desc())
         .limit(limit)
     )
     stmt = _filtrar(stmt, casa, uf, partido, nome, cargo)
-    return [
-        {**_base(r), "votos_iguais": int(r.iguais or 0), "votos_comparaveis": int(r.comparaveis),
-         "fidelidade": round((r.iguais or 0) / r.comparaveis * 100, 1)}
-        for r in (await db.execute(stmt)).all()
-    ]
+    return [_linha_fidelidade(r) for r in (await db.execute(stmt)).all()]
 
 
 async def ranking_emendas(db: AsyncSession, limit=1000, casa=None, uf=None, partido=None, nome=None, cargo=None):

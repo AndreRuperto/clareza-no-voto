@@ -13,6 +13,7 @@ from app.models.processo import ProcessoJudicial
 from app.models.noticia import Noticia
 from app.models.orientacao import OrientacaoVotacao, TetoCota
 from app.models.sync_execution import SyncExecution
+from app.models.fidelidade import FidelidadePartidaria
 
 __all__ = [
     "Politico",
@@ -33,4 +34,5 @@ __all__ = [
     "OrientacaoVotacao",
     "TetoCota",
     "SyncExecution",
+    "FidelidadePartidaria",
 ]
