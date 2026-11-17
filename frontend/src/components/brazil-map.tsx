@@ -38,42 +38,23 @@ const STATE_NAMES: Record<string, string> = {
   TO: "Tocantins",
 };
 
+/** Mistura dois tokens do tema (muda sozinha entre claro e escuro). */
+function mistura(cor: string, base: string, pct: number): string {
+  return `color-mix(in oklab, var(${cor}) ${Math.round(pct)}%, var(${base}))`;
+}
+
+/** Cor do estado: grafite sem dado; azul-documento cada vez mais forte com mais vereadores; marca-texto se selecionado. */
 function getColor(
   value: number | undefined,
   minValue: number,
   maxValue: number,
   isSelected: boolean,
 ): string {
-  if (isSelected) return "#d97706";
-  if (value === undefined || value === 0) return "#e2e8f0";
-  if (maxValue <= minValue) return "#93c5fd";
-
+  if (isSelected) return "var(--marca-texto)";
+  if (value === undefined || value === 0) return "var(--grafite-claro)";
+  if (maxValue <= minValue) return mistura("--azul-doc", "--azul-doc-claro", 50);
   const ratio = Math.min((value - minValue) / (maxValue - minValue), 1);
-  // Interpolate from #93c5fd (light blue) to #1e3a5f (dark civic blue)
-  const r = Math.round(147 + ratio * (30 - 147));
-  const g = Math.round(197 + ratio * (58 - 197));
-  const b = Math.round(253 + ratio * (95 - 253));
-  return `rgb(${r},${g},${b})`;
-}
-
-function darkenColor(color: string, amount: number): string {
-  // Handle rgb(...) format
-  const rgbMatch = color.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
-  if (rgbMatch) {
-    const r = Math.max(0, Math.round(parseInt(rgbMatch[1]) * (1 - amount)));
-    const g = Math.max(0, Math.round(parseInt(rgbMatch[2]) * (1 - amount)));
-    const b = Math.max(0, Math.round(parseInt(rgbMatch[3]) * (1 - amount)));
-    return `rgb(${r},${g},${b})`;
-  }
-  // Handle hex format
-  const hex = color.replace("#", "");
-  if (hex.length === 6) {
-    const r = Math.max(0, Math.round(parseInt(hex.slice(0, 2), 16) * (1 - amount)));
-    const g = Math.max(0, Math.round(parseInt(hex.slice(2, 4), 16) * (1 - amount)));
-    const b = Math.max(0, Math.round(parseInt(hex.slice(4, 6), 16) * (1 - amount)));
-    return `rgb(${r},${g},${b})`;
-  }
-  return color;
+  return mistura("--azul-doc", "--azul-doc-claro", 15 + ratio * 85);
 }
 
 export function BrazilMap({ selectedUf, onSelectUf, stateData }: BrazilMapProps) {
@@ -128,7 +109,8 @@ export function BrazilMap({ selectedUf, onSelectUf, stateData }: BrazilMapProps)
       const isHovered = hoveredUf === uf;
       const count = stateData?.[uf];
       const base = getColor(count, minValue, maxValue, isSelected);
-      if (isHovered && !isSelected) return darkenColor(base, 0.1);
+      // Passar o mouse puxa a cor para a tinta (escurece no claro, clareia no escuro)
+      if (isHovered && !isSelected) return `color-mix(in oklab, var(--tinta) 18%, ${base})`;
       return base;
     },
     [selectedUf, hoveredUf, stateData, minValue, maxValue],
@@ -136,8 +118,7 @@ export function BrazilMap({ selectedUf, onSelectUf, stateData }: BrazilMapProps)
 
   const commonProps = useCallback(
     (uf: string) => ({
-      fill: getFill(uf),
-      stroke: "#FFFFFF",
+      style: { fill: getFill(uf), stroke: "var(--folha)" },
       strokeLinecap: "round" as const,
       strokeLinejoin: "round" as const,
       strokeMiterlimit: 10,
@@ -223,18 +204,18 @@ export function BrazilMap({ selectedUf, onSelectUf, stateData }: BrazilMapProps)
       {/* Tooltip */}
       {tooltip && (
         <div
-          className="absolute z-10 pointer-events-none bg-card shadow-lg rounded-md px-3 py-2 text-sm border border-border"
+          className="absolute z-10 pointer-events-none bg-folha shadow-[var(--sombra-flutuante)] rounded-lg px-3 py-2 text-sm border border-filete"
           style={{
             left: tooltip.x,
             top: tooltip.y,
             transform: "translate(-50%, -100%)",
           }}
         >
-          <p className="font-semibold text-foreground">
+          <p className="font-semibold text-tinta">
             {STATE_NAMES[tooltip.uf] ?? tooltip.uf} ({tooltip.uf})
           </p>
           {stateData?.[tooltip.uf] !== undefined && (
-            <p className="text-muted-foreground text-xs">
+            <p className="text-tinta-2 text-xs">
               {stateData[tooltip.uf].toLocaleString("pt-BR")} vereador(es)
             </p>
           )}
@@ -242,27 +223,22 @@ export function BrazilMap({ selectedUf, onSelectUf, stateData }: BrazilMapProps)
       )}
 
       {/* Legend */}
-      <div className="flex items-center justify-center gap-2 mt-3 text-xs text-muted-foreground">
+      <div className="flex items-center justify-center gap-2 mt-3 text-xs text-tinta-2">
         <span>Menos vereadores</span>
         <div className="flex h-3 rounded overflow-hidden">
-          {[0, 0.2, 0.4, 0.6, 0.8, 1].map((ratio) => {
-            const r = Math.round(147 + ratio * (30 - 147));
-            const g = Math.round(197 + ratio * (58 - 197));
-            const b = Math.round(253 + ratio * (95 - 253));
-            return (
-              <div
-                key={ratio}
-                className="w-6 h-3"
-                style={{ backgroundColor: `rgb(${r},${g},${b})` }}
-              />
-            );
-          })}
+          {[0, 0.2, 0.4, 0.6, 0.8, 1].map((ratio) => (
+            <div
+              key={ratio}
+              className="w-6 h-3"
+              style={{ backgroundColor: mistura("--azul-doc", "--azul-doc-claro", 15 + ratio * 85) }}
+            />
+          ))}
         </div>
         <span>Mais vereadores</span>
         <span className="ml-3 inline-flex items-center gap-1">
           <span
             className="inline-block w-3 h-3 rounded-sm"
-            style={{ backgroundColor: "#d97706" }}
+            style={{ backgroundColor: "var(--marca-texto)" }}
           />
           Selecionado
         </span>

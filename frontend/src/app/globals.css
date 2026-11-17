@@ -349,16 +349,3 @@
   @apply bg-muted-foreground/40;
 }
 
-/* Leaflet tooltip for state hover */
-.leaflet-state-tooltip {
-  background: var(--color-popover) !important;
-  border: 1px solid var(--color-border) !important;
-  border-radius: 0.5rem !important;
-  padding: 6px 10px !important;
-  font-size: 0.8125rem !important;
-  box-shadow: var(--sombra-flutuante) !important;
-  color: var(--color-foreground) !important;
-}
-.leaflet-state-tooltip::before {
-  border-top-color: var(--color-popover) !important;
-}

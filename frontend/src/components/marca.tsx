@@ -22,12 +22,14 @@ export function IconeMarca({
       viewBox="0 0 180 180"
       className={cn("shrink-0", className)}
     >
-      <rect width="180" height="180" rx="40" fill={clara ? "#FFFFFF" : "#14213D"} />
+      {/* No tema escuro o quadrado tinta sumiria no cabeçalho: inverte como a versão clara */}
+      <rect width="180" height="180" rx="40" fill={clara ? "#FFFFFF" : "#14213D"} className={clara ? undefined : "dark:fill-white"} />
       <rect x="30" y="76" width="120" height="34" rx="4" fill="#FFD84D" transform="rotate(-4 90 93)" />
       <path
         d="M56 92 L80 116 L126 64"
         fill="none"
         stroke={clara ? "#14213D" : "#FFFFFF"}
+        className={clara ? undefined : "dark:stroke-[#14213D]"}
         strokeWidth="18"
         strokeLinecap="round"
         strokeLinejoin="round"

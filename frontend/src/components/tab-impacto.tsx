@@ -116,19 +116,19 @@ function Sparkline({ values, color }: { values: number[]; color: string }) {
     <svg width={w} height={h} className="shrink-0">
       {/* Area fill */}
       <defs>
-        <linearGradient id={`grad-${color.replace("#", "")}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity={0.2} />
-          <stop offset="100%" stopColor={color} stopOpacity={0} />
+        <linearGradient id={`grad${color}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" style={{ stopColor: `var(${color})`, stopOpacity: 0.2 }} />
+          <stop offset="100%" style={{ stopColor: `var(${color})`, stopOpacity: 0 }} />
         </linearGradient>
       </defs>
       <polygon
         points={`${pad},${h - pad} ${points.join(" ")} ${w - pad},${h - pad}`}
-        fill={`url(#grad-${color.replace("#", "")})`}
+        fill={`url(#grad${color})`}
       />
       <polyline
         points={points.join(" ")}
         fill="none"
-        stroke={color}
+        style={{ stroke: `var(${color})` }}
         strokeWidth={2}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -136,7 +136,7 @@ function Sparkline({ values, color }: { values: number[]; color: string }) {
       {/* Last point dot */}
       {(() => {
         const last = points[points.length - 1].split(",");
-        return <circle cx={last[0]} cy={last[1]} r={3} fill={color} />;
+        return <circle cx={last[0]} cy={last[1]} r={3} style={{ fill: `var(${color})` }} />;
       })()}
     </svg>
   );
@@ -218,7 +218,8 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
     grouped[key].sort((a, b) => a.ano - b.ano);
   }
 
-  const colors = ["#2563eb", "#16a34a", "#d97706", "#dc2626", "#7c3aed", "#0891b2"];
+  // Tokens da prancha (mudam sozinhos no tema escuro); usados via style, porque atributo SVG não lê var()
+  const colors = ["--azul-doc", "--tijolo", "--ameixa", "--tinta", "--grafite"];
 
   const totalSeguidores = redes.reduce((sum, r) => sum + (r.seguidores || 0), 0);
 
@@ -283,8 +284,8 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
       {emendas.length > 0 && (
         <div className="rounded-xl border border-muted/40 bg-card p-5">
           <div className="flex items-center gap-2 mb-4">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-purple-500/10">
-              <Landmark className="w-4 h-4 text-purple-500" />
+            <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-ameixa-claro">
+              <Landmark className="w-4 h-4 text-ameixa" />
             </div>
             <h3 className="text-sm font-semibold text-foreground">Emendas Parlamentares</h3>
           </div>
@@ -399,12 +400,12 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
                 <div className="flex items-center gap-2 mb-1">
                   <div
                     className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-                    style={{ backgroundColor: `${color}15` }}
+                    style={{ backgroundColor: `color-mix(in oklab, var(${color}) 10%, transparent)` }}
                   >
                     {isGrowing ? (
-                      <TrendingUp className="w-4 h-4" style={{ color }} />
+                      <TrendingUp className="w-4 h-4" style={{ color: `var(${color})` }} />
                     ) : (
-                      <TrendingDown className="w-4 h-4" style={{ color }} />
+                      <TrendingDown className="w-4 h-4" style={{ color: `var(${color})` }} />
                     )}
                   </div>
                   <h3 className="text-sm font-semibold text-foreground truncate">{nome}</h3>
