@@ -40,31 +40,31 @@ interface Processo {
 const STATUS_CONFIG: Record<string, { label: string; border: string; badge: string; iconBg: string }> = {
   em_andamento: {
     label: "Em andamento",
-    border: "border-l-civic-red",
-    badge: "bg-civic-yellow-light text-civic-amber",
-    iconBg: "bg-civic-yellow-light text-civic-amber",
+    border: "",
+    badge: "bg-marca-texto-claro text-tinta",
+    iconBg: "bg-marca-texto-claro text-tinta",
   },
   concluido: {
     label: "Concluído",
-    border: "border-l-civic-amber",
-    badge: "bg-civic-yellow-light text-civic-amber",
-    iconBg: "bg-civic-yellow-light text-civic-amber",
+    border: "",
+    badge: "bg-marca-texto-claro text-tinta",
+    iconBg: "bg-marca-texto-claro text-tinta",
   },
   arquivado: {
     label: "Arquivado",
-    border: "border-l-gray-400",
+    border: "",
     badge: "bg-muted/50 text-muted-foreground",
     iconBg: "bg-muted/50 text-muted-foreground",
   },
   condenado: {
     label: "Condenado",
-    border: "border-l-civic-red",
-    badge: "bg-civic-red-light text-civic-red",
-    iconBg: "bg-civic-red-light text-civic-red",
+    border: "",
+    badge: "bg-ameixa-claro text-ameixa",
+    iconBg: "bg-ameixa-claro text-ameixa",
   },
   absolvido: {
     label: "Absolvido",
-    border: "border-l-gray-400",
+    border: "",
     badge: "bg-muted/50 text-muted-foreground",
     iconBg: "bg-muted/50 text-muted-foreground",
   },
@@ -156,7 +156,7 @@ export function TabEtica({ politicoId }: { politicoId: number }) {
 
                   {/* Card */}
                   <div
-                    className={`border border-l-4 rounded-xl p-4 bg-card card-hover ${statusCfg?.border || "border-l-gray-300"}`}
+                    className={`border border-filete rounded-xl p-4 bg-card card-hover ${statusCfg?.border || ""}`}
                   >
                     {/* Header: type + status badge */}
                     <div className="flex items-start justify-between gap-3">
@@ -237,7 +237,7 @@ export function TabEtica({ politicoId }: { politicoId: number }) {
                       <span
                         className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
                           isReu
-                            ? "bg-civic-red-light text-civic-red"
+                            ? "bg-ameixa-claro text-ameixa"
                             : "bg-civic-blue-muted text-civic-blue"
                         }`}
                       >

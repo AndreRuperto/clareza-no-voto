@@ -8,37 +8,37 @@ import { ScrollText, ExternalLink } from "lucide-react";
 const STATUS_CONFIG: Record<string, { label: string; border: string; badge: string; order: number }> = {
   cumprida: {
     label: "Cumprida",
-    border: "border-l-civic-green",
-    badge: "bg-civic-green-light text-civic-green",
+    border: "",
+    badge: "bg-azul-doc-claro text-azul-doc",
     order: 0,
   },
   em_andamento: {
     label: "Em Andamento",
-    border: "border-l-civic-amber",
-    badge: "bg-civic-yellow-light text-civic-amber",
+    border: "",
+    badge: "bg-marca-texto-claro text-tinta",
     order: 1,
   },
   parcialmente_cumprida: {
     label: "Parcialmente Cumprida",
-    border: "border-l-civic-amber",
-    badge: "bg-civic-yellow-light text-civic-amber",
+    border: "",
+    badge: "bg-marca-texto-claro text-tinta",
     order: 1,
   },
   nao_cumprida: {
     label: "Não Cumprida",
-    border: "border-l-civic-red",
-    badge: "bg-civic-red-light text-civic-red",
+    border: "",
+    badge: "bg-tijolo-claro text-tijolo",
     order: 3,
   },
   descumprida: {
     label: "Descumprida",
-    border: "border-l-civic-red",
-    badge: "bg-civic-red-light text-civic-red",
+    border: "",
+    badge: "bg-tijolo-claro text-tijolo",
     order: 3,
   },
   impossivel_avaliar: {
     label: "Impossível Avaliar",
-    border: "border-l-gray-400",
+    border: "",
     badge: "bg-muted/50 text-muted-foreground",
     order: 4,
   },
@@ -95,7 +95,7 @@ export function TabPromessas({ politicoId }: { politicoId: number }) {
         return (
           <div
             key={p.id}
-            className={`border border-l-4 rounded-xl p-4 bg-card card-hover ${cfg?.border || "border-l-gray-300"}`}
+            className={`border border-filete rounded-xl p-4 bg-card card-hover ${cfg?.border || ""}`}
           >
             {/* Status badge + category */}
             <div className="flex items-center gap-2 flex-wrap mb-2">

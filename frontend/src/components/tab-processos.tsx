@@ -24,7 +24,7 @@ interface Processo {
 const POLO_CONFIG: Record<string, { label: string; badge: string; icon: typeof Scale }> = {
   passivo: {
     label: "Réu",
-    badge: "bg-civic-red-light text-civic-red",
+    badge: "bg-ameixa-claro text-ameixa",
     icon: ShieldAlert,
   },
   ativo: {
@@ -80,7 +80,7 @@ export function TabProcessos({ politicoId }: { politicoId: number }) {
         <span className="text-sm text-muted-foreground">
           processo{data.length !== 1 ? "s" : ""}
           {comoReu > 0 && (
-            <> · <strong className="text-civic-red">{comoReu} como réu</strong></>
+            <> · <strong className="text-ameixa">{comoReu} como réu</strong></>
           )}
         </span>
       </div>
@@ -107,7 +107,7 @@ export function TabProcessos({ politicoId }: { politicoId: number }) {
                 <div
                   className={`absolute left-2.5 top-4 w-5 h-5 rounded-full flex items-center justify-center ${
                     p.polo === "passivo"
-                      ? "bg-civic-red-light text-civic-red"
+                      ? "bg-ameixa-claro text-ameixa"
                       : "bg-civic-blue-muted text-civic-blue"
                   }`}
                 >
@@ -116,8 +116,8 @@ export function TabProcessos({ politicoId }: { politicoId: number }) {
 
                 {/* Card */}
                 <div
-                  className={`border border-l-4 rounded-xl p-4 bg-card card-hover ${
-                    p.polo === "passivo" ? "border-l-civic-red" : "border-l-civic-blue"
+                  className={`border border-filete rounded-xl p-4 bg-card card-hover ${
+                    p.polo === "passivo" ? "" : ""
                   }`}
                 >
                   {/* Header: tribunal + polo */}
