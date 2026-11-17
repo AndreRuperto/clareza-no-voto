@@ -223,7 +223,7 @@ export function BrazilMap({ selectedUf, onSelectUf, stateData }: BrazilMapProps)
       )}
 
       {/* Legend */}
-      <div className="flex items-center justify-center gap-2 mt-3 text-xs text-tinta-2">
+      <div className="mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 text-xs text-tinta-2">
         <span>Menos vereadores</span>
         <div className="flex h-3 rounded overflow-hidden">
           {[0, 0.2, 0.4, 0.6, 0.8, 1].map((ratio) => (
