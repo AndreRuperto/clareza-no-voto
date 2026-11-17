@@ -306,7 +306,8 @@ async def sync_gastos(pool: asyncpg.Pool, client: httpx.AsyncClient) -> int:
         async with pool.acquire() as conn:
             for raw in raw_gastos:
                 data_str = raw.get("dataDocumento")
-                valor = float(raw.get("valorLiquido", 0))
+                # valorLiquido vem com o sinal trocado em muitas despesas da Câmara; documento - glosa é o valor certo
+                valor = round(float(raw.get("valorDocumento") or 0) - float(raw.get("valorGlosa") or 0), 2) if raw.get("valorDocumento") is not None else float(raw.get("valorLiquido") or 0)
                 if not data_str or not valor:
                     continue
                 try:

@@ -3,18 +3,35 @@ import logging
 from datetime import date
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
 
+def _ano_corrente() -> int:
+    return date.today().year
+
+
+def valor_gasto(raw: dict) -> float:
+    """Quanto a despesa custou à cota: valor do documento menos a glosa.
+
+    A API da Câmara publica `valorLiquido` com o sinal trocado em boa parte das despesas
+    (nota de R$ 589 sem glosa sai como -589), mas o módulo bate sempre com documento - glosa.
+    O sinal certo vem do documento: ele só é negativo em compensação de bilhete aéreo.
+    """
+    doc = raw.get("valorDocumento")
+    if doc is None:
+        return float(raw.get("valorLiquido") or 0)
+    return round(float(doc) - float(raw.get("valorGlosa") or 0), 2)
+
+
 def parse_gasto(raw: dict, politico_id: int) -> dict:
     return {
         "politico_id": politico_id,
         "data": date.fromisoformat(raw["dataDocumento"].split("T")[0]) if raw.get("dataDocumento") else None,
-        "valor": float(raw.get("valorLiquido", 0)),
+        "valor": valor_gasto(raw),
         "categoria": raw.get("tipoDespesa"),
         "fornecedor": raw.get("nomeFornecedor"),
         "cnpj_fornecedor": raw.get("cnpjCpfFornecedor"),
@@ -42,13 +59,82 @@ async def fetch_gastos_deputado(id_externo: str, ano: int) -> list[dict]:
     return all_gastos
 
 
+Chave = tuple[int, date, float, str | None]
+
+
+def _chave(politico_id: int, data: date, valor: float, cnpj: str | None) -> Chave:
+    return (politico_id, data, round(float(valor), 2), cnpj)
+
+
+async def _gastos_existentes(db, politico_ids: list[int], ano: int) -> dict[Chave, int]:
+    """Gastos já gravados no ano, por chave (politico, data, valor, cnpj) → id."""
+    from app.models.gasto import Gasto
+
+    if not politico_ids:
+        return {}
+    rows = (await db.execute(
+        select(Gasto.id, Gasto.politico_id, Gasto.data, Gasto.valor, Gasto.cnpj_fornecedor).where(
+            Gasto.politico_id.in_(politico_ids),
+            Gasto.data >= date(ano, 1, 1),
+            Gasto.data <= date(ano, 12, 31),
+        )
+    )).all()
+    return {_chave(r.politico_id, r.data, r.valor, r.cnpj_fornecedor): r.id for r in rows}
+
+
+async def _gravar_gastos(db, politico_id: int, raws: list[dict], existentes: dict[Chave, int]) -> tuple[int, int]:
+    """Insere os gastos novos e corrige no lugar os que estavam gravados com o sinal trocado.
+
+    Devolve (novos, corrigidos). Só toca em linhas que batem com um lançamento da Câmara,
+    então gastos do Senado do mesmo parlamentar ficam como estão.
+    """
+    from app.models.gasto import Gasto
+
+    novos = corrigidos = 0
+    for raw in raws:
+        parsed = parse_gasto(raw, politico_id)
+        if not parsed["data"] or not parsed["valor"]:
+            continue
+        chave = _chave(politico_id, parsed["data"], parsed["valor"], parsed["cnpj_fornecedor"])
+        if chave in existentes:
+            continue
+        invertida = _chave(politico_id, parsed["data"], -parsed["valor"], parsed["cnpj_fornecedor"])
+        if invertida in existentes:
+            gasto_id = existentes.pop(invertida)
+            await db.execute(update(Gasto).where(Gasto.id == gasto_id).values(valor=parsed["valor"]))
+            existentes[chave] = gasto_id
+            corrigidos += 1
+            continue
+        gasto = Gasto(**parsed)
+        db.add(gasto)
+        existentes[chave] = 0  # id só existe depois do flush; basta marcar como gravado
+        novos += 1
+    return novos, corrigidos
+
+
+async def _sincronizar(deputados: list[tuple[int, str]], ano: int) -> tuple[int, int]:
+    from app.core.database import async_session
+
+    novos = corrigidos = 0
+    async with async_session() as db:
+        existentes = await _gastos_existentes(db, [pid for pid, _ in deputados], ano)
+        for politico_id, id_externo in deputados:
+            try:
+                raws = await fetch_gastos_deputado(id_externo, ano)
+            except httpx.HTTPError as e:
+                logger.warning("Failed to fetch gastos for %s: %s", id_externo, e)
+                continue
+            n, c = await _gravar_gastos(db, politico_id, raws, existentes)
+            novos += n
+            corrigidos += c
+        await db.commit()
+    return novos, corrigidos
+
+
 async def _sync_gastos_batch(offset: int = 0, limit: int = 50) -> int:
     """Sync gastos for a batch of deputados. Returns count of deputados processed."""
     from app.core.database import async_session
-    from app.models.gasto import Gasto
     from app.models.politico import Politico
-
-    current_year = date.today().year
 
     async with async_session() as db:
         result = await db.execute(
@@ -57,45 +143,40 @@ async def _sync_gastos_batch(offset: int = 0, limit: int = 50) -> int:
                 Politico.id_externo_camara.isnot(None),
             ).order_by(Politico.id).offset(offset).limit(limit)
         )
-        deputados = result.all()
+        deputados = [tuple(r) for r in result.all()]
 
     logger.info("Syncing gastos for %d deputados (offset=%d)", len(deputados), offset)
-
-    # Load existing keys to avoid duplicates
-    async with async_session() as db:
-        from sqlalchemy import text
-        rows = (await db.execute(
-            text("SELECT politico_id, data, valor, cnpj_fornecedor FROM gastos WHERE EXTRACT(YEAR FROM data) = :yr"),
-            {"yr": current_year},
-        )).all()
-        existing_keys = {(r[0], r[1], float(r[2]), r[3]) for r in rows}
-
-    async with async_session() as db:
-        for politico_id, id_externo in deputados:
-            try:
-                raw_gastos = await fetch_gastos_deputado(id_externo, current_year)
-                for raw in raw_gastos:
-                    parsed = parse_gasto(raw, politico_id)
-                    if parsed["data"] and parsed["valor"]:
-                        key = (politico_id, parsed["data"], parsed["valor"], parsed["cnpj_fornecedor"])
-                        if key in existing_keys:
-                            continue
-                        db.add(Gasto(**parsed))
-                        existing_keys.add(key)
-            except httpx.HTTPError as e:
-                logger.warning("Failed to fetch gastos for %s: %s", id_externo, e)
-                continue
-        await db.commit()
-
+    novos, corrigidos = await _sincronizar(deputados, _ano_corrente())
+    if corrigidos:
+        logger.info("Gastos: %d com sinal corrigido", corrigidos)
     return len(deputados)
+
+
+async def _corrigir_sinal_gastos_camara(ano: int, offset: int = 0, limit: int = 50) -> int:
+    """Refaz o valor dos gastos da Câmara de um ano para quem tem cadastro na Câmara (inclusive ex-deputados).
+
+    Corrige o sinal dos lançamentos gravados a partir de `valorLiquido` e completa os que faltam.
+    Idempotente: rodar de novo não muda nada. Devolve quantos gastos foram corrigidos ou incluídos.
+    """
+    from app.core.database import async_session
+    from app.models.politico import Politico
+
+    async with async_session() as db:
+        result = await db.execute(
+            select(Politico.id, Politico.id_externo_camara).where(
+                Politico.id_externo_camara.isnot(None),
+            ).order_by(Politico.id).offset(offset).limit(limit)
+        )
+        politicos = [tuple(r) for r in result.all()]
+
+    novos, corrigidos = await _sincronizar(politicos, ano)
+    logger.info("Correção de gastos %d (offset=%d): %d corrigidos, %d novos", ano, offset, corrigidos, novos)
+    return corrigidos + novos
 
 
 async def _sync_gastos_camara():
     from app.core.database import async_session
-    from app.models.gasto import Gasto
     from app.models.politico import Politico
-
-    current_year = date.today().year
 
     async with async_session() as db:
         result = await db.execute(
@@ -104,40 +185,11 @@ async def _sync_gastos_camara():
                 Politico.id_externo_camara.isnot(None),
             )
         )
-        deputados = result.all()
+        deputados = [tuple(r) for r in result.all()]
 
     logger.info("Syncing gastos for %d deputados", len(deputados))
-
-    # Load existing keys to avoid duplicates
-    async with async_session() as db:
-        from sqlalchemy import text
-        rows = (await db.execute(
-            text("SELECT politico_id, data, valor, cnpj_fornecedor FROM gastos WHERE EXTRACT(YEAR FROM data) = :yr"),
-            {"yr": current_year},
-        )).all()
-        existing_keys = {(r[0], r[1], float(r[2]), r[3]) for r in rows}
-
-    async with async_session() as db:
-        count = 0
-        for politico_id, id_externo in deputados:
-            try:
-                raw_gastos = await fetch_gastos_deputado(id_externo, current_year)
-                for raw in raw_gastos:
-                    parsed = parse_gasto(raw, politico_id)
-                    if parsed["data"] and parsed["valor"]:
-                        key = (politico_id, parsed["data"], parsed["valor"], parsed["cnpj_fornecedor"])
-                        if key in existing_keys:
-                            continue
-                        db.add(Gasto(**parsed))
-                        existing_keys.add(key)
-                        count += 1
-            except httpx.HTTPError as e:
-                logger.warning("Failed to fetch gastos for %s: %s", id_externo, e)
-                continue
-
-        await db.commit()
-
-    logger.info("Gastos sync complete: %d new records", count)
+    novos, corrigidos = await _sincronizar(deputados, _ano_corrente())
+    logger.info("Gastos sync complete: %d new records, %d corrected", novos, corrigidos)
 
 
 try:
