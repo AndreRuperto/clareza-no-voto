@@ -21,12 +21,6 @@ async def _politicos(db, *dados):
     return ps
 
 
-@pytest.fixture(autouse=True)
-def _sem_cache():
-    from app.services import rankings_extras
-    rankings_extras._CACHE_FIDELIDADE.clear()
-
-
 @pytest.mark.asyncio
 async def test_fidelidade_conta_orientacao_da_federacao(async_client: AsyncClient, db_session):
     (pcdob,) = await _politicos(db_session, ("Federada", "deputado", "PCdoB"))
@@ -71,6 +65,38 @@ async def test_fidelidade_compara_com_o_proprio_partido(async_client: AsyncClien
     assert [(d["nome"], d["votos_iguais"], d["votos_comparaveis"]) for d in data] == [
         ("Fiel", 12, 12), ("Rebelde", 3, 11)]  # "Poucos" tem menos que o mínimo de votos
     assert data[1]["fidelidade"] == 27.3
+
+
+@pytest.mark.asyncio
+async def test_fidelidade_le_a_tabela_pre_calculada(async_client: AsyncClient, db_session):
+    from sqlalchemy import delete
+
+    from app.services.rankings_extras import recalcular_fidelidade
+
+    fiel, poucos = await _politicos(db_session, ("Fiel", "deputado", "PT"), ("Poucos", "deputado", "PT"))
+    for i in range(10):
+        v = Votacao(id_externo=f"p{i}", data=date(2026, 3, 1), casa="camara")
+        db_session.add(v)
+        await db_session.flush()
+        db_session.add_all([
+            OrientacaoVotacao(votacao_id=v.id, sigla_bancada="PT", orientacao="Sim"),
+            VotoPolitico(politico_id=fiel.id, votacao_id=v.id, voto="Sim" if i < 9 else "Não"),
+        ])
+        if i < 3:
+            db_session.add(VotoPolitico(politico_id=poucos.id, votacao_id=v.id, voto="Sim"))
+    await db_session.commit()
+
+    assert await recalcular_fidelidade(db_session) == 2
+    # Votos apagados depois do cálculo: o ranking continua vindo da tabela
+    await db_session.execute(delete(VotoPolitico))
+    await db_session.commit()
+
+    data = (await async_client.get("/rankings/fidelidade")).json()
+    assert [(d["nome"], d["votos_iguais"], d["votos_comparaveis"], d["fidelidade"]) for d in data] == [
+        ("Fiel", 9, 10, 90.0)]
+    # Recalcular de novo substitui as linhas antigas
+    assert await recalcular_fidelidade(db_session) == 0
+    assert (await async_client.get("/rankings/fidelidade")).json() == []
 
 
 @pytest.mark.asyncio
