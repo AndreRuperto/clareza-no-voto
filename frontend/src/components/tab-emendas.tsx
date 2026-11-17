@@ -81,7 +81,7 @@ export function TabEmendas({ politicoId }: { politicoId: number }) {
   const totalGeral = data.reduce((sum, e) => sum + e.valor_total, 0);
 
   return (
-    <div className="animate-fade-in">
+    <div>
       {/* Summary */}
       <div className="flex items-baseline gap-3 mb-5">
         <span className="text-lg font-bold text-foreground tabular-nums">{data.length}</span>
@@ -107,8 +107,7 @@ export function TabEmendas({ politicoId }: { politicoId: number }) {
               {emendas.map((e, i) => (
                 <div
                   key={e.id}
-                  className="border border-l-4 border-l-civic-blue rounded-xl p-4 bg-card card-hover animate-fade-in-up"
-                  style={{ animationDelay: `${Math.min(i * 50, 300)}ms` }}
+                  className="border border-l-4 border-l-civic-blue rounded-xl p-4 bg-card card-hover"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex-1 min-w-0">

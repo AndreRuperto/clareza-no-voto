@@ -130,12 +130,11 @@ export function TabFinanciamento({ politicoId }: { politicoId: number }) {
   const sorted = [...data].sort((a, b) => b.ano_eleicao - a.ano_eleicao);
 
   return (
-    <div className="space-y-4 animate-fade-in">
+    <div className="space-y-4">
       {sorted.map((f, i) => (
         <div
           key={f.id}
-          className="border border-l-4 border-l-civic-amber rounded-xl p-5 bg-card card-hover animate-fade-in-up"
-          style={{ animationDelay: `${Math.min(i * 80, 400)}ms` }}
+          className="border border-l-4 border-l-civic-amber rounded-xl p-5 bg-card card-hover"
         >
           {/* Header */}
           <div className="flex items-center gap-2 flex-wrap mb-4">

@@ -106,7 +106,7 @@ export function TabNoticias({ politicoId }: { politicoId: number }) {
     );
 
   return (
-    <div className="animate-fade-in">
+    <div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
       {data.map((n, i) => {
         const title = cleanTitle(n.titulo, n.fonte);
@@ -120,8 +120,7 @@ export function TabNoticias({ politicoId }: { politicoId: number }) {
           href={n.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex flex-col border border-l-4 border-l-civic-blue rounded-xl p-4 bg-card card-hover animate-fade-in-up group"
-          style={{ animationDelay: `${Math.min(i * 50, 400)}ms` }}
+          className="flex flex-col border border-l-4 border-l-civic-blue rounded-xl p-4 bg-card card-hover group"
         >
           {/* Title */}
           <h3 className="font-semibold text-sm text-foreground leading-snug group-hover:text-civic-blue transition-colors">

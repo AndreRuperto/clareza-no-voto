@@ -46,10 +46,9 @@ function PresencaDot({ item, delay }: { item: PresencaItem; delay: number }) {
       <div
         onMouseEnter={() => setShow(true)}
         onMouseLeave={() => setShow(false)}
-        className={`w-3.5 h-3.5 rounded-sm cursor-pointer transition-transform hover:scale-150 animate-fade-in ${
+        className={`w-3.5 h-3.5 rounded-sm cursor-pointer transition-transform hover:scale-150 ${
           item.presente ? "bg-civic-sim" : "bg-civic-nao"
         }`}
-        style={{ animationDelay: `${delay * 20}ms` }}
       />
       {show && (
         <div className="absolute z-50 bottom-full left-1/2 -translate-x-1/2 mb-2 pointer-events-none">
@@ -103,7 +102,7 @@ export function TabPresenca({ politicoId }: { politicoId: number }) {
   const months = Object.keys(byMonth).sort().reverse();
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-6">
       {/* Summary row */}
       <div className="flex flex-col sm:flex-row items-center gap-6 rounded-xl border border-muted/40 bg-card p-5">
         <CircularProgress value={pct} size={140} strokeWidth={7} />

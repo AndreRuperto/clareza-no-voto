@@ -43,8 +43,6 @@ export function Destaques() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Top Gastador */}
             <Card
-              className="animate-fade-in"
-              style={{ animationDelay: "0.1s" }}
             >
               <CardContent className="p-6">
                 <div className="w-10 h-10 rounded-lg bg-civic-blue-muted flex items-center justify-center mb-4">
@@ -76,8 +74,6 @@ export function Destaques() {
 
             {/* Mais Faltoso */}
             <Card
-              className="animate-fade-in"
-              style={{ animationDelay: "0.2s" }}
             >
               <CardContent className="p-6">
                 <div className="w-10 h-10 rounded-lg bg-civic-blue-muted flex items-center justify-center mb-4">
@@ -106,8 +102,6 @@ export function Destaques() {
 
             {/* Votacao Recente */}
             <Card
-              className="animate-fade-in"
-              style={{ animationDelay: "0.3s" }}
             >
               <CardContent className="p-6">
                 <div className="w-10 h-10 rounded-lg bg-civic-blue-muted flex items-center justify-center mb-4">

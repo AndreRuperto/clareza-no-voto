@@ -59,7 +59,7 @@ export default function PoliticoPage() {
     return (
       <>
         <Navbar />
-        <div className="max-w-5xl mx-auto py-20 px-4 text-center animate-fade-in">
+        <div className="max-w-5xl mx-auto py-20 px-4 text-center">
           <AlertCircle className="w-12 h-12 text-civic-red mx-auto mb-4" />
           <p className="text-xl font-semibold text-foreground mb-2">{error}</p>
           <p className="text-sm text-muted-foreground mb-6">
@@ -81,7 +81,7 @@ export default function PoliticoPage() {
     return (
       <>
         <Navbar />
-        <div className="max-w-5xl mx-auto py-8 px-4 animate-fade-in">
+        <div className="max-w-5xl mx-auto py-8 px-4">
           <SkeletonProfile />
         </div>
       </>
@@ -148,37 +148,37 @@ export default function PoliticoPage() {
           </div>
 
           {!isVereador && (
-            <TabsContent value="votacoes" className="animate-fade-in">
+            <TabsContent value="votacoes">
               <TabVotacoes politicoId={id} />
             </TabsContent>
           )}
           {!isVereador && (
-            <TabsContent value="noticias" className="animate-fade-in">
+            <TabsContent value="noticias">
               <TabNoticias politicoId={id} />
             </TabsContent>
           )}
           {!isVereador && (
-            <TabsContent value="gastos" className="animate-fade-in">
+            <TabsContent value="gastos">
               <TabGastos politicoId={id} />
             </TabsContent>
           )}
           {!isVereador && (
-            <TabsContent value="presenca" className="animate-fade-in">
+            <TabsContent value="presenca">
               <TabPresenca politicoId={id} />
             </TabsContent>
           )}
           {!isVereador && (
-            <TabsContent value="promessas" className="animate-fade-in">
+            <TabsContent value="promessas">
               <TabPromessas politicoId={id} />
             </TabsContent>
           )}
-          <TabsContent value="financiamento" className="animate-fade-in">
+          <TabsContent value="financiamento">
             <TabFinanciamento politicoId={id} />
           </TabsContent>
-          <TabsContent value="impacto" className="animate-fade-in">
+          <TabsContent value="impacto">
             <TabImpacto politicoId={id} />
           </TabsContent>
-          <TabsContent value="etica" className="animate-fade-in">
+          <TabsContent value="etica">
             <TabEtica politicoId={id} />
           </TabsContent>
         </Tabs>

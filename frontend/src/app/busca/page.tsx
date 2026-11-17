@@ -87,8 +87,8 @@ function BuscaContent() {
       <Navbar />
 
       {/* Search header strip */}
-      <div className="bg-civic-faixa hero-pattern py-10 px-4">
-        <div className="max-w-4xl mx-auto animate-fade-in">
+      <div className="bg-civic-faixa py-10 px-4">
+        <div className="max-w-4xl mx-auto">
           <h1 className="text-2xl font-bold text-white mb-4">
             Buscar político
           </h1>
@@ -143,8 +143,7 @@ function BuscaContent() {
                 <Link
                   key={p.id}
                   href={`/politico/${p.id}`}
-                  className="block animate-fade-in"
-                  style={{ animationDelay: `${i * 50}ms` }}
+                  className="block"
                 >
                   <div className="card-hover rounded-xl bg-card ring-1 ring-border p-5 h-full">
                     <div className="flex items-center gap-4">
@@ -204,8 +203,7 @@ function BuscaContent() {
                 <Link
                   key={p.id}
                   href={`/politico/${p.id}`}
-                  className="block animate-fade-in"
-                  style={{ animationDelay: `${Math.min(i, 20) * 20}ms` }}
+                  className="block"
                 >
                   <div className="card-hover rounded-lg bg-card ring-1 ring-border p-3 h-full">
                     <div className="flex items-center gap-3">

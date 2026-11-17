@@ -148,7 +148,7 @@ export default function DashboardPage() {
     <>
       <main className="max-w-5xl mx-auto py-8 px-4">
         {/* Page header */}
-        <div className="animate-fade-in mb-8">
+        <div className="mb-8">
           <h1 className="text-3xl font-bold text-foreground tracking-tight">
             Painel de Transparência
           </h1>
@@ -158,7 +158,7 @@ export default function DashboardPage() {
         </div>
 
         {/* KPI Cards */}
-        <section className="animate-fade-in">
+        <section>
           {loading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
               <SkeletonCard />
@@ -201,7 +201,7 @@ export default function DashboardPage() {
         </section>
 
         {/* Filters */}
-        <section className="animate-fade-in mb-6">
+        <section className="mb-6">
           {!loading && totalPoliticos > 0 && (
             <p className="text-sm text-muted-foreground mb-3">
               <span className="font-semibold text-foreground tabular-nums">{totalPoliticos}</span> políticos encontrados
@@ -222,7 +222,7 @@ export default function DashboardPage() {
         </section>
 
         {/* Tabs */}
-        <section className="animate-fade-in">
+        <section>
           <div role="tablist" aria-label="Rankings" className="-mx-4 flex overflow-x-auto border-b border-border px-4 sm:mx-0 sm:px-0">
             {ABAS.map(({ chave, rotulo }) => (
               <button

@@ -233,7 +233,7 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
   const maxAreaValue = areaEntries.length > 0 ? areaEntries[0][1] : 1;
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-6">
       {/* Redes Sociais */}
       {redes.length > 0 && (
         <div className="rounded-xl border border-muted/40 bg-card p-5">
@@ -391,8 +391,7 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
         return (
           <div
             key={nome}
-            className="rounded-xl border border-muted/40 bg-card p-5 animate-fade-in-up card-hover"
-            style={{ animationDelay: `${gi * 60}ms` }}
+            className="rounded-xl border border-muted/40 bg-card p-5 card-hover"
           >
             {/* Header row */}
             <div className="flex items-start justify-between gap-4 mb-4">

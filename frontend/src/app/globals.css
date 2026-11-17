@@ -7,8 +7,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-public-sans);
+  --font-display: var(--font-archivo);
+  --font-mono: var(--font-plex-mono);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -46,7 +47,28 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
 
-  /* Paleta cívica: cada cor aponta para uma variável que muda com o tema (ver :root e .dark) */
+  /* Sistema "Tinta, papel e marca-texto" (ver :root) */
+  --color-tinta: var(--tinta);
+  --color-tinta-2: var(--tinta-2);
+  --color-papel: var(--papel);
+  --color-folha: var(--folha);
+  --color-filete: var(--filete);
+  --color-marca-texto: var(--marca-texto);
+  --color-marca-texto-claro: var(--marca-texto-claro);
+  --color-azul-doc: var(--azul-doc);
+  --color-azul-doc-claro: var(--azul-doc-claro);
+  --color-tijolo: var(--tijolo);
+  --color-tijolo-claro: var(--tijolo-claro);
+  --color-ameixa: var(--ameixa);
+  --color-ameixa-claro: var(--ameixa-claro);
+  --color-grafite: var(--grafite);
+  --color-grafite-claro: var(--grafite-claro);
+  --color-ok: var(--ok);
+  --color-ok-claro: var(--ok-claro);
+  --color-falha: var(--falha);
+  --color-falha-claro: var(--falha-claro);
+
+  /* Paleta cívica (nomes antigos): cada cor aponta para uma variável que muda com o tema (ver :root e .dark) */
   --color-civic-blue: var(--civic-blue);
   --color-civic-blue-light: var(--civic-blue-light);
   --color-civic-blue-muted: var(--civic-blue-muted);
@@ -85,147 +107,148 @@
   --color-ind-diverge: var(--ind-diverge);
 }
 
-/* Paleta cívica. Contrastes medidos sobre o fundo do próprio tema. */
+/* ==========================================================================
+   Sistema "Tinta, papel e marca-texto"
+   Fonte de verdade: prancha "Clareza no Voto · Design"
+   (https://claude.ai/artifact/B2duvhFFMxf54K8eRzyHhS). Mudou aqui, atualize a prancha.
+   Contrastes calculados sobre Folha (#FFFFFF) no claro e Superfície (#18223A) no escuro.
+   ========================================================================== */
 :root {
-  --civic-blue: #1e3a5f;        /* 11,5:1 sobre branco */
-  --civic-blue-light: #2d5a8e;
-  --civic-blue-muted: #e8eef5;
-  --civic-amber: #b45309;       /* 5,0:1 (antes #d97706, 3,2:1: reprovava como texto) */
-  --civic-amber-light: #fbbf24;
-  --civic-green: #047857;       /* 5,5:1 */
-  --civic-green-light: #d1fae5;
-  --civic-red: #b91c1c;         /* 6,5:1 */
-  --civic-red-light: #fee2e2;
-  --civic-yellow: #a16207;
-  --civic-yellow-light: #fef9c3;
-  --civic-warm-bg: #fafaf8;
-  --civic-warm-50: #f7f6f3;
-  --civic-warm-100: #eeecea;
-  --civic-faixa: #1e3a5f;
-  --civic-faixa-tinta: #ffffff;
-  --civic-faixa-suave: #c7d4e5; /* 7,7:1 sobre a faixa */
-  --civic-acao: #b45309;        /* texto branco: 5,0:1 */
-  --civic-sim: #1e3a5f;
-  --civic-sim-light: #e8eef5;
-  --civic-nao: #9a3d0c;         /* 6,9:1 */
-  --civic-nao-light: #fbeee6;
+  --tinta: #14213D;          /* texto principal, botão primário · 16,0:1 */
+  --tinta-2: #4A5468;        /* texto de apoio · 7,6:1 (cinza mais claro permitido para texto) */
+  --papel: #F6F5F1;          /* fundo da página */
+  --folha: #FFFFFF;          /* cartões, tabelas, campos */
+  --filete: #DAD7CE;         /* bordas, decorativo */
+  --filete-campo: #B9B5A9;   /* borda de select e campo */
+  --marca-texto: #FFD84D;    /* só fundo: destaque, foco, "fora do padrão". Tinta sobre ele 11,5:1 */
+  --marca-texto-claro: #FFF6D1;
+  --azul-doc: #1F4FB8;       /* links, "acima dos colegas", segue o partido · 7,2:1 */
+  --azul-doc-claro: #E6EDFB;
+  --tijolo: #A3410C;         /* "abaixo dos colegas", diverge do partido · 6,3:1 */
+  --tijolo-claro: #FBEDE4;
+  --ameixa: #6B3FA0;         /* processos judiciais · 7,3:1 */
+  --ameixa-claro: #F0EAF8;
+  --grafite: #5D6472;        /* dado insuficiente ou indisponível · 6,0:1 */
+  --grafite-claro: #ECEBE6;
+  /* Verde e vermelho: só estado do sistema no /admin, nunca para julgar pessoas */
+  --ok: #1E7A4C;             /* 5,3:1 */
+  --ok-claro: #E3F2EA;
+  --falha: #B42318;          /* 6,4:1 */
+  --falha-claro: #FBE7E5;
 }
 .dark {
-  --civic-blue: #8fb3e0;        /* 7,3:1 sobre #1a2332 */
-  --civic-blue-light: #a9c6ea;
-  --civic-blue-muted: #1e2d3d;
-  --civic-amber: #f0a35b;       /* 7,6:1 */
-  --civic-amber-light: #fbbf24;
-  --civic-green: #5fd39a;
-  --civic-green-light: #12352a;
-  --civic-red: #f58a8a;
-  --civic-red-light: #3a1d22;
-  --civic-yellow: #facc15;
-  --civic-yellow-light: #352f14;
-  --civic-warm-bg: #0f1419;
-  --civic-warm-50: #141b23;
-  --civic-warm-100: #263142;
-  --civic-faixa: #15253a;
-  --civic-faixa-tinta: #ffffff;
-  --civic-faixa-suave: #b7c6da;
-  --civic-acao: #b45309;
-  --civic-sim: #8fb3e0;
-  --civic-sim-light: #1e2d3d;
-  --civic-nao: #f0a36b;
-  --civic-nao-light: #3a2416;
+  --tinta: #EDF0F6;          /* 13,9:1 */
+  --tinta-2: #A9B3C7;        /* 7,5:1 */
+  --papel: #0F1626;
+  --folha: #18223A;
+  --filete: #2A3654;
+  --filete-campo: #3B4A6B;
+  --marca-texto: #FFD84D;
+  --marca-texto-claro: #3A3214;
+  --azul-doc: #8EB1FF;       /* 7,5:1 */
+  --azul-doc-claro: #1E2C4D;
+  --tijolo: #F2A27A;         /* 7,7:1 */
+  --tijolo-claro: #3A2418;
+  --ameixa: #C9A8F0;         /* 7,8:1 */
+  --ameixa-claro: #2C2240;
+  --grafite: #A9B3C7;
+  --grafite-claro: #222C44;
+  --ok: #6FD3A0;
+  --ok-claro: #12352A;
+  --falha: #F79B90;
+  --falha-claro: #3A1D20;
 }
 
-/* Tokens do módulo de indicadores. Sem verde/vermelho: posição na distribuição não é mérito. */
+/* Nomes antigos apontam para o sistema novo, para as telas mudarem juntas.
+   Serão trocados tela a tela pelos nomes acima. */
+:root, .dark {
+  --civic-blue: var(--tinta);
+  --civic-blue-light: var(--azul-doc);
+  --civic-blue-muted: var(--azul-doc-claro);
+  --civic-amber: var(--tijolo);
+  --civic-amber-light: var(--marca-texto);
+  --civic-green: var(--ok);
+  --civic-green-light: var(--ok-claro);
+  --civic-red: var(--falha);
+  --civic-red-light: var(--falha-claro);
+  --civic-yellow: var(--tinta);
+  --civic-yellow-light: var(--marca-texto-claro);
+  --civic-warm-bg: var(--papel);
+  --civic-warm-50: var(--grafite-claro);
+  --civic-warm-100: var(--filete);
+  --civic-sim: var(--azul-doc);
+  --civic-sim-light: var(--azul-doc-claro);
+  --civic-nao: var(--tijolo);
+  --civic-nao-light: var(--tijolo-claro);
+
+  --ind-fundo: var(--papel);
+  --ind-superficie: var(--folha);
+  --ind-tinta: var(--tinta);
+  --ind-tinta-suave: var(--tinta-2);
+  --ind-parlamentar: var(--tinta);
+  --ind-filete: var(--filete);
+  --ind-concorda: var(--azul-doc);
+  --ind-diverge: var(--tijolo);
+}
+/* Faixa institucional e botão de ação: valores fixos por tema */
 :root {
-  --ind-fundo: #fafaf8;
-  --ind-superficie: #ffffff;
-  --ind-tinta: #1a1f2b;
-  --ind-tinta-suave: #555c69; /* 6,7:1 sobre branco */
-  --ind-parlamentar: #1e3a5f; /* 11,5:1 sobre branco */
-  --ind-pares: #c3cad4;       /* decorativo: contexto, não informação isolada */
-  --ind-filete: #e5e4e0;
-  --ind-concorda: #1e3a5f;
-  --ind-diverge: #9a3d0c;     /* 6,9:1 sobre branco */
+  --civic-faixa: #14213D;
+  --civic-faixa-tinta: #FFFFFF;
+  --civic-faixa-suave: #C9D2E3;   /* 10,3:1 sobre a faixa */
+  --civic-acao: #1F4FB8;          /* texto branco: 7,2:1 */
+  --ind-pares: #C9CED8;
 }
 .dark {
-  --ind-fundo: #12161d;
-  --ind-superficie: #1a202a;
-  --ind-tinta: #e6e8ec;
-  --ind-tinta-suave: #a3abb8; /* 7,1:1 sobre a superfície */
-  --ind-parlamentar: #8fb3e0; /* 7,6:1 */
-  --ind-pares: #3b4453;
-  --ind-filete: rgba(255, 255, 255, 0.08);
-  --ind-concorda: #8fb3e0;
-  --ind-diverge: #f0a36b;     /* 7,9:1 */
+  --civic-faixa: #111A2E;
+  --civic-faixa-tinta: #FFFFFF;
+  --civic-faixa-suave: #B7C3D9;
+  --civic-acao: #2F5FCC;          /* texto branco: 5,9:1 */
+  --ind-pares: #3B4A6B;
+}
+
+/* Papéis do shadcn/ui, nos dois temas */
+:root, .dark {
+  --background: var(--papel);
+  --foreground: var(--tinta);
+  --card: var(--folha);
+  --card-foreground: var(--tinta);
+  --popover: var(--folha);
+  --popover-foreground: var(--tinta);
+  --primary: var(--tinta);
+  --primary-foreground: var(--folha);
+  --secondary: var(--grafite-claro);
+  --secondary-foreground: var(--tinta);
+  --muted: var(--grafite-claro);
+  --muted-foreground: var(--tinta-2);
+  --accent: var(--grafite-claro);
+  --accent-foreground: var(--tinta);
+  --destructive: var(--falha);
+  --border: var(--filete);
+  --input: var(--filete-campo);
+  --ring: var(--tinta);
+  --chart-1: var(--tinta);
+  --chart-2: var(--azul-doc);
+  --chart-3: var(--tijolo);
+  --chart-4: var(--ameixa);
+  --chart-5: var(--grafite);
+  --sidebar: var(--folha);
+  --sidebar-foreground: var(--tinta);
+  --sidebar-primary: var(--tinta);
+  --sidebar-primary-foreground: var(--folha);
+  --sidebar-accent: var(--grafite-claro);
+  --sidebar-accent-foreground: var(--tinta);
+  --sidebar-border: var(--filete);
+  --sidebar-ring: var(--tinta);
 }
 
 :root {
-  --background: #fafaf8;
-  --foreground: oklch(0.16 0.01 260);
-  --card: #ffffff;
-  --card-foreground: oklch(0.16 0.01 260);
-  --popover: #ffffff;
-  --popover-foreground: oklch(0.16 0.01 260);
-  --primary: #1e3a5f;
-  --primary-foreground: #f8fafc;
-  --secondary: #f1f0ed;
-  --secondary-foreground: #1e3a5f;
-  --muted: #f1f0ed;
-  --muted-foreground: #5f6673; /* 5,5:1 sobre o fundo (antes #6b7280, 4,6:1) */
-  --accent: #b45309;
-  --accent-foreground: #ffffff;
-  --destructive: #b91c1c;
-  --border: #e5e4e0;
-  --input: #e5e4e0;
-  --ring: #1e3a5f;
-  --chart-1: #1e3a5f;
-  --chart-2: #2d5a8e;
-  --chart-3: #059669;
-  --chart-4: #d97706;
-  --chart-5: #dc2626;
-  --radius: 0.625rem;
-  --sidebar: #ffffff;
-  --sidebar-foreground: oklch(0.16 0.01 260);
-  --sidebar-primary: #1e3a5f;
-  --sidebar-primary-foreground: #f8fafc;
-  --sidebar-accent: #f1f0ed;
-  --sidebar-accent-foreground: #1e3a5f;
-  --sidebar-border: #e5e4e0;
-  --sidebar-ring: #1e3a5f;
-}
-
-.dark {
-  --background: #0f1419;
-  --foreground: #e7e9ea;
-  --card: #1a2332;
-  --card-foreground: #e7e9ea;
-  --popover: #1a2332;
-  --popover-foreground: #e7e9ea;
-  --primary: #5b9bd5;
-  --primary-foreground: #0f1419;
-  --secondary: #1e2d3d;
-  --secondary-foreground: #e7e9ea;
-  --muted: #1e2d3d;
-  --muted-foreground: #9aa7b4; /* 6,4:1 sobre o card */
-  --accent: #fbbf24;
-  --accent-foreground: #0f1419;
-  --destructive: #ef4444;
-  --border: rgba(255, 255, 255, 0.08);
-  --input: rgba(255, 255, 255, 0.12);
-  --ring: #5b9bd5;
-  --chart-1: #5b9bd5;
-  --chart-2: #7bb3e0;
-  --chart-3: #34d399;
-  --chart-4: #fbbf24;
-  --chart-5: #f87171;
-  --sidebar: #1a2332;
-  --sidebar-foreground: #e7e9ea;
-  --sidebar-primary: #5b9bd5;
-  --sidebar-primary-foreground: #0f1419;
-  --sidebar-accent: #1e2d3d;
-  --sidebar-accent-foreground: #e7e9ea;
-  --sidebar-border: rgba(255, 255, 255, 0.08);
-  --sidebar-ring: #5b9bd5;
+  --radius: 0.5rem; /* md 6 · lg 8 (campo) · xl 11 (cartão) */
+  /* Movimento */
+  --dur-rapido: 120ms;  /* hover, foco */
+  --dur-medio: 200ms;   /* abas, menus */
+  --dur-barra: 400ms;   /* barras crescem uma vez */
+  --curva: cubic-bezier(.2, .7, .2, 1);
+  --sombra-flutuante: 0 8px 24px rgba(20, 33, 61, .12);
 }
 
 @layer base {
@@ -242,29 +265,25 @@
   html.dark {
     color-scheme: dark;
   }
+  h1, h2, h3 {
+    font-family: var(--font-archivo), sans-serif;
+    font-stretch: 87.5%;
+  }
+  /* Foco: contorno Tinta + halo marca-texto, legível em qualquer fundo */
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--tinta);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 6px var(--marca-texto);
+  }
 }
 
-/* Civic Editorial Animations */
-@keyframes fade-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+/* Números e dados: mono com algarismos tabulares */
+.num {
+  font-family: var(--font-plex-mono), monospace;
+  font-variant-numeric: tabular-nums;
 }
 
-@keyframes fade-in-up {
-  from { opacity: 0; transform: translateY(16px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes count-up {
-  from { opacity: 0; transform: scale(0.8); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-@keyframes slide-in-right {
-  from { opacity: 0; transform: translateX(16px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
+/* Movimento: só o que informa. Sem animação de entrada de página. */
 @keyframes pulse-soft {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.5; }
@@ -274,38 +293,12 @@
   from { width: 0%; }
 }
 
-@keyframes stagger-in {
-  from { opacity: 0; transform: scale(0.6); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-.animate-fade-in {
-  animation: fade-in 0.4s ease-out both;
-}
-
-.animate-fade-in-up {
-  animation: fade-in-up 0.5s ease-out both;
-}
-
-.animate-count-up {
-  animation: count-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.animate-slide-in-right {
-  animation: slide-in-right 0.4s ease-out both;
-}
-
 .animate-pulse-soft {
   animation: pulse-soft 1.8s ease-in-out infinite;
 }
 
 .animate-grow-width {
-  animation: grow-width 0.8s ease-out both;
-}
-
-/* Stagger utility — use with style={{ animationDelay }} */
-.animate-stagger {
-  animation: stagger-in 0.3s ease-out both;
+  animation: grow-width var(--dur-barra) var(--curva) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -324,29 +317,15 @@
 
 /* Card hover lift */
 .card-hover {
-  @apply transition-all duration-200;
+  transition: border-color var(--dur-rapido) var(--curva);
 }
 .card-hover:hover {
-  @apply shadow-md -translate-y-0.5;
+  border-color: var(--tinta-2);
 }
-
-/* Civic border-left accent cards */
-.civic-card-green { @apply border-l-4 border-l-civic-green; }
-.civic-card-red { @apply border-l-4 border-l-civic-red; }
-.civic-card-amber { @apply border-l-4 border-l-civic-amber; }
-.civic-card-blue { @apply border-l-4 border-l-civic-blue; }
 
 /* Tabular numbers for data display */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
-}
-
-/* Geometric pattern for hero */
-.hero-pattern {
-  background-image:
-    radial-gradient(circle at 25% 25%, rgba(255,255,255,0.05) 1px, transparent 1px),
-    radial-gradient(circle at 75% 75%, rgba(255,255,255,0.04) 1px, transparent 1px);
-  background-size: 48px 48px;
 }
 
 /* Smooth scrollbar */
@@ -371,7 +350,7 @@
   border-radius: 0.5rem !important;
   padding: 6px 10px !important;
   font-size: 0.8125rem !important;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.1) !important;
+  box-shadow: var(--sombra-flutuante) !important;
   color: var(--color-foreground) !important;
 }
 .leaflet-state-tooltip::before {

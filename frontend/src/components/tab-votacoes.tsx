@@ -61,7 +61,7 @@ export function TabVotacoes({ politicoId }: { politicoId: number }) {
   const totalVotos = data.length;
 
   return (
-    <div className="space-y-4 animate-fade-in">
+    <div className="space-y-4">
       {/* Summary bar */}
       <div className="rounded-xl border border-muted/40 bg-card p-4">
         <p className="text-sm font-medium text-muted-foreground mb-2">
@@ -128,7 +128,6 @@ export function TabVotacoes({ politicoId }: { politicoId: number }) {
           <div
             key={v.id}
             className={`border border-l-4 rounded-xl p-4 bg-card ${borderColor}`}
-            style={{ animationDelay: `${Math.min(i * 50, 500)}ms` }}
           >
             {/* Header: description + date badge */}
             <div className="flex items-start justify-between gap-3">
