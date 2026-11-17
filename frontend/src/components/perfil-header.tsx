@@ -1,15 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Scale, Heart, HeartOff, AlertTriangle, DollarSign } from "lucide-react";
+import { Heart, HeartOff } from "lucide-react";
+import { Estado } from "@/components/ui/estado";
 import { FaInstagram, FaXTwitter, FaYoutube, FaTiktok } from "react-icons/fa6";
 import type { IconType } from "react-icons";
 import { useAuth } from "@/lib/auth";
-import { seguirPolitico, deixarDeSeguir, checkSeguindo, fetchEtica, fetchPresenca, fetchGastos, fetchRedesSociais } from "@/lib/api";
-import { CircularProgress } from "@/components/circular-progress";
+import { seguirPolitico, deixarDeSeguir, checkSeguindo, fetchEtica, fetchRedesSociais } from "@/lib/api";
 
 interface ApontamentoEtico {
   id: number;
@@ -50,6 +49,30 @@ interface PerfilHeaderProps {
   };
 }
 
+const CARGO: Record<string, string> = {
+  deputado: "Deputado federal",
+  senador: "Senador",
+  deputado_estadual: "Deputado estadual",
+  deputado_distrital: "Deputado distrital",
+  vereador: "Vereador",
+  prefeito: "Prefeito",
+  governador: "Governador",
+  "ex-senador": "Senador fora do exercício",
+  "ex-deputado": "Ex-deputado federal",
+};
+
+const MINUSCULAS = new Set(["da", "de", "do", "das", "dos", "e"]);
+
+/** "DAVI ALVES SILVA JÚNIOR" → "Davi Alves Silva Júnior"; nomes já em caixa mista ficam como vieram. */
+function nomeLegivel(nome: string): string {
+  if (nome !== nome.toLocaleUpperCase("pt-BR")) return nome;
+  return nome
+    .toLocaleLowerCase("pt-BR")
+    .split(" ")
+    .map((p, i) => (i > 0 && MINUSCULAS.has(p) ? p : p.charAt(0).toLocaleUpperCase("pt-BR") + p.slice(1)))
+    .join(" ");
+}
+
 function computeEticaSummary(records: ApontamentoEtico[]): EticaSummary {
   const summary: EticaSummary = { condenado: 0, em_andamento: 0, absolvido: 0, arquivado: 0, total: records.length };
   for (const r of records) {
@@ -66,8 +89,6 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
   const [seguindo, setSeguindo] = useState(false);
   const [loading, setLoading] = useState(false);
   const [eticaSummary, setEticaSummary] = useState<EticaSummary | null>(null);
-  const [presencaPct, setPresencaPct] = useState<number | null>(null);
-  const [gastosMensal, setGastosMensal] = useState<string | null>(null);
   const [redes, setRedes] = useState<RedeSocial[]>([]);
 
   useEffect(() => {
@@ -75,30 +96,6 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
       .then((records: ApontamentoEtico[]) => {
         if (records.length > 0) {
           setEticaSummary(computeEticaSummary(records));
-        }
-      })
-      .catch(() => {});
-  }, [politico.id]);
-
-  useEffect(() => {
-    fetchPresenca(politico.id)
-      .then((records: { presente: boolean }[]) => {
-        if (records.length > 0) {
-          const presentes = records.filter((r) => r.presente).length;
-          setPresencaPct(Math.round((presentes / records.length) * 100));
-        }
-      })
-      .catch(() => {});
-  }, [politico.id]);
-
-  useEffect(() => {
-    fetchGastos(politico.id)
-      .then((records: { valor: number; data: string }[]) => {
-        if (records.length > 0) {
-          const total = records.reduce((s, g) => s + g.valor, 0);
-          const months = new Set(records.map((g) => g.data?.substring(0, 7))).size || 1;
-          const avg = total / months;
-          setGastosMensal(avg.toLocaleString("pt-BR", { maximumFractionDigits: 0 }));
         }
       })
       .catch(() => {});
@@ -143,27 +140,26 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
     .slice(0, 2)
     .join("");
 
-  const cargo = politico.cargo_atual?.toLowerCase() || "";
-  const avatarRing = "ring-civic-blue";
-
-  const eticaCount = eticaSummary ? eticaSummary.condenado + eticaSummary.em_andamento : 0;
+  const cargo = CARGO[politico.cargo_atual] ?? politico.cargo_atual.charAt(0).toUpperCase() + politico.cargo_atual.slice(1);
+  const sigla = [politico.partido, politico.estado].filter(Boolean).join("-");
+  const local = politico.municipio ? ` · ${politico.municipio}` : "";
 
   return (
     <div>
       {/* Main header row */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 mb-5">
         {/* Avatar */}
-        <Avatar className={`w-24 h-24 ring-2 ${avatarRing} ring-offset-2 ring-offset-background shrink-0`}>
-          <AvatarImage src={politico.foto_url || undefined} />
-          <AvatarFallback className="text-2xl font-bold bg-muted">{initials}</AvatarFallback>
+        <Avatar className="size-24 rounded-[10px] shrink-0 after:rounded-[10px]">
+          <AvatarImage src={politico.foto_url || undefined} alt="" className="rounded-[10px] object-cover object-top" />
+          <AvatarFallback className="rounded-[10px] text-2xl font-bold bg-grafite-claro">{initials}</AvatarFallback>
         </Avatar>
 
         {/* Name, badges, ethics */}
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3 flex-wrap">
-              <h1 className="text-3xl font-extrabold tracking-tight text-foreground leading-tight">
-                {politico.nome}
+              <h1 className="text-[32px] sm:text-4xl font-extrabold tracking-tight text-tinta leading-[1.05]">
+                {nomeLegivel(politico.nome)}
               </h1>
               {redes.length > 0 && (
                 <div className="flex items-center gap-1.5">
@@ -196,8 +192,8 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
                 variant={seguindo ? "outline" : "default"}
                 className={
                   seguindo
-                    ? "border-civic-amber text-civic-amber hover:bg-civic-amber/10 shrink-0"
-                    : "bg-civic-acao hover:bg-civic-acao/90 text-white shrink-0"
+                    ? "min-h-11 border-[1.5px] border-tinta text-tinta shrink-0"
+                    : "min-h-11 shrink-0"
                 }
                 onClick={toggleSeguir}
                 disabled={loading}
@@ -217,98 +213,27 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
             )}
           </div>
 
-          {/* Badges */}
-          <div className="flex gap-2 mt-2 flex-wrap">
-            {politico.partido && (
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary text-primary-foreground">
-                {politico.partido}
-              </span>
-            )}
-            {politico.estado && (
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border border-muted-foreground/30 text-muted-foreground">
-                {politico.estado}
-              </span>
-            )}
-            {politico.municipio && (
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border border-muted-foreground/30 text-muted-foreground">
-                {politico.municipio}
-              </span>
-            )}
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary text-primary-foreground">
-              {politico.cargo_atual.charAt(0).toUpperCase() + politico.cargo_atual.slice(1)}
-            </span>
-            {eticaSummary && (
-              <>
-                {eticaSummary.condenado > 0 ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-civic-red-light text-civic-red">
-                    <Scale className="w-3 h-3" />
-                    {eticaSummary.condenado} {eticaSummary.condenado === 1 ? "condenação" : "condenações"}
-                  </span>
-                ) : eticaSummary.em_andamento > 0 ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-civic-yellow-light text-civic-amber">
-                    <Scale className="w-3 h-3" />
-                    {eticaSummary.em_andamento} em andamento
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-civic-green-light text-civic-green">
-                    <Scale className="w-3 h-3" />
-                    Ficha limpa
-                  </span>
-                )}
-              </>
-            )}
-          </div>
+          <p className="mt-1.5 text-base text-tinta-2">
+            {cargo}
+            {sigla && <> · {sigla}</>}
+            {local}
+          </p>
+          {eticaSummary && eticaSummary.condenado + eticaSummary.em_andamento > 0 && (
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {eticaSummary.condenado > 0 && (
+                <Estado tipo="processos">
+                  {eticaSummary.condenado} {eticaSummary.condenado === 1 ? "condenação registrada" : "condenações registradas"}
+                </Estado>
+              )}
+              {eticaSummary.em_andamento > 0 && (
+                <Estado tipo="processos">
+                  {eticaSummary.em_andamento} {eticaSummary.em_andamento === 1 ? "apontamento em andamento" : "apontamentos em andamento"}
+                </Estado>
+              )}
+            </div>
+          )}
         </div>
       </div>
-
-      {/* Raio-X metrics */}
-      {politico.cargo_atual !== "vereador" && <div className="grid grid-cols-3 gap-3 sm:gap-5">
-        {/* Presenca */}
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-muted/40 bg-card p-5 sm:p-6 card-hover">
-          {presencaPct !== null ? (
-            <CircularProgress value={presencaPct} size={80} strokeWidth={5} />
-          ) : (
-            <div className="w-20 h-20 rounded-full skeleton animate-pulse-soft" />
-          )}
-          <span className="text-sm text-muted-foreground font-medium">Presença</span>
-        </div>
-
-        {/* Gastos */}
-        <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-muted/40 bg-card p-5 sm:p-6 card-hover">
-          {gastosMensal !== null ? (
-            <>
-              <DollarSign className="w-8 h-8 text-civic-amber" />
-              <span className="text-lg sm:text-xl font-bold tabular-nums text-foreground">
-                R$ {gastosMensal}
-              </span>
-              <span className="text-xs text-muted-foreground">por mês</span>
-            </>
-          ) : (
-            <div className="h-20 w-24 skeleton animate-pulse-soft rounded" />
-          )}
-          <span className="text-sm text-muted-foreground font-medium">Gastos</span>
-        </div>
-
-        {/* Etica */}
-        <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-muted/40 bg-card p-5 sm:p-6 card-hover">
-          {eticaSummary !== null ? (
-            <>
-              <AlertTriangle
-                className={`w-8 h-8 ${eticaCount > 0 ? "text-civic-red" : "text-civic-green"}`}
-              />
-              <span className="text-xl font-bold tabular-nums text-foreground">
-                {eticaCount}
-              </span>
-              <span className="text-xs text-muted-foreground">
-                {eticaCount === 1 ? "pendência" : "pendências"}
-              </span>
-            </>
-          ) : (
-            <div className="h-20 w-16 skeleton animate-pulse-soft rounded" />
-          )}
-          <span className="text-sm text-muted-foreground font-medium">Ética</span>
-        </div>
-      </div>}
     </div>
   );
 }

@@ -277,6 +277,12 @@
   }
 }
 
+/* Indisponível na fonte: hachura discreta sobre a folha */
+.bg-hachura {
+  background-color: var(--folha);
+  background-image: repeating-linear-gradient(135deg, transparent 0 9px, var(--grafite-claro) 9px 10px);
+}
+
 /* Números e dados: mono com algarismos tabulares */
 .num {
   font-family: var(--font-plex-mono), monospace;

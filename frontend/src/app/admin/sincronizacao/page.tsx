@@ -4,11 +4,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  AlertTriangle, ArrowLeft, CheckCircle2, CircleSlash, Clock, Loader2, Play, RefreshCw, XCircle,
+  ArrowLeft, Loader2, Play, RefreshCw,
 } from "lucide-react";
 import { Navbar } from "@/components/navbar";
 import { useAuth } from "@/lib/auth";
 import { fetchPainelSincronizacao, rodarJobSincronizacao } from "@/lib/api";
+import { Estado, type TipoEstado } from "@/components/ui/estado";
 
 interface Execucao {
   id: number;
@@ -46,13 +47,14 @@ const PERIODOS = [
   { dias: 1400, rotulo: "Desde fev/2023 (mandato todo)" },
 ];
 
-const STATUS: Record<string, { rotulo: string; cor: string; Icone: typeof CheckCircle2 }> = {
-  na_fila: { rotulo: "Na fila", cor: "text-muted-foreground", Icone: Clock },
-  executando: { rotulo: "Rodando", cor: "text-civic-blue-light dark:text-civic-blue", Icone: Loader2 },
-  sucesso: { rotulo: "Concluído", cor: "text-civic-green", Icone: CheckCircle2 },
-  parcial: { rotulo: "Concluído com erros", cor: "text-civic-amber", Icone: AlertTriangle },
-  erro: { rotulo: "Falhou", cor: "text-civic-red", Icone: XCircle },
-  interrompido: { rotulo: "Interrompido", cor: "text-civic-amber", Icone: CircleSlash },
+// Verde e vermelho só existem aqui: são o estado do sistema, não de pessoas (prancha "Estados do domínio")
+const STATUS: Record<string, { rotulo: string; tipo: TipoEstado; cor: string }> = {
+  na_fila: { rotulo: "Na fila", tipo: "atualizando", cor: "text-grafite" },
+  executando: { rotulo: "Rodando", tipo: "rodando", cor: "text-azul-doc" },
+  sucesso: { rotulo: "Concluído", tipo: "concluido", cor: "text-ok" },
+  parcial: { rotulo: "Concluído com erros", tipo: "com-erros", cor: "text-tinta" },
+  erro: { rotulo: "Falhou", tipo: "falhou", cor: "text-falha" },
+  interrompido: { rotulo: "Interrompido", tipo: "com-erros", cor: "text-tinta" },
 };
 const ORIGEM: Record<string, string> = {
   painel: "Botão do painel", agendado: "Agendamento diário", cron: "Cron do Railway", manual: "Manual",
@@ -60,14 +62,8 @@ const ORIGEM: Record<string, string> = {
 const EXECUTOR: Record<string, string> = { celery: "Worker", api: "API", cron: "Cron" };
 
 function StatusTag({ status }: { status: string }) {
-  const s = STATUS[status] ?? { rotulo: status, cor: "text-muted-foreground", Icone: Clock };
-  const girando = status === "executando";
-  return (
-    <span className={`inline-flex items-center gap-1.5 text-sm font-medium ${s.cor}`}>
-      <s.Icone size={15} aria-hidden className={girando ? "motion-safe:animate-spin" : undefined} />
-      {s.rotulo}
-    </span>
-  );
+  const s = STATUS[status] ?? { rotulo: status, tipo: "atualizando" as const };
+  return <Estado tipo={s.tipo}>{s.rotulo}</Estado>;
 }
 
 function quando(iso: string | null) {
