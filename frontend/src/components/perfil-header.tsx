@@ -9,6 +9,7 @@ import { FaInstagram, FaXTwitter, FaYoutube, FaTiktok } from "react-icons/fa6";
 import type { IconType } from "react-icons";
 import { useAuth } from "@/lib/auth";
 import { seguirPolitico, deixarDeSeguir, checkSeguindo, fetchEtica, fetchRedesSociais } from "@/lib/api";
+import { CARGO } from "@/lib/cargos";
 
 interface ApontamentoEtico {
   id: number;
@@ -49,17 +50,6 @@ interface PerfilHeaderProps {
   };
 }
 
-const CARGO: Record<string, string> = {
-  deputado: "Deputado federal",
-  senador: "Senador",
-  deputado_estadual: "Deputado estadual",
-  deputado_distrital: "Deputado distrital",
-  vereador: "Vereador",
-  prefeito: "Prefeito",
-  governador: "Governador",
-  "ex-senador": "Senador fora do exercício",
-  "ex-deputado": "Ex-deputado federal",
-};
 
 const MINUSCULAS = new Set(["da", "de", "do", "das", "dos", "e"]);
 

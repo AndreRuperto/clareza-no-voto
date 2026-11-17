@@ -21,15 +21,19 @@ const plexMono = IBM_Plex_Mono({
   weight: ["500", "600"],
 });
 
+const DESCRICAO =
+  "Gastos, presença, votos, emendas e processos de deputados federais e senadores, direto das fontes oficiais.";
+
 export const metadata: Metadata = {
-  title: "Clareza no Voto — Transparência Política",
-  description:
-    "Acompanhe votações, gastos, presença e promessas dos políticos brasileiros.",
+  // Base das URLs absolutas (imagem de compartilhamento); sem ela o Next usaria localhost em produção
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://clareza-no-voto.up.railway.app"),
+  title: "Clareza no Voto — confira o que fizeram com o seu voto",
+  description: DESCRICAO,
   openGraph: {
-    title: "Clareza no Voto — Transparência Política",
-    description:
-      "Saiba o que seu político faz de verdade. Votações, gastos, presença e ética — tudo num só lugar.",
-    images: [{ url: "/logo_improved.png", width: 1024, height: 1024 }],
+    title: "Clareza no Voto — confira o que fizeram com o seu voto",
+    description: DESCRICAO,
+    locale: "pt_BR",
+    type: "website",
   },
 };
 

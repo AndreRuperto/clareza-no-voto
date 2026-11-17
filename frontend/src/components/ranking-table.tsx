@@ -3,6 +3,8 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import { ChevronUp, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown } from "lucide-react";
+import { Numero } from "@/components/ui/numero";
+import { CARGO } from "@/lib/cargos";
 
 export interface RankingItem {
   id: number;
@@ -31,18 +33,6 @@ interface RankingTableProps {
   fonte?: string;
 }
 
-const CARGO: Record<string, string> = {
-  deputado: "Deputado federal",
-  senador: "Senador",
-  deputado_estadual: "Deputado estadual",
-  deputado_distrital: "Deputado distrital",
-  vereador: "Vereador",
-  prefeito: "Prefeito",
-  governador: "Governador",
-  // Inclui licenciados (com suplente no lugar) e quem já encerrou o mandato
-  "ex-senador": "Senador fora do exercício",
-  "ex-deputado": "Ex-deputado federal",
-};
 
 const valorFormatado = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 
@@ -167,7 +157,7 @@ export function RankingTable({
             {data.length === 1 ? "parlamentar" : "parlamentares"}
             {med !== null && (
               <>
-                {" "}· mediana <span className="num font-semibold text-tinta">{formatValue(med)}</span>
+                {" "}· mediana <span className="num font-semibold text-tinta"><Numero>{formatValue(med)}</Numero></span>
               </>
             )}
           </caption>
@@ -236,7 +226,7 @@ export function RankingTable({
                     <Barra fracao={fracao} medianaFracao={medianaFracao} rotulo={rotuloBarra} />
                   </td>
                   <td className="py-3 pr-3 text-right align-middle sm:pr-5">
-                    <span className="num block whitespace-nowrap font-semibold text-tinta">{textoValor}</span>
+                    <span className="num block whitespace-nowrap font-semibold text-tinta"><Numero>{textoValor}</Numero></span>
                     {detalhe && (
                       <span className="mt-0.5 block whitespace-pre-line text-xs tabular-nums text-tinta-2">
                         {detalhe}
