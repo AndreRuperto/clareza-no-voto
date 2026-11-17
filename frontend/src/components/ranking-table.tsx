@@ -25,11 +25,10 @@ interface RankingTableProps {
   formatValue?: (val: unknown) => string;
   /** Escala da barra. Sem valor, usa o maior da lista (ex.: gastos); presença usa 100. */
   maxValue?: number;
-  /** Rótulo da coluna da barra, ex.: "Comparado ao maior gasto da lista". */
-  barLabel?: string;
-  /** Texto pequeno abaixo do valor, ex.: "121 de 123 sessões"; "
-" quebra a linha. */
+  /** Texto pequeno abaixo do valor, ex.: "121 de 123 sessões"; "\n" quebra a linha. */
   formatDetail?: (item: RankingItem) => string | null;
+  /** De onde vêm os dados, mostrado abaixo da tabela. */
+  fonte?: string;
 }
 
 const CARGO: Record<string, string> = {
@@ -45,14 +44,24 @@ const CARGO: Record<string, string> = {
   "ex-deputado": "Ex-deputado federal",
 };
 
-function SortIcon({ active, dir }: { active: boolean; dir: SortDir }) {
-  if (!active) return <ChevronsUpDown aria-hidden className="w-3.5 h-3.5 opacity-50" />;
-  return dir === "asc"
-    ? <ChevronUp aria-hidden className="w-3.5 h-3.5" />
-    : <ChevronDown aria-hidden className="w-3.5 h-3.5" />;
+const valorFormatado = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+
+function mediana(valores: number[]): number | null {
+  if (valores.length === 0) return null;
+  const v = [...valores].sort((a, b) => a - b);
+  const m = Math.floor(v.length / 2);
+  return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
 }
 
-function Avatar({ item }: { item: RankingItem }) {
+function SortIcon({ active, dir }: { active: boolean; dir: SortDir }) {
+  if (!active) return <ChevronsUpDown aria-hidden className="size-3.5 opacity-50" />;
+  return dir === "asc"
+    ? <ChevronUp aria-hidden className="size-3.5" />
+    : <ChevronDown aria-hidden className="size-3.5" />;
+}
+
+function Foto({ item }: { item: RankingItem }) {
+  // Foto oficial em quadrado de 8 px de raio: ficha, não rede social (prancha "Lista")
   if (item.foto_url) {
     return (
       // eslint-disable-next-line @next/next/no-img-element -- fotos oficiais de domínios externos variados
@@ -60,26 +69,30 @@ function Avatar({ item }: { item: RankingItem }) {
         src={item.foto_url}
         alt=""
         loading="lazy"
-        className="w-10 h-10 rounded-full object-cover object-top shrink-0 bg-muted"
+        className="size-10 shrink-0 rounded-lg bg-grafite-claro object-cover object-top"
       />
     );
   }
+  const iniciais = item.nome.split(" ").map((p) => p[0]).slice(0, 2).join("");
   return (
-    <div aria-hidden className="w-10 h-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground font-semibold text-sm shrink-0">
-      {item.nome.charAt(0)}
+    <div aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-grafite-claro text-[13px] font-bold text-tinta">
+      {iniciais}
     </div>
   );
 }
 
-function Barra({ fracao, rotulo }: { fracao: number; rotulo: string }) {
+function Barra({ fracao, medianaFracao, rotulo }: { fracao: number; medianaFracao: number | null; rotulo: string }) {
   const pct = Math.max(0, Math.min(1, fracao)) * 100;
   return (
-    <div
-      role="img"
-      aria-label={rotulo}
-      className="h-2 w-full rounded-full bg-foreground/10 overflow-hidden"
-    >
-      <div className="h-full rounded-full bg-civic-blue" style={{ width: `${pct}%` }} />
+    <div role="img" aria-label={rotulo} className="relative h-2 w-full rounded-sm bg-grafite-claro">
+      <div className="h-full rounded-sm bg-tinta" style={{ width: `${pct}%` }} />
+      {medianaFracao !== null && (
+        <span
+          aria-hidden
+          className="absolute -top-[3px] h-3.5 w-0.5 -translate-x-1/2 bg-tijolo"
+          style={{ left: `${Math.max(0, Math.min(1, medianaFracao)) * 100}%` }}
+        />
+      )}
     </div>
   );
 }
@@ -90,8 +103,8 @@ export function RankingTable({
   valueLabel,
   formatValue = (v) => String(v),
   maxValue,
-  barLabel = "Comparado ao maior da lista",
   formatDetail,
+  fonte,
 }: RankingTableProps) {
   const [sortKey, setSortKey] = useState<SortKey>("value");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
@@ -118,47 +131,62 @@ export function RankingTable({
     return arr;
   }, [data, sortKey, sortDir, valueKey]);
 
-  // A escala é a lista inteira (todas as páginas), para a barra significar o mesmo em qualquer página
-  const escala = useMemo(
-    () => maxValue ?? Math.max(0, ...data.map((d) => Number(d[valueKey]) || 0)),
-    [data, valueKey, maxValue],
-  );
+  // Escala e mediana usam a lista inteira (todas as páginas), para a barra significar o mesmo em qualquer página
+  const { escala, med } = useMemo(() => {
+    const valores = data.map((d) => Number(d[valueKey]) || 0);
+    return { escala: maxValue ?? Math.max(0, ...valores), med: mediana(valores) };
+  }, [data, valueKey, maxValue]);
+  const medianaFracao = escala && med !== null ? med / escala : null;
 
   const totalPages = Math.ceil(sorted.length / PER_PAGE);
   const paginated = sorted.slice((page - 1) * PER_PAGE, page * PER_PAGE);
 
   const ariaSort = (k: SortKey) =>
     sortKey === k ? (sortDir === "asc" ? "ascending" : "descending") : "none";
-  const botaoOrdenar =
-    "inline-flex min-h-11 items-center gap-1 rounded-md hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-civic-blue";
+  const botaoOrdenar = "inline-flex min-h-11 items-center gap-1 rounded-md hover:text-tinta";
+  const botaoPagina =
+    "inline-flex min-h-11 items-center gap-1 rounded-lg border-[1.5px] border-tinta bg-folha px-4 text-sm font-semibold text-tinta disabled:cursor-not-allowed disabled:border-filete disabled:text-grafite";
 
   if (data.length === 0) {
     return (
-      <p className="py-12 text-center text-muted-foreground">
-        Nenhum político com esses filtros. Tente outro estado, partido ou cargo.
+      <p className="py-12 text-center text-tinta-2">
+        Nenhum parlamentar com esses filtros. Tente outro estado, partido ou cargo.
       </p>
     );
   }
 
+  const primeiro = (page - 1) * PER_PAGE + 1;
+  const ultimo = Math.min(page * PER_PAGE, sorted.length);
+
   return (
     <div>
-      <div className="rounded-xl border border-border bg-card">
-        <table className="w-full table-fixed text-sm">
+      <div className="overflow-hidden rounded-xl border border-filete bg-folha">
+        <table className="w-full table-fixed text-[15px]">
+          <caption className="px-3 pb-1 pt-3.5 text-left text-sm text-tinta-2 sm:px-5">
+            <span className="num font-semibold text-tinta">{data.length.toLocaleString("pt-BR")}</span>{" "}
+            {data.length === 1 ? "parlamentar" : "parlamentares"}
+            {med !== null && (
+              <>
+                {" "}· mediana <span className="num font-semibold text-tinta">{formatValue(med)}</span>
+              </>
+            )}
+          </caption>
           <thead>
-            <tr className="border-b border-border text-left text-muted-foreground">
-              <th scope="col" className="w-10 pl-3 pr-2 font-medium sm:w-14 sm:pl-5">
+            <tr className="border-b border-filete text-left text-[13px] text-tinta-2">
+              <th scope="col" className="w-10 pl-3 pr-1 font-semibold sm:w-14 sm:pl-5">
+                <span aria-hidden>#</span>
                 <span className="sr-only">Posição</span>
               </th>
-              <th scope="col" aria-sort={ariaSort("nome")} className="pr-3 font-medium">
+              <th scope="col" aria-sort={ariaSort("nome")} className="pr-3 font-semibold">
                 <button type="button" onClick={() => toggleSort("nome")} className={botaoOrdenar}>
-                  Nome
+                  Parlamentar
                   <SortIcon active={sortKey === "nome"} dir={sortDir} />
                 </button>
               </th>
-              <th scope="col" className="hidden w-[34%] pr-6 font-medium md:table-cell">
-                {barLabel}
+              <th scope="col" className="hidden w-[32%] pr-6 font-semibold md:table-cell">
+                Comparado à mediana (traço)
               </th>
-              <th scope="col" aria-sort={ariaSort("value")} className="w-32 pr-3 text-right font-medium sm:w-44 sm:pr-5">
+              <th scope="col" aria-sort={ariaSort("value")} className="w-32 pr-3 text-right font-semibold sm:w-44 sm:pr-5">
                 <button type="button" onClick={() => toggleSort("value")} className={`${botaoOrdenar} justify-end`}>
                   {valueLabel}
                   <SortIcon active={sortKey === "value"} dir={sortDir} />
@@ -174,42 +202,43 @@ export function RankingTable({
               const textoValor = formatValue(item[valueKey]);
               const detalhe = formatDetail?.(item) ?? null;
               const cargo = typeof item.cargo_atual === "string" ? CARGO[item.cargo_atual] ?? item.cargo_atual : null;
-              const rotuloBarra = `${textoValor}, ${Math.round(fracao * 100)}% do maior da lista`;
+              const rotuloBarra =
+                `${textoValor}` +
+                (med !== null ? `; mediana da lista ${valorFormatado(med)}` : "") +
+                `; ${Math.round(fracao * 100)}% do maior da lista`;
               return (
-                <tr key={item.id} className="border-b border-border/60 last:border-0 hover:bg-muted/40">
-                  <td className="py-3 pl-3 pr-2 align-middle text-right tabular-nums text-muted-foreground sm:pl-5">
-                    {posicao}
+                <tr key={item.id} className="border-b border-grafite-claro last:border-0 hover:bg-papel">
+                  <td className="num py-3 pl-3 pr-1 align-middle text-sm text-tinta-2 sm:pl-5">
+                    {String(posicao).padStart(2, "0")}
                   </td>
                   <td className="py-3 pr-3">
                     <div className="flex items-center gap-2.5 sm:gap-3">
-                      <Avatar item={item} />
+                      <Foto item={item} />
                       <div className="min-w-0 flex-1">
                         <Link
                           href={`/politico/${item.id}`}
-                          className="block truncate font-medium text-foreground hover:underline underline-offset-2"
+                          className="block truncate font-semibold text-tinta underline-offset-2 hover:underline"
                         >
                           {item.nome}
                         </Link>
-                        <p className="truncate text-xs text-muted-foreground">
-                          {cargo && <>{cargo}, </>}
+                        <p className="truncate text-[13px] text-tinta-2">
+                          {cargo && <>{cargo} · </>}
                           {item.partido}-{item.estado}
                         </p>
                         {/* No celular a barra fica abaixo do nome */}
                         <div className="mt-2 md:hidden">
-                          <Barra fracao={fracao} rotulo={rotuloBarra} />
+                          <Barra fracao={fracao} medianaFracao={medianaFracao} rotulo={rotuloBarra} />
                         </div>
                       </div>
                     </div>
                   </td>
                   <td className="hidden py-3 pr-6 align-middle md:table-cell">
-                    <Barra fracao={fracao} rotulo={rotuloBarra} />
+                    <Barra fracao={fracao} medianaFracao={medianaFracao} rotulo={rotuloBarra} />
                   </td>
                   <td className="py-3 pr-3 text-right align-middle sm:pr-5">
-                    <span className="block whitespace-nowrap font-semibold tabular-nums text-foreground">
-                      {textoValor}
-                    </span>
+                    <span className="num block whitespace-nowrap font-semibold text-tinta">{textoValor}</span>
                     {detalhe && (
-                      <span className="mt-0.5 block whitespace-pre-line text-xs tabular-nums text-muted-foreground">
+                      <span className="mt-0.5 block whitespace-pre-line text-xs tabular-nums text-tinta-2">
                         {detalhe}
                       </span>
                     )}
@@ -222,30 +251,32 @@ export function RankingTable({
       </div>
 
       {totalPages > 1 && (
-        <nav aria-label="Páginas do ranking" className="flex items-center justify-center gap-2 pt-4">
+        <nav aria-label="Páginas do ranking" className="flex items-center justify-between gap-2 pt-4">
           <button
             type="button"
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page === 1}
-            className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-border px-4 text-sm font-medium hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+            className={botaoPagina}
           >
-            <ChevronLeft aria-hidden className="w-4 h-4" />
+            <ChevronLeft aria-hidden className="size-4" />
             Anterior
           </button>
-          <span className="px-3 text-sm tabular-nums text-muted-foreground">
-            Página {page} de {totalPages}
+          <span className="num text-[13px] text-tinta-2">
+            {primeiro}–{ultimo} de {sorted.length.toLocaleString("pt-BR")}
           </span>
           <button
             type="button"
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             disabled={page === totalPages}
-            className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-border px-4 text-sm font-medium hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+            className={botaoPagina}
           >
             Próxima
-            <ChevronRight aria-hidden className="w-4 h-4" />
+            <ChevronRight aria-hidden className="size-4" />
           </button>
         </nav>
       )}
+
+      {fonte && <p className="mt-4 text-xs text-tinta-2">Fonte: {fonte}</p>}
     </div>
   );
 }

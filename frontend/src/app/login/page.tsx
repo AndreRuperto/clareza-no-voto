@@ -17,7 +17,7 @@ function LoginContent() {
   async function handleLogin(data: { email: string; senha: string }) {
     const result = await loginUser(data);
     login(result.access_token, result.refresh_token);
-    router.push("/dashboard");
+    router.push("/rankings");
   }
 
   return (
