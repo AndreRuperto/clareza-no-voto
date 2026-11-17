@@ -25,10 +25,6 @@ export const metadata: Metadata = {
   title: "Clareza no Voto — Transparência Política",
   description:
     "Acompanhe votações, gastos, presença e promessas dos políticos brasileiros.",
-  icons: {
-    icon: "/logo-icon.jpeg",
-    apple: "/logo-icon.jpeg",
-  },
   openGraph: {
     title: "Clareza no Voto — Transparência Política",
     description:

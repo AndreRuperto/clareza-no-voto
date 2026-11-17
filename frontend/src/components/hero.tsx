@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
-import Image from "next/image";
 import { Button } from "@/components/ui/button";
+import { IconeMarca } from "@/components/marca";
 import { StatCounter } from "@/components/stat-counter";
 import { fetchResumoDados } from "@/lib/api";
 
@@ -26,15 +26,7 @@ export function Hero() {
   return (
     <section className="relative bg-civic-faixa overflow-hidden">
       <div className="max-w-5xl mx-auto px-4 py-20 md:py-28 flex flex-col items-center text-center">
-        {/* Logo */}
-        <Image
-          src="/logo_improved.png"
-          alt="Clareza no Voto"
-          width={150}
-          height={150}
-          className="rounded-2xl mb-6"
-          priority
-        />
+        <IconeMarca tamanho={88} clara className="mb-6" />
 
         {/* Title */}
         <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight text-white leading-tight max-w-4xl">
