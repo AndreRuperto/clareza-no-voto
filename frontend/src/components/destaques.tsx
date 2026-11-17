@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { fetchDestaques } from "@/lib/api";
+import { Numero } from "@/components/ui/numero";
 
 interface Destaques {
   top_gastador: { id: number; nome: string; partido: string; estado: string; total_gastos: number } | null;
@@ -62,7 +63,7 @@ export function Destaques() {
             {data.top_gastador && (
               <Cartao rotulo="Maior gasto da cota desde 2023">
                 <span className="num text-[28px] font-semibold leading-tight tracking-tight text-tinta">
-                  {reais(data.top_gastador.total_gastos)}
+                  <Numero>{reais(data.top_gastador.total_gastos)}</Numero>
                 </span>
                 <span className="text-sm text-tinta">
                   {data.top_gastador.nome} · {data.top_gastador.partido}-{data.top_gastador.estado}

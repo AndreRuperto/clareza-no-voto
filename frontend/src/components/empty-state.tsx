@@ -20,13 +20,13 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center py-16 px-6 text-center",
+        "flex flex-col items-center justify-center rounded-xl border border-dashed border-grafite bg-folha px-6 py-12 text-center",
         className
       )}
     >
-      <Icon className="h-12 w-12 text-muted-foreground/50 mb-4" />
-      <h3 className="text-lg font-semibold text-foreground mb-1">{title}</h3>
-      <p className="text-sm text-muted-foreground max-w-sm">{description}</p>
+      <Icon aria-hidden className="mb-3 size-8 text-grafite" strokeWidth={1.75} />
+      <h3 className="mb-1 font-sans text-base font-semibold text-tinta [font-stretch:100%]">{title}</h3>
+      <p className="max-w-sm text-sm text-tinta-2">{description}</p>
       {action && (
         <Button variant="default" className="mt-6" render={<a href={action.href} />}>
           {action.label}

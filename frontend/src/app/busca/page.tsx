@@ -2,12 +2,14 @@
 
 import { useSearchParams, useRouter } from "next/navigation";
 import { useEffect, useState, Suspense } from "react";
-import { Search, SearchX } from "lucide-react";
+import { ChevronRight, Search, SearchX } from "lucide-react";
 import Link from "next/link";
 import { Navbar } from "@/components/navbar";
+import { Footer } from "@/components/footer";
 import { EmptyState } from "@/components/empty-state";
 import { Skeleton } from "@/components/skeleton";
 import { searchPoliticos, fetchPoliticos } from "@/lib/api";
+import { nomeCargo } from "@/lib/cargos";
 
 interface Politico {
   id: number;
@@ -19,21 +21,48 @@ interface Politico {
   foto_url: string | null;
 }
 
-function SkeletonResultCard() {
+/** Uma linha da lista (prancha "Lista"): foto quadrada, nome e cargo · partido-UF. */
+function LinhaPolitico({ p }: { p: Politico }) {
+  const sigla = [p.partido, p.estado].filter(Boolean).join("-");
+  const iniciais = p.nome.split(" ").map((x) => x[0]).slice(0, 2).join("");
   return (
-    <div className="rounded-xl bg-card ring-1 ring-border p-5">
-      <div className="flex items-center gap-4">
-        <Skeleton className="w-16 h-16 rounded-full shrink-0" />
-        <div className="flex-1 space-y-2">
-          <Skeleton className="h-5 w-40" />
-          <div className="flex gap-2">
-            <Skeleton className="h-5 w-16 rounded-full" />
-            <Skeleton className="h-5 w-12 rounded-full" />
-            <Skeleton className="h-5 w-12 rounded-full" />
+    <li className="border-b border-grafite-claro last:border-b-0">
+      <Link href={`/politico/${p.id}`} className="flex min-h-[64px] items-center gap-3 px-4 py-2.5 hover:bg-papel">
+        {p.foto_url ? (
+          // eslint-disable-next-line @next/next/no-img-element -- fotos oficiais de domínios externos variados
+          <img src={p.foto_url} alt="" loading="lazy" className="size-11 shrink-0 rounded-lg bg-grafite-claro object-cover object-top" />
+        ) : (
+          <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-grafite-claro text-sm font-bold text-tinta">
+            {iniciais}
+          </span>
+        )}
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-[15px] font-semibold text-tinta">{p.nome}</span>
+          <span className="truncate text-[13px] text-tinta-2">
+            {nomeCargo(p.cargo_atual)}
+            {sigla && <> · {sigla}</>}
+            {p.municipio && <> · {p.municipio}</>}
+          </span>
+        </span>
+        <ChevronRight aria-hidden className="size-[18px] shrink-0 text-tinta-2" />
+      </Link>
+    </li>
+  );
+}
+
+function ListaCarregando() {
+  return (
+    <ul aria-busy="true" aria-label="Carregando" className="overflow-hidden rounded-xl border border-filete bg-folha">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <li key={i} className="flex items-center gap-3 border-b border-grafite-claro px-4 py-3 last:border-b-0">
+          <Skeleton className="size-11 rounded-lg" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-4 w-44" />
+            <Skeleton className="h-3 w-32" />
           </div>
-        </div>
-      </div>
-    </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -82,189 +111,70 @@ function BuscaContent() {
     }
   }
 
+  const lista = searched ? resultados : allPoliticos;
+
   return (
     <>
       <Navbar />
+      <main className="mx-auto max-w-4xl px-4 pb-16 pt-8">
+        <h1 className="text-[32px] font-extrabold leading-tight tracking-tight text-tinta sm:text-[40px]">
+          Buscar parlamentar
+        </h1>
+        <form onSubmit={handleSearch} role="search" className="mt-4 max-w-xl">
+          <label htmlFor="busca-pagina" className="text-sm font-semibold text-tinta">
+            Nome ou estado
+          </label>
+          <div className="mt-1.5 flex gap-2">
+            <div className="flex min-h-12 flex-1 items-center gap-2 rounded-lg border-[1.5px] border-tinta bg-folha px-3 focus-within:shadow-[0_0_0_2px_var(--folha),0_0_0_4px_var(--tinta),0_0_0_8px_var(--marca-texto)]">
+              <Search aria-hidden className="size-5 shrink-0 text-tinta-2" strokeWidth={1.75} />
+              <input
+                id="busca-pagina"
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Ex.: Tabata, Kim, Erika"
+                className="min-w-0 flex-1 bg-transparent text-base text-tinta outline-none placeholder:text-tinta-2"
+              />
+            </div>
+            <button type="submit" className="min-h-12 rounded-lg bg-tinta px-5 text-[15px] font-semibold text-folha hover:bg-tinta/90">
+              Buscar
+            </button>
+          </div>
+        </form>
 
-      {/* Search header strip */}
-      <div className="bg-civic-faixa py-10 px-4">
-        <div className="max-w-4xl mx-auto">
-          <h1 className="text-2xl font-bold text-white mb-4">
-            Buscar político
-          </h1>
-          <form onSubmit={handleSearch} className="relative max-w-xl">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Digite o nome do deputado, senador..."
-              className="w-full pl-12 pr-4 py-3.5 rounded-full bg-card text-foreground text-lg placeholder:text-muted-foreground shadow-lg border-0 focus:outline-none focus:ring-2 focus:ring-civic-amber"
-              autoFocus
+        <section aria-live="polite" className="mt-8">
+          {loading || (!searched && loadingAll) ? (
+            <ListaCarregando />
+          ) : searched && resultados.length === 0 ? (
+            <EmptyState
+              icon={SearchX}
+              title="Ninguém com esse nome"
+              description={`Não encontramos "${q}". Confira a grafia ou tente só o sobrenome.`}
             />
-          </form>
-          {q && (
-            <p className="text-civic-faixa-suave mt-3 text-sm">
-              Resultados para &quot;{q}&quot;
-            </p>
-          )}
-        </div>
-      </div>
-
-      {/* Results */}
-      <div className="max-w-4xl mx-auto px-4 py-8">
-        {/* Loading */}
-        {loading && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <SkeletonResultCard />
-            <SkeletonResultCard />
-            <SkeletonResultCard />
-            <SkeletonResultCard />
-          </div>
-        )}
-
-        {/* No results */}
-        {!loading && searched && resultados.length === 0 && (
-          <EmptyState
-            icon={SearchX}
-            title="Nenhum político encontrado"
-            description={`Não encontramos resultados para "${q}". Verifique a grafia ou tente outro nome.`}
-          />
-        )}
-
-        {/* Results grid */}
-        {!loading && resultados.length > 0 && (
-          <>
-            <p className="text-sm text-muted-foreground mb-4">
-              {resultados.length} resultado(s) encontrado(s)
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {resultados.map((p, i) => (
-                <Link
-                  key={p.id}
-                  href={`/politico/${p.id}`}
-                  className="block"
-                >
-                  <div className="card-hover rounded-xl bg-card ring-1 ring-border p-5 h-full">
-                    <div className="flex items-center gap-4">
-                      {p.foto_url ? (
-                        <img
-                          src={p.foto_url}
-                          alt={p.nome}
-                          className="w-16 h-16 rounded-full object-cover shrink-0 ring-2 ring-civic-blue-muted"
-                        />
-                      ) : (
-                        <div className="w-16 h-16 rounded-full bg-civic-blue-muted flex items-center justify-center text-civic-blue font-bold text-xl shrink-0">
-                          {p.nome.charAt(0)}
-                        </div>
-                      )}
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold text-foreground truncate">
-                          {p.nome}
-                        </h3>
-                        <div className="flex flex-wrap gap-1.5 mt-2">
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-civic-blue-muted text-civic-blue">
-                            {p.cargo_atual.charAt(0).toUpperCase() +
-                              p.cargo_atual.slice(1)}
-                          </span>
-                          {p.partido && (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-civic-warm-100 text-foreground/70">
-                              {p.partido}
-                            </span>
-                          )}
-                          {p.estado && (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-civic-warm-100 text-foreground/70">
-                              {p.estado}
-                            </span>
-                          )}
-                          {p.municipio && (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-civic-warm-100 text-foreground/70">
-                              {p.municipio}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </>
-        )}
-
-        {/* Alphabetical listing when no search */}
-        {!loading && !searched && !loadingAll && allPoliticos.length > 0 && (
-          <>
-            <p className="text-sm text-muted-foreground mb-4">
-              {allPoliticos.length} políticos — ordem alfabética
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {allPoliticos.map((p, i) => (
-                <Link
-                  key={p.id}
-                  href={`/politico/${p.id}`}
-                  className="block"
-                >
-                  <div className="card-hover rounded-lg bg-card ring-1 ring-border p-3 h-full">
-                    <div className="flex items-center gap-3">
-                      {p.foto_url ? (
-                        <img
-                          src={p.foto_url}
-                          alt={p.nome}
-                          className="w-10 h-10 rounded-full object-cover shrink-0 ring-1 ring-civic-blue-muted"
-                        />
-                      ) : (
-                        <div className="w-10 h-10 rounded-full bg-civic-blue-muted flex items-center justify-center text-civic-blue font-bold text-sm shrink-0">
-                          {p.nome.charAt(0)}
-                        </div>
-                      )}
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <h3 className="font-semibold text-sm text-foreground truncate">
-                            {p.nome}
-                          </h3>
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-civic-blue-muted text-civic-blue shrink-0">
-                            {p.cargo_atual.charAt(0).toUpperCase() + p.cargo_atual.slice(1)}
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap gap-1 mt-1">
-                          {p.partido && (
-                            <span className="text-[11px] text-muted-foreground">{p.partido}</span>
-                          )}
-                          {p.estado && (
-                            <span className="text-[11px] text-muted-foreground">· {p.estado}</span>
-                          )}
-                          {p.municipio && (
-                            <span className="text-[11px] text-muted-foreground">· {p.municipio}</span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </>
-        )}
-
-        {/* Loading all */}
-        {!searched && loadingAll && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <SkeletonResultCard key={i} />
-            ))}
-          </div>
-        )}
-
-        <div className="mt-8 text-center">
-          <Link
-            href="/"
-            className="text-sm text-civic-blue-light hover:text-civic-blue hover:underline underline-offset-2"
-          >
-            ← Voltar para a página inicial
-          </Link>
-        </div>
-      </div>
+          ) : lista.length > 0 ? (
+            <>
+              <p className="mb-3 text-sm text-tinta-2">
+                {searched ? (
+                  <>
+                    <span className="num font-semibold text-tinta">{resultados.length}</span>{" "}
+                    {resultados.length === 1 ? "resultado" : "resultados"} para “{q}”
+                  </>
+                ) : (
+                  <>
+                    <span className="num font-semibold text-tinta">{allPoliticos.length}</span> parlamentares, em ordem alfabética
+                  </>
+                )}
+              </p>
+              <ul className="overflow-hidden rounded-xl border border-filete bg-folha">
+                {lista.map((p) => (
+                  <LinhaPolitico key={p.id} p={p} />
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </section>
+      </main>
+      <Footer />
     </>
   );
 }
@@ -273,9 +183,9 @@ export default function BuscaPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-civic-warm-bg flex items-center justify-center text-muted-foreground">
-          Carregando...
-        </div>
+        <main className="mx-auto max-w-4xl px-4 pt-8">
+          <ListaCarregando />
+        </main>
       }
     >
       <BuscaContent />

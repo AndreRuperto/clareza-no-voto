@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
 import { fetchIndicadoresMandato } from "@/lib/api";
 import { Estado, estadoPorPercentil } from "@/components/ui/estado";
+import { Numero } from "@/components/ui/numero";
 
 /* ---------- tipos da API (/politicos/{id}/indicadores-mandato) ---------- */
 
@@ -302,7 +303,7 @@ function LinhaIndicador({
         </h3>
         {ind.status === "ok" && ind.chave !== "processos" && (
           <span className="num text-[28px] font-semibold leading-none tracking-tight text-tinta">
-            {formatarValor(ind)}
+            <Numero>{formatarValor(ind)}</Numero>
           </span>
         )}
       </div>
