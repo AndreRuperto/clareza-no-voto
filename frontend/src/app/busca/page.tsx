@@ -1,15 +1,17 @@
 "use client";
 
-import { useSearchParams, useRouter } from "next/navigation";
-import { useEffect, useState, Suspense } from "react";
-import { ChevronRight, Search, SearchX } from "lucide-react";
+import { useSearchParams, useRouter, usePathname } from "next/navigation";
+import { useEffect, useMemo, useRef, useState, Suspense } from "react";
+import { ChevronRight, Search, SearchX, SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { EmptyState } from "@/components/empty-state";
 import { Skeleton } from "@/components/skeleton";
-import { searchPoliticos, fetchPoliticos } from "@/lib/api";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
+import { fetchMunicipios, fetchOpcoesFiltro, fetchPoliticos, fetchPoliticosTotal, type OpcaoFiltro } from "@/lib/api";
 import { nomeCargo } from "@/lib/cargos";
+import { ESTADOS } from "@/lib/estados";
 
 interface Politico {
   id: number;
@@ -20,6 +22,13 @@ interface Politico {
   cargo_atual: string;
   foto_url: string | null;
 }
+
+const POR_PAGINA = 30;
+const TODOS = "todos";
+const FILTROS = ["cargo", "estado", "partido", "municipio"] as const;
+type Filtro = (typeof FILTROS)[number];
+
+const numero = new Intl.NumberFormat("pt-BR");
 
 /** Uma linha da lista (prancha "Lista"): foto quadrada, nome e cargo · partido-UF. */
 function LinhaPolitico({ p }: { p: Politico }) {
@@ -66,52 +75,178 @@ function ListaCarregando() {
   );
 }
 
+/** Um seletor do painel de filtros, com "Todos" como primeira opção. */
+function CampoFiltro({ id, rotulo, valor, opcoes, onChange, desabilitado, dica }: {
+  id: string;
+  rotulo: string;
+  valor: string;
+  opcoes: { valor: string; rotulo: string }[];
+  onChange: (v: string) => void;
+  desabilitado?: boolean;
+  dica?: string;
+}) {
+  const atual = opcoes.find((o) => o.valor === valor);
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <span id={`${id}-rotulo`} className="text-[13px] font-semibold text-tinta">{rotulo}</span>
+      <Select value={valor || TODOS} onValueChange={(v) => onChange(!v || v === TODOS ? "" : String(v))} disabled={desabilitado}>
+        <SelectTrigger
+          aria-labelledby={`${id}-rotulo`}
+          className="w-full bg-folha text-[15px] text-tinta data-[size=default]:h-11 disabled:opacity-100 disabled:text-tinta-2"
+        >
+          <span className="truncate">{atual ? atual.rotulo : desabilitado && dica ? dica : "Todos"}</span>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={TODOS}>Todos</SelectItem>
+          {opcoes.map((o) => (
+            <SelectItem key={o.valor} value={o.valor}>{o.rotulo}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
 function BuscaContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const q = searchParams.get("q") || "";
-  const [query, setQuery] = useState(q);
-  const [resultados, setResultados] = useState<Politico[]>([]);
-  const [allPoliticos, setAllPoliticos] = useState<Politico[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [searched, setSearched] = useState(false);
-  const [loadingAll, setLoadingAll] = useState(true);
+  const pathname = usePathname();
 
-  // Load all politicians alphabetically on mount
+  const q = searchParams.get("q") || "";
+  const filtros = useMemo(
+    () => Object.fromEntries(FILTROS.map((f) => [f, searchParams.get(f) || ""])) as Record<Filtro, string>,
+    [searchParams],
+  );
+  const ativos = FILTROS.filter((f) => filtros[f]);
+
+  const [query, setQuery] = useState(q);
+  // Quando o endereço muda (voltar do navegador, link da home), o campo acompanha
+  const [qAnterior, setQAnterior] = useState(q);
+  if (q !== qAnterior) {
+    setQAnterior(q);
+    setQuery(q);
+  }
+
+  // Parâmetros da API a partir do endereço: ?q=… vira o filtro "nome"
+  const paramsApi = useMemo(() => {
+    const p = new URLSearchParams();
+    if (q.length >= 2) p.set("nome", q);
+    for (const f of FILTROS) if (filtros[f]) p.set(f, filtros[f]);
+    return p;
+  }, [q, filtros]);
+  const chave = paramsApi.toString();
+
+  const [resultado, setResultado] = useState<{
+    chave: string; lista: Politico[]; total: number | null; pagina: number; temMais: boolean; erro: boolean;
+  } | null>(null);
+  const [carregandoMais, setCarregandoMais] = useState(false);
+  const [painelAberto, setPainelAberto] = useState(ativos.length > 0);
+  const [opcoes, setOpcoes] = useState<{ cargos: OpcaoFiltro[]; partidos: OpcaoFiltro[] }>({ cargos: [], partidos: [] });
+  const [municipiosPorUf, setMunicipiosPorUf] = useState<{ uf: string; lista: string[] } | null>(null);
+  const pedido = useRef(0);
+
+  const carregando = resultado?.chave !== chave;
+  const lista = resultado && !carregando ? resultado.lista : [];
+  const total = resultado && !carregando ? resultado.total : null;
+  const temMais = !carregando && !!resultado?.temMais;
+  const erro = !carregando && !!resultado?.erro;
+  const municipios = municipiosPorUf?.uf === filtros.estado ? municipiosPorUf.lista : [];
+
   useEffect(() => {
-    fetchPoliticos("limit=200&sort=nome")
-      .then((data: Politico[]) => {
-        const sorted = [...data].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-        setAllPoliticos(sorted);
-      })
-      .catch(() => {})
-      .finally(() => setLoadingAll(false));
+    fetchOpcoesFiltro().then(setOpcoes).catch(() => {});
   }, []);
 
   useEffect(() => {
-    setQuery(q);
-    if (q.length >= 2) {
-      setLoading(true);
-      searchPoliticos(q)
-        .then((data) => {
-          setResultados(data);
-          setSearched(true);
-        })
-        .finally(() => setLoading(false));
-    } else {
-      setResultados([]);
-      setSearched(false);
+    const uf = filtros.estado;
+    if (!uf) return;
+    fetchMunicipios(uf)
+      .then((m: string[]) => setMunicipiosPorUf({ uf, lista: m }))
+      .catch(() => setMunicipiosPorUf({ uf, lista: [] }));
+  }, [filtros.estado]);
+
+  // Primeira página e contagem sempre que a busca ou os filtros mudam
+  useEffect(() => {
+    const meu = ++pedido.current;
+    const pagina1 = new URLSearchParams(chave);
+    pagina1.set("page", "1");
+    pagina1.set("per_page", String(POR_PAGINA));
+    Promise.all([
+      fetchPoliticos(pagina1.toString()) as Promise<Politico[]>,
+      fetchPoliticosTotal(chave).catch(() => null),
+    ])
+      .then(([dados, contagem]) => {
+        if (meu !== pedido.current) return;
+        setResultado({
+          chave,
+          lista: dados,
+          total: contagem?.total ?? null,
+          pagina: 1,
+          temMais: contagem ? dados.length < contagem.total : dados.length === POR_PAGINA,
+          erro: false,
+        });
+      })
+      .catch(() => {
+        if (meu === pedido.current) setResultado({ chave, lista: [], total: null, pagina: 1, temMais: false, erro: true });
+      });
+  }, [chave]);
+
+  function verMais() {
+    if (!resultado) return;
+    const meu = pedido.current;
+    const proxima = resultado.pagina + 1;
+    const p = new URLSearchParams(chave);
+    p.set("page", String(proxima));
+    p.set("per_page", String(POR_PAGINA));
+    setCarregandoMais(true);
+    (fetchPoliticos(p.toString()) as Promise<Politico[]>)
+      .then((dados) => {
+        if (meu !== pedido.current) return;
+        const vistos = new Set(resultado.lista.map((x) => x.id));
+        const nova = [...resultado.lista, ...dados.filter((x) => !vistos.has(x.id))];
+        setResultado({
+          ...resultado,
+          lista: nova,
+          pagina: proxima,
+          temMais: resultado.total !== null ? nova.length < resultado.total : dados.length === POR_PAGINA,
+        });
+      })
+      .catch(() => {})
+      .finally(() => setCarregandoMais(false));
+  }
+
+  function irPara(mudancas: Partial<Record<Filtro | "q", string>>) {
+    const p = new URLSearchParams(searchParams.toString());
+    for (const [k, v] of Object.entries(mudancas)) {
+      if (v) p.set(k, v);
+      else p.delete(k);
     }
-  }, [q]);
+    // Município depende do estado
+    if ("estado" in mudancas) p.delete("municipio");
+    const s = p.toString();
+    router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false });
+  }
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
-    if (query.trim().length >= 2) {
-      router.push(`/busca?q=${encodeURIComponent(query.trim())}`);
-    }
+    const termo = query.trim();
+    irPara({ q: termo.length >= 2 ? termo : "" });
   }
 
-  const lista = searched ? resultados : allPoliticos;
+  const opcoesCargo = opcoes.cargos.map((c) => ({ valor: c.valor, rotulo: nomeCargo(c.valor) }));
+  const opcoesPartido = [...opcoes.partidos]
+    .sort((a, b) => a.valor.localeCompare(b.valor, "pt-BR"))
+    .map((p) => ({ valor: p.valor, rotulo: p.valor }));
+  const opcoesEstado = ESTADOS.map((e) => ({ valor: e.uf, rotulo: `${e.nome} (${e.uf})` }));
+  const opcoesMunicipio = municipios.map((m) => ({ valor: m, rotulo: m }));
+
+  const rotuloAtivo: Record<Filtro, (v: string) => string> = {
+    cargo: nomeCargo,
+    estado: (v) => ESTADOS.find((e) => e.uf === v)?.nome ?? v,
+    partido: (v) => v,
+    municipio: (v) => v,
+  };
+
+  const filtrando = q.length >= 2 || ativos.length > 0;
 
   return (
     <>
@@ -122,7 +257,7 @@ function BuscaContent() {
         </h1>
         <form onSubmit={handleSearch} role="search" className="mt-4 max-w-xl">
           <label htmlFor="busca-pagina" className="text-sm font-semibold text-tinta">
-            Nome ou estado
+            Nome
           </label>
           <div className="mt-1.5 flex gap-2">
             <div className="flex min-h-12 flex-1 items-center gap-2 rounded-lg border-[1.5px] border-tinta bg-folha px-3 focus-within:shadow-[0_0_0_2px_var(--folha),0_0_0_4px_var(--tinta),0_0_0_8px_var(--marca-texto)]">
@@ -142,36 +277,126 @@ function BuscaContent() {
           </div>
         </form>
 
-        <section aria-live="polite" className="mt-8">
-          {loading || (!searched && loadingAll) ? (
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            aria-expanded={painelAberto}
+            aria-controls="painel-filtros"
+            onClick={() => setPainelAberto((v) => !v)}
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border-[1.5px] border-tinta bg-folha px-4 text-sm font-semibold text-tinta hover:bg-grafite-claro"
+          >
+            <SlidersHorizontal aria-hidden className="size-4" />
+            Filtros
+            {ativos.length > 0 && (
+              <span className="num inline-flex min-w-5 items-center justify-center rounded-full bg-tinta px-1.5 text-xs text-folha">
+                {ativos.length}
+              </span>
+            )}
+          </button>
+          {ativos.map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => irPara({ [f]: "" })}
+              aria-label={`Tirar o filtro ${rotuloAtivo[f](filtros[f])}`}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-grafite-claro px-3 text-[13px] font-semibold text-tinta hover:bg-filete"
+            >
+              {rotuloAtivo[f](filtros[f])}
+              <X aria-hidden className="size-3.5" strokeWidth={2.5} />
+            </button>
+          ))}
+          {ativos.length > 1 && (
+            <button
+              type="button"
+              onClick={() => irPara({ cargo: "", estado: "", partido: "", municipio: "" })}
+              className="min-h-9 px-2 text-[13px] font-semibold text-azul-doc underline-offset-4 hover:underline"
+            >
+              Limpar filtros
+            </button>
+          )}
+        </div>
+
+        {painelAberto && (
+          <section
+            id="painel-filtros"
+            aria-label="Filtros avançados"
+            className="mt-3 grid gap-4 rounded-xl border border-filete bg-folha p-4 sm:grid-cols-2 lg:grid-cols-4"
+          >
+            <CampoFiltro id="f-cargo" rotulo="Cargo" valor={filtros.cargo} opcoes={opcoesCargo} onChange={(v) => irPara({ cargo: v })} />
+            <CampoFiltro id="f-estado" rotulo="Estado" valor={filtros.estado} opcoes={opcoesEstado} onChange={(v) => irPara({ estado: v })} />
+            <CampoFiltro id="f-partido" rotulo="Partido" valor={filtros.partido} opcoes={opcoesPartido} onChange={(v) => irPara({ partido: v })} />
+            <CampoFiltro
+              id="f-municipio"
+              rotulo="Município"
+              valor={filtros.municipio}
+              opcoes={opcoesMunicipio}
+              onChange={(v) => irPara({ municipio: v })}
+              desabilitado={!filtros.estado || municipios.length === 0}
+              dica={!filtros.estado ? "Escolha um estado" : "Sem vereadores"}
+            />
+          </section>
+        )}
+
+        <section aria-live="polite" className="mt-6">
+          {carregando ? (
             <ListaCarregando />
-          ) : searched && resultados.length === 0 ? (
+          ) : erro ? (
             <EmptyState
               icon={SearchX}
-              title="Ninguém com esse nome"
-              description={`Não encontramos "${q}". Confira a grafia ou tente só o sobrenome.`}
+              title="A lista não carregou"
+              description="Pode ser uma falha passageira. Tente de novo em alguns segundos."
             />
-          ) : lista.length > 0 ? (
+          ) : lista.length === 0 ? (
+            <EmptyState
+              icon={SearchX}
+              title={q.length >= 2 ? "Ninguém com esse nome" : "Ninguém com esses filtros"}
+              description={
+                q.length >= 2
+                  ? `Não encontramos "${q}"${ativos.length ? " com esses filtros" : ""}. Confira a grafia, tente só o sobrenome ou tire um filtro.`
+                  : "Tire um dos filtros para ver mais parlamentares."
+              }
+            />
+          ) : (
             <>
               <p className="mb-3 text-sm text-tinta-2">
-                {searched ? (
+                {total !== null ? (
                   <>
-                    <span className="num font-semibold text-tinta">{resultados.length}</span>{" "}
-                    {resultados.length === 1 ? "resultado" : "resultados"} para “{q}”
+                    <span className="num font-semibold text-tinta">{numero.format(total)}</span>{" "}
+                    {total === 1 ? "parlamentar" : "parlamentares"}
                   </>
                 ) : (
-                  <>
-                    <span className="num font-semibold text-tinta">{allPoliticos.length}</span> parlamentares, em ordem alfabética
-                  </>
+                  "Parlamentares"
                 )}
+                {q.length >= 2 && <> com “{q}” no nome</>}
+                {!filtrando && ", em ordem alfabética"}
               </p>
               <ul className="overflow-hidden rounded-xl border border-filete bg-folha">
                 {lista.map((p) => (
                   <LinhaPolitico key={p.id} p={p} />
                 ))}
               </ul>
+              {(temMais || total !== null) && (
+                <div className="mt-4 flex flex-col items-center gap-2">
+                  {total !== null && (
+                    <p className="text-[13px] text-tinta-2">
+                      Mostrando <span className="num text-tinta">{numero.format(lista.length)}</span> de{" "}
+                      <span className="num text-tinta">{numero.format(total)}</span>
+                    </p>
+                  )}
+                  {temMais && (
+                    <button
+                      type="button"
+                      onClick={verMais}
+                      disabled={carregandoMais}
+                      className="min-h-11 w-full rounded-lg border-[1.5px] border-tinta bg-folha px-5 text-[15px] font-semibold text-tinta hover:bg-grafite-claro disabled:opacity-70 sm:w-auto"
+                    >
+                      {carregandoMais ? "Carregando…" : "Ver mais"}
+                    </button>
+                  )}
+                </div>
+              )}
             </>
-          ) : null}
+          )}
         </section>
       </main>
       <Footer />
