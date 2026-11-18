@@ -38,10 +38,10 @@ async def seguir(
 ):
     politico = await get_politico(db, politico_id)
     if not politico:
-        raise HTTPException(status_code=404, detail="Politico nao encontrado")
+        raise HTTPException(status_code=404, detail="Político não encontrado")
     seguidos = await get_seguidos(db, user.id)
     if politico_id in seguidos:
-        raise HTTPException(status_code=400, detail="Ja segue este politico")
+        raise HTTPException(status_code=400, detail="Você já segue este político")
     await follow_politico(db, user.id, politico_id)
     return {"detail": "Seguindo"}
 

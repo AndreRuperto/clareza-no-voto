@@ -67,7 +67,7 @@ async def get_politico_detail(
 ):
     politico = await get_politico(db, politico_id)
     if not politico:
-        raise HTTPException(status_code=404, detail="Politico nao encontrado")
+        raise HTTPException(status_code=404, detail="Político não encontrado")
     return politico
 
 
@@ -145,7 +145,7 @@ async def get_politico_indicadores(
 ):
     politico = await get_politico(db, politico_id)
     if not politico:
-        raise HTTPException(status_code=404, detail="Politico nao encontrado")
+        raise HTTPException(status_code=404, detail="Político não encontrado")
     return await get_indicadores(db, politico_id=politico_id, uf=politico.estado)
 
 
@@ -164,7 +164,7 @@ async def get_politico_indicadores_mandato(
 
     politico = await get_politico(db, politico_id)
     if not politico:
-        raise HTTPException(status_code=404, detail="Politico nao encontrado")
+        raise HTTPException(status_code=404, detail="Político não encontrado")
     try:
         p = parse_periodo(periodo, politico)
     except PeriodoInvalido:

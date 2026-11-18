@@ -1,6 +1,6 @@
 # Próximos passos
 
-Atualizado em 17/11/2026 · branch `feat/vereadores-prancha` (PR seguinte ao #37)
+Atualizado em 18/11/2026 · branch `feat/feed-admin-prancha`
 
 ## O que foi feito nesta sessão
 
@@ -19,27 +19,30 @@ Repaginação visual a partir da prancha **Identidade e sistema de design**
 | #35 | Painel `/admin/sincronizacao` e medição de contraste nos dois temas |
 | #36 | Imagem de compartilhamento, busca, login/cadastro, vírgula dos números em mono |
 | #37 | Mapa, gráficos de "Emendas e atuação" e ícone da marca no tema escuro; sai o mapa Leaflet sem uso |
-| este | `/vereadores` no padrão da prancha (passos 1 e 2, lista, ordenação) e legenda do mapa sem transbordar no celular |
+| #38 | `/vereadores` no padrão da prancha (passos 1 e 2, lista, ordenação) e legenda do mapa sem transbordar no celular |
+| #39 | Job de correção de sinal não quebra mais com nota do ano anterior (UniqueViolation) |
+| este | `/feed`, `/admin` e `/admin/dados` no padrão da prancha; `/feed` não manda mais para o login antes de ler a sessão |
 
 ## Estado atual
 
 - Conferido no navegador, nos dois temas: home, rankings, ficha (todas as seções), busca, vereadores, login e cadastro.
+- Páginas logadas conferidas com API e banco locais e conta de teste (ver "Ambiente local de teste"):
+  `/feed`, `/admin`, `/admin/dados`, `/admin/sincronizacao`, nos dois temas e a 375 px, sem falha de contraste.
 - Contraste medido texto a texto nos dois temas (script em `C:\tmp\clareza-design\contraste.js`):
   nenhuma falha nas telas medidas.
-- Não visto no navegador (exigem login): `/admin`, `/admin/dados`, `/admin/sincronizacao` e `/feed`.
-- O lint tem 14 erros antigos (`react-hooks/set-state-in-effect`) em várias páginas; não foram mexidos.
+- O lint tem 13 erros antigos (`react-hooks/set-state-in-effect`) em várias páginas; não foram mexidos.
 
 ## Próximos passos
 
 - [ ] **Rodar uma vez o job "Corrigir sinal dos gastos da Câmara"** em
       https://clareza-no-voto.up.railway.app/admin/sincronizacao (cerca de 1 h). Até lá, os gastos de
       2023 a 2025 dos deputados continuam negativos no site.
-- [ ] Conferir logado `/admin/sincronizacao`, `/admin`, `/admin/dados` e `/feed`, no claro, no escuro e no celular.
+- [ ] Rodar de novo o job depois do deploy do #39 (a rodada anterior falhou em 2023).
+- [ ] Prancha: incluir as telas "Acompanhando" e "Administração" (hoje o código segue os componentes da prancha, mas as telas não estão nela).
 - [ ] Recalcular `flag_atipico` dos gastos depois da correção de sinal, se o cálculo usa o valor.
-- [ ] `/feed` ("Acompanhando"), `/admin` e `/admin/dados` ainda no layout antigo (cores e fontes já são as novas).
 - [ ] Remover `leaflet`, `react-leaflet` e `@types/leaflet` do `package.json` (o mapa Leaflet saiu no #37).
 - [ ] Imagem de compartilhamento com a fonte Archivo (hoje usa a fonte padrão do gerador).
-- [ ] Corrigir os 14 erros antigos de lint (`set-state-in-effect`).
+- [ ] Corrigir os 13 erros antigos de lint (`set-state-in-effect`).
 - [ ] CI do GitHub não roda por falta de orçamento do Actions: liberar ou trocar.
 
 ## Decisões tomadas
@@ -64,3 +67,11 @@ cd backend && python -m pytest -q
 
 No servidor de desenvolvimento (`next dev`), páginas com `Suspense` (`/rankings`, `/busca`) às vezes não
 hidratam quando o painel do navegador está escondido; com `next start` e em produção funcionam.
+
+## Ambiente local de teste (páginas com login)
+
+Fora do repositório, em `C:	mp\clareza-design\local\`:
+- `seed.py` cria `local.db` (SQLite) com 12 parlamentares reais, votações, gastos e ética de exemplo
+  e uma conta admin de teste; o e-mail e a senha ficam em `conta-teste.txt`.
+- `api.cmd` sobe a API em `localhost:8000` com esse banco; `web.cmd` sobe o site em `localhost:3000` apontando para ela.
+  No app, `api-teste` e `web-teste` no `.claude/launch.json`.
