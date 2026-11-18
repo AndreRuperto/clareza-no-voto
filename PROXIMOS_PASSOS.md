@@ -26,6 +26,8 @@ Repaginação visual a partir da prancha **Identidade e sistema de design**
 
 ## Estado atual
 
+- A prancha tem as 7 telas do celular: Início, Rankings, Ficha, Sincronização, Acompanhando, Administração e Página não encontrada.
+
 - Conferido no navegador, nos dois temas: home, rankings, ficha (todas as seções), busca, vereadores, login, cadastro e página 404.
 - Todas as telas usam só os nomes da prancha; os nomes antigos `civic-*` saíram do código. A faixa do rodapé virou `faixa`, `faixa-tinta` e `faixa-suave`.
 - Páginas logadas conferidas com API e banco locais e conta de teste (ver "Ambiente local de teste"):
@@ -41,7 +43,6 @@ Repaginação visual a partir da prancha **Identidade e sistema de design**
       2023 a 2025 dos deputados continuam negativos no site.
 - [ ] Rodar de novo o job depois do deploy do #39 (a rodada anterior falhou em 2023).
 - [ ] Conferir a página de erro (`error.tsx`) quando um erro de verdade acontecer: ela não foi vista no navegador, só a 404 e a de ficha inexistente, que usam o mesmo componente.
-- [ ] Prancha: incluir as telas "Acompanhando" e "Administração" (hoje o código segue os componentes da prancha, mas as telas não estão nela).
 - [ ] Recalcular `flag_atipico` dos gastos depois da correção de sinal, se o cálculo usa o valor.
 - [ ] Remover `leaflet`, `react-leaflet` e `@types/leaflet` do `package.json` (o mapa Leaflet saiu no #37).
 - [ ] Imagem de compartilhamento com a fonte Archivo (hoje usa a fonte padrão do gerador).
