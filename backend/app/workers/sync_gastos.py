@@ -3,7 +3,8 @@ import logging
 from datetime import date
 
 import httpx
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
+from sqlalchemy.exc import IntegrityError
 
 from app.core.config import settings
 
@@ -67,7 +68,12 @@ def _chave(politico_id: int, data: date, valor: float, cnpj: str | None) -> Chav
 
 
 async def _gastos_existentes(db, politico_ids: list[int], ano: int) -> dict[Chave, int]:
-    """Gastos já gravados no ano, por chave (politico, data, valor, cnpj) → id."""
+    """Gastos já gravados perto do ano, por chave (politico, data, valor, cnpj) → id.
+
+    A API filtra pelo ano da despesa, mas a data gravada é a do documento: uma nota de dezembro
+    pode sair no ano seguinte. Por isso o mapa cobre também o ano anterior e o seguinte; sem isso
+    o job tentava inserir de novo lançamentos que já estavam gravados (UniqueViolation).
+    """
     from app.models.gasto import Gasto
 
     if not politico_ids:
@@ -75,8 +81,8 @@ async def _gastos_existentes(db, politico_ids: list[int], ano: int) -> dict[Chav
     rows = (await db.execute(
         select(Gasto.id, Gasto.politico_id, Gasto.data, Gasto.valor, Gasto.cnpj_fornecedor).where(
             Gasto.politico_id.in_(politico_ids),
-            Gasto.data >= date(ano, 1, 1),
-            Gasto.data <= date(ano, 12, 31),
+            Gasto.data >= date(ano - 1, 1, 1),
+            Gasto.data <= date(ano + 1, 12, 31),
         )
     )).all()
     return {_chave(r.politico_id, r.data, r.valor, r.cnpj_fornecedor): r.id for r in rows}
@@ -91,15 +97,18 @@ async def _gravar_gastos(db, politico_id: int, raws: list[dict], existentes: dic
     from app.models.gasto import Gasto
 
     novos = corrigidos = 0
-    for raw in raws:
-        parsed = parse_gasto(raw, politico_id)
-        if not parsed["data"] or not parsed["valor"]:
-            continue
+    lancamentos = [p for p in (parse_gasto(raw, politico_id) for raw in raws) if p["data"] and p["valor"]]
+    chaves_da_camara = {_chave(politico_id, p["data"], p["valor"], p["cnpj_fornecedor"]) for p in lancamentos}
+    for parsed in lancamentos:
         chave = _chave(politico_id, parsed["data"], parsed["valor"], parsed["cnpj_fornecedor"])
-        if chave in existentes:
-            continue
         invertida = _chave(politico_id, parsed["data"], -parsed["valor"], parsed["cnpj_fornecedor"])
-        if invertida in existentes:
+        if chave in existentes:
+            # Cópia negativa que sobrou de uma rodada anterior: a Câmara não tem esse lançamento negativo
+            if parsed["valor"] > 0 and invertida in existentes and invertida not in chaves_da_camara:
+                await db.execute(delete(Gasto).where(Gasto.id == existentes.pop(invertida)))
+                corrigidos += 1
+            continue
+        if invertida in existentes and invertida not in chaves_da_camara:
             gasto_id = existentes.pop(invertida)
             await db.execute(update(Gasto).where(Gasto.id == gasto_id).values(valor=parsed["valor"]))
             existentes[chave] = gasto_id
@@ -124,7 +133,14 @@ async def _sincronizar(deputados: list[tuple[int, str]], ano: int) -> tuple[int,
             except httpx.HTTPError as e:
                 logger.warning("Failed to fetch gastos for %s: %s", id_externo, e)
                 continue
-            n, c = await _gravar_gastos(db, politico_id, raws, existentes)
+            # Um parlamentar com problema não derruba o lote inteiro
+            try:
+                async with db.begin_nested():
+                    n, c = await _gravar_gastos(db, politico_id, raws, existentes)
+                    await db.flush()
+            except IntegrityError as e:
+                logger.warning("Gastos de %s (%d) não gravados: %s", id_externo, ano, e.orig)
+                continue
             novos += n
             corrigidos += c
         await db.commit()
