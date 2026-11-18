@@ -31,12 +31,23 @@ interface RedeSocial {
   seguidores: number | null;
 }
 
-const SOCIAL_CONFIG: Record<string, { Icon: IconType; bg: string; color: string; baseUrl: string }> = {
-  instagram: { Icon: FaInstagram, bg: "linear-gradient(135deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888)", color: "#fff", baseUrl: "https://instagram.com/" },
-  twitter: { Icon: FaXTwitter, bg: "#000", color: "#fff", baseUrl: "https://x.com/" },
-  youtube: { Icon: FaYoutube, bg: "#FF0000", color: "#fff", baseUrl: "https://youtube.com/@" },
-  tiktok: { Icon: FaTiktok, bg: "#010101", color: "#fff", baseUrl: "https://tiktok.com/@" },
+// O usuário vem salvo com ou sem "@"; cada rede tem o seu formato de endereço
+const SOCIAL_CONFIG: Record<string, { Icon: IconType; bg: string; color: string; nome: string; url: (usuario: string) => string }> = {
+  instagram: { Icon: FaInstagram, bg: "linear-gradient(135deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888)", color: "#fff", nome: "Instagram", url: (u) => `https://www.instagram.com/${u}/` },
+  twitter: { Icon: FaXTwitter, bg: "#000", color: "#fff", nome: "X", url: (u) => `https://x.com/${u}` },
+  youtube: { Icon: FaYoutube, bg: "#FF0000", color: "#fff", nome: "YouTube", url: (u) => `https://www.youtube.com/@${u}` },
+  tiktok: { Icon: FaTiktok, bg: "#010101", color: "#fff", nome: "TikTok", url: (u) => `https://www.tiktok.com/@${u}` },
 };
+
+/** "@kimkataguiri", "kimkataguiri" ou um endereço completo → "kimkataguiri". */
+function usuarioRede(username: string | null): string {
+  if (!username) return "";
+  return username
+    .trim()
+    .replace(/^https?:\/\/(www\.)?[^/]+\//i, "")
+    .replace(/^@+/, "")
+    .replace(/[/?#].*$/, "");
+}
 
 interface PerfilHeaderProps {
   politico: {
@@ -154,19 +165,20 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
               {redes.length > 0 && (
                 <div className="flex items-center gap-1.5">
                   {redes
-                    .filter((r) => SOCIAL_CONFIG[r.plataforma])
+                    .filter((r) => SOCIAL_CONFIG[r.plataforma] && usuarioRede(r.username))
                     .sort((a, b) => (b.seguidores || 0) - (a.seguidores || 0))
                     .map((r) => {
                       const cfg = SOCIAL_CONFIG[r.plataforma];
                       const { Icon } = cfg;
-                      const url = r.username ? `${cfg.baseUrl}${r.username}` : "#";
+                      const usuario = usuarioRede(r.username);
                       return (
                         <a
                           key={r.id}
-                          href={url}
+                          href={cfg.url(usuario)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          title={`${r.plataforma}: @${(r.username || "").replace(/^@/, "")}`}
+                          title={`${cfg.nome}: @${usuario}`}
+                          aria-label={`${cfg.nome} de @${usuario} (abre em outra aba)`}
                           className="w-7 h-7 rounded-full flex items-center justify-center transition-transform hover:scale-110"
                           style={{ background: cfg.bg }}
                         >
