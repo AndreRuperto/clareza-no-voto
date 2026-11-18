@@ -28,7 +28,7 @@ interface Secao {
   titulo: string;
   descricao: string;
   Icone: LucideIcon;
-  Conteudo: ComponentType<{ politicoId: number }>;
+  Conteudo: ComponentType<{ politicoId: number; nome?: string }>;
   /** Também aparece para vereadores (só há dados de campanha, atuação e ética). */
   vereador?: boolean;
 }
@@ -44,7 +44,7 @@ const SECOES: Secao[] = [
   { chave: "promessas", titulo: "Promessas", descricao: "Promessas de campanha e como estão.", Icone: ScrollText, Conteudo: TabPromessas },
 ];
 
-function ItemDetalhe({ secao, politicoId, inicial }: { secao: Secao; politicoId: number; inicial: boolean }) {
+function ItemDetalhe({ secao, politicoId, nome, inicial }: { secao: Secao; politicoId: number; nome?: string; inicial: boolean }) {
   const [aberto, setAberto] = useState(inicial);
   // Depois de aberta uma vez, a seção fica montada: fechar e abrir não busca os dados de novo
   const [montado, setMontado] = useState(inicial);
@@ -79,14 +79,14 @@ function ItemDetalhe({ secao, politicoId, inicial }: { secao: Secao; politicoId:
       </h3>
       {montado && (
         <div id={idPainel} hidden={!aberto} className="border-t border-grafite-claro bg-papel/60 px-4 py-5 sm:px-5">
-          <Conteudo politicoId={politicoId} />
+          <Conteudo politicoId={politicoId} nome={nome} />
         </div>
       )}
     </li>
   );
 }
 
-export function DetalhesPolitico({ politicoId, vereador }: { politicoId: number; vereador: boolean }) {
+export function DetalhesPolitico({ politicoId, vereador, nome }: { politicoId: number; vereador: boolean; nome?: string }) {
   // Promessas só aparecem quando existem: a maioria dos parlamentares não tem nenhuma cadastrada
   const [temPromessas, setTemPromessas] = useState(false);
   useEffect(() => {
@@ -116,6 +116,7 @@ export function DetalhesPolitico({ politicoId, vereador }: { politicoId: number;
             key={s.chave}
             secao={s}
             politicoId={politicoId}
+            nome={nome}
             // Vereador só tem estas seções: abre a campanha, que costuma ser o dado mais completo
             inicial={vereador && s.chave === "financiamento"}
           />

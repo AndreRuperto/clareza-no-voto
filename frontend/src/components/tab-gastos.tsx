@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
-import { Receipt, AlertTriangle } from "lucide-react";
+import { Receipt, AlertTriangle, FileText } from "lucide-react";
 import { fetchGastos } from "@/lib/api";
 
 interface Gasto {
@@ -11,19 +11,20 @@ interface Gasto {
   valor: number;
   categoria: string;
   fornecedor: string;
-  atipico?: boolean;
+  flag_atipico?: boolean;
+  documento_url?: string | null;
 }
 
-const BAR_COLORS = [
-  "bg-tinta",
-  "bg-azul-doc",
-  "bg-tijolo",
-  "bg-ameixa",
-  "bg-grafite",
-  "bg-tinta/55",
-  "bg-azul-doc/55",
-  "bg-tijolo/55",
-];
+const reais = (v: number) =>
+  v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** "PASSAGEM AÉREA - SIGEPA" → "Passagem aérea"; mantém siglas curtas como estão. */
+export function nomeCategoria(cat: string): string {
+  const limpo = cat.replace(/\s*-\s*(SIGEPA|RPA|RRF)\s*$/i, "").trim();
+  if (limpo !== limpo.toUpperCase()) return limpo;
+  const minusculo = limpo.toLocaleLowerCase("pt-BR");
+  return minusculo.charAt(0).toLocaleUpperCase("pt-BR") + minusculo.slice(1);
+}
 
 export function TabGastos({ politicoId }: { politicoId: number }) {
   const [data, setData] = useState<Gasto[]>([]);
@@ -49,7 +50,7 @@ export function TabGastos({ politicoId }: { politicoId: number }) {
       <EmptyState
         icon={Receipt}
         title="Nenhum gasto registrado"
-        description="Ainda nao ha gastos parlamentares registrados para este politico."
+        description="Ainda não há gastos da cota registrados para este parlamentar."
       />
     );
 
@@ -60,7 +61,7 @@ export function TabGastos({ politicoId }: { politicoId: number }) {
   // Category breakdown
   const byCategory: Record<string, number> = {};
   for (const g of data) {
-    const cat = g.categoria || "Outros";
+    const cat = g.categoria ? nomeCategoria(g.categoria) : "Outros";
     byCategory[cat] = (byCategory[cat] || 0) + g.valor;
   }
   const categories = Object.entries(byCategory).sort((a, b) => b[1] - a[1]);
@@ -71,12 +72,12 @@ export function TabGastos({ politicoId }: { politicoId: number }) {
       {/* Summary */}
       <div className="rounded-xl border border-muted/40 bg-card p-5">
         <p className="text-3xl font-extrabold tracking-tight text-foreground tabular-nums">
-          R$ {total.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+          {reais(total)}
         </p>
         <p className="text-sm text-muted-foreground mt-1">
-          Media mensal:{" "}
-          <span className="font-semibold text-foreground tabular-nums">
-            R$ {monthlyAvg.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+          Média por mês com gasto:{" "}
+          <span className="font-semibold text-foreground tabular-nums whitespace-nowrap">
+            {reais(monthlyAvg)}
           </span>
         </p>
       </div>
@@ -85,22 +86,22 @@ export function TabGastos({ politicoId }: { politicoId: number }) {
       {categories.length > 1 && (
         <div className="rounded-xl border border-muted/40 bg-card p-5">
           <h3 className="text-sm font-semibold text-muted-foreground mb-4">
-            Gastos por Categoria
+            Gastos por categoria
           </h3>
           <div className="space-y-3">
-            {categories.map(([cat, val], idx) => (
+            {categories.map(([cat, val]) => (
               <div key={cat} className="space-y-1">
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-foreground font-medium truncate mr-3" title={cat}>
                     {cat}
                   </span>
-                  <span className="text-muted-foreground tabular-nums shrink-0">
-                    R$ {val.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                  <span className="text-muted-foreground tabular-nums shrink-0 whitespace-nowrap">
+                    {reais(val)}
                   </span>
                 </div>
                 <div className="h-3 bg-muted/30 rounded-full overflow-hidden">
                   <div
-                    className={`h-full rounded-full transition-all duration-700 ease-out ${BAR_COLORS[idx % BAR_COLORS.length]}`}
+                    className={`h-full rounded-full transition-all duration-700 ease-out bg-azul-doc`}
                     style={{ width: `${(val / maxCatValue) * 100}%` }}
                   />
                 </div>
@@ -120,6 +121,7 @@ export function TabGastos({ politicoId }: { politicoId: number }) {
                 <th className="py-3 px-4">Categoria</th>
                 <th className="py-3 px-4">Fornecedor</th>
                 <th className="py-3 px-4 text-right">Valor</th>
+                <th className="py-3 px-4 text-right">Nota</th>
               </tr>
             </thead>
             <tbody>
@@ -128,19 +130,35 @@ export function TabGastos({ politicoId }: { politicoId: number }) {
                   key={g.id}
                   className={`border-b border-muted/20 transition-colors hover:bg-muted/10 ${
                     i % 2 === 0 ? "bg-transparent" : "bg-muted/5"
-                  } ${g.atipico ? "bg-marca-texto-claro" : ""}`}
+                  } ${g.flag_atipico ? "bg-marca-texto-claro" : ""}`}
                 >
                   <td className="py-2.5 px-4 tabular-nums text-muted-foreground">{g.data ? g.data.split("-").reverse().join("/") : "-"}</td>
-                  <td className="py-2.5 px-4">{g.categoria || "-"}</td>
+                  <td className="py-2.5 px-4">{g.categoria ? nomeCategoria(g.categoria) : "-"}</td>
                   <td className="py-2.5 px-4 text-muted-foreground">{g.fornecedor || "-"}</td>
-                  <td className={`py-2.5 px-4 text-right tabular-nums ${g.atipico ? "font-semibold" : ""}`}>
-                    {g.atipico && (
+                  <td className={`py-2.5 px-4 text-right tabular-nums whitespace-nowrap ${g.flag_atipico ? "font-semibold" : ""}`}>
+                    {g.flag_atipico && (
                       <span className="mr-1.5 inline-flex items-center gap-1 rounded-full bg-marca-texto px-1.5 py-0.5 align-middle text-[11px] font-semibold text-[#14213D]">
                         <AlertTriangle aria-hidden className="size-3" />
                         Fora do padrão
                       </span>
                     )}
-                    R$ {g.valor.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                    {reais(g.valor)}
+                  </td>
+                  <td className="py-2.5 px-4 text-right">
+                    {g.documento_url ? (
+                      <a
+                        href={g.documento_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Nota fiscal de ${g.fornecedor || "fornecedor"} em PDF (abre em outra aba)`}
+                        className="inline-flex items-center gap-1 font-semibold text-azul-doc hover:underline"
+                      >
+                        <FileText aria-hidden className="size-3.5" />
+                        PDF
+                      </a>
+                    ) : (
+                      <span className="text-muted-foreground" aria-label="Sem nota digitalizada">—</span>
+                    )}
                   </td>
                 </tr>
               ))}

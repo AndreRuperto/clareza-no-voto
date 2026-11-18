@@ -83,6 +83,15 @@ function getTipoIcon(tipo: string) {
   return TIPO_ICON[key] || FileText;
 }
 
+/** Data que só tem o ano (gravada como 1º de janeiro) aparece só com o ano. */
+function dataOuAno(d: string): string {
+  return /-01-01$/.test(d) ? d.slice(0, 4) : formatDate(d);
+}
+
+function plural(n: number, um: string, varios: string) {
+  return `${n} ${n === 1 ? um : varios}`;
+}
+
 function capitalize(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
@@ -123,13 +132,31 @@ export function TabEtica({ politicoId }: { politicoId: number }) {
 
   return (
     <div>
-      <p className="text-sm text-muted-foreground mb-5">
-        <span className="text-lg font-bold text-foreground tabular-nums">{data.length}</span>{" "}
-        apontamento{data.length !== 1 ? "s" : ""} ético{data.length !== 1 ? "s" : ""}
-        {" · "}
-        <span className="text-lg font-bold text-foreground tabular-nums">{processos.length}</span>{" "}
-        processo{processos.length !== 1 ? "s" : ""} judicia{processos.length !== 1 ? "is" : "l"}
-      </p>
+      {(() => {
+        // Conta pela situação, não pela origem: uma condenação registrada à mão
+        // não pode aparecer ao lado de "0 processos judiciais".
+        const conta = (st: string) => data.filter((a) => a.status === st).length;
+        const partes = [
+          conta("em_andamento") > 0 && plural(conta("em_andamento"), "em andamento", "em andamento"),
+          conta("condenado") > 0 && plural(conta("condenado"), "condenação", "condenações"),
+          conta("arquivado") > 0 && plural(conta("arquivado"), "arquivado", "arquivados"),
+          conta("absolvido") > 0 && plural(conta("absolvido"), "absolvição", "absolvições"),
+        ].filter(Boolean) as string[];
+        return (
+          <div className="mb-5 space-y-1 text-sm text-muted-foreground">
+            <p>
+              <span className="text-lg font-bold text-foreground tabular-nums">{data.length}</span>{" "}
+              {data.length === 1 ? "registro" : "registros"} de ética e Justiça
+              {partes.length > 0 && <>: {partes.join(", ")}</>}
+            </p>
+            <p>
+              {processos.length > 0
+                ? `${plural(processos.length, "processo encontrado", "processos encontrados")} no DataJud, listados abaixo.`
+                : "Nenhum processo encontrado no DataJud, nos tribunais consultados."}
+            </p>
+          </div>
+        );
+      })()}
 
       {/* Ethics Timeline layout */}
       {data.length > 0 && (
@@ -187,7 +214,7 @@ export function TabEtica({ politicoId }: { politicoId: number }) {
                     {/* Footer: date + source */}
                     <div className="flex items-center gap-3 mt-3 pt-2 border-t border-muted/30 text-xs text-muted-foreground">
                       {a.data && (
-                        <span className="tabular-nums">{formatDate(a.data)}</span>
+                        <span className="tabular-nums">{dataOuAno(a.data)}</span>
                       )}
                       {a.fonte_url && (
                         <a

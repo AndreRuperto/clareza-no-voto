@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { fetchFinanciamento } from "@/lib/api";
 import { Banknote, ExternalLink } from "lucide-react";
+import { nomeCargo } from "@/lib/cargos";
 
 interface FinanciamentoCampanha {
   id: number;
@@ -24,8 +25,31 @@ interface FinanciamentoCampanha {
   fonte_url: string | null;
 }
 
+const NAO_INFORMADO = "Não informado";
+
+/**
+ * Registros antigos gravaram 0 onde o TSE não mandou o valor. Uma campanha que
+ * arrecadou e "gastou zero" não existe: nesse caso os zeros são dado faltando.
+ */
+function dadosIncompletos(f: FinanciamentoCampanha): boolean {
+  return (f.total_receitas ?? 0) > 0 && !f.total_despesas;
+}
+
+/** Valor ou "Não informado" (null, ou zero quando o registro está incompleto). */
+function valorOuAusente(v: number | null, incompleto: boolean): number | null {
+  if (v == null) return null;
+  if (v === 0 && incompleto) return null;
+  return v;
+}
+
+/** "deputado_federal" → "Deputado federal". */
+function nomeCargoDisputado(cargo: string): string {
+  if (cargo === "deputado_federal") return "Deputado federal";
+  return nomeCargo(cargo.replace(/_/g, " "));
+}
+
 function formatBRL(value: number | null): string {
-  if (value == null) return "—";
+  if (value == null) return NAO_INFORMADO;
   return value.toLocaleString("pt-BR", {
     style: "currency",
     currency: "BRL",
@@ -131,7 +155,11 @@ export function TabFinanciamento({ politicoId }: { politicoId: number }) {
 
   return (
     <div className="space-y-4">
-      {sorted.map((f, i) => (
+      {sorted.map((f) => {
+        const incompleto = dadosIncompletos(f);
+        const despesas = valorOuAusente(f.total_despesas, incompleto);
+        const divida = valorOuAusente(f.divida_campanha, incompleto);
+        return (
         <div
           key={f.id}
           className="border border-filete  rounded-xl p-5 bg-card card-hover"
@@ -142,7 +170,7 @@ export function TabFinanciamento({ politicoId }: { politicoId: number }) {
               {f.ano_eleicao}
             </h3>
             <span className="text-sm text-muted-foreground">
-              {f.cargo_disputado}
+              {nomeCargoDisputado(f.cargo_disputado)}
             </span>
             {f.situacao_candidatura && (
               <span
@@ -156,20 +184,22 @@ export function TabFinanciamento({ politicoId }: { politicoId: number }) {
           {/* Main KPIs */}
           <div className="grid grid-cols-2 gap-4 mb-4">
             <div className="text-center p-3 rounded-lg bg-muted/20">
-              <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">
-                Total Receitas
+              <p className="text-xs text-muted-foreground mb-1">
+                Arrecadou
               </p>
               <p className="num text-xl font-semibold text-tinta">
                 {formatBRL(f.total_receitas)}
               </p>
             </div>
             <div className="text-center p-3 rounded-lg bg-muted/20">
-              <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">
-                Total Despesas
+              <p className="text-xs text-muted-foreground mb-1">
+                Gastou
               </p>
-              <p className="num text-xl font-semibold text-tinta">
-                {formatBRL(f.total_despesas)}
-              </p>
+              {despesas == null ? (
+                <p className="py-1 text-sm text-muted-foreground">Não informado pelo TSE</p>
+              ) : (
+                <p className="num text-xl font-semibold text-tinta">{formatBRL(despesas)}</p>
+              )}
             </div>
           </div>
 
@@ -177,11 +207,11 @@ export function TabFinanciamento({ politicoId }: { politicoId: number }) {
           <RevenueBar data={f} />
 
           {/* Secondary stats */}
-          {(f.bens_declarados != null || f.limite_gastos != null || f.divida_campanha != null) && (
+          {(f.bens_declarados != null || f.limite_gastos != null || divida != null) && (
             <div className="grid grid-cols-3 gap-3 mt-4 pt-4 border-t border-muted/30">
               {f.bens_declarados != null && (
                 <div>
-                  <p className="text-xs text-muted-foreground">Bens Declarados</p>
+                  <p className="text-xs text-muted-foreground">Bens declarados</p>
                   <p className="text-sm font-semibold text-foreground tabular-nums">
                     {formatBRL(f.bens_declarados)}
                   </p>
@@ -189,17 +219,17 @@ export function TabFinanciamento({ politicoId }: { politicoId: number }) {
               )}
               {f.limite_gastos != null && (
                 <div>
-                  <p className="text-xs text-muted-foreground">Limite de Gastos</p>
+                  <p className="text-xs text-muted-foreground">Limite de gastos</p>
                   <p className="text-sm font-semibold text-foreground tabular-nums">
                     {formatBRL(f.limite_gastos)}
                   </p>
                 </div>
               )}
-              {f.divida_campanha != null && (
+              {divida != null && (
                 <div>
-                  <p className="text-xs text-muted-foreground">Dívida de Campanha</p>
+                  <p className="text-xs text-muted-foreground">Dívida de campanha</p>
                   <p className="text-sm font-semibold text-foreground tabular-nums">
-                    {formatBRL(f.divida_campanha)}
+                    {formatBRL(divida)}
                   </p>
                 </div>
               )}
@@ -221,7 +251,8 @@ export function TabFinanciamento({ politicoId }: { politicoId: number }) {
             </div>
           )}
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
