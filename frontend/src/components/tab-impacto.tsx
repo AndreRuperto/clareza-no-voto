@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { fetchIndicadores, fetchRedesSociais, fetchEmendas } from "@/lib/api";
-import { TrendingUp, TrendingDown, Minus, ArrowUpRight, ArrowDownRight, Landmark } from "lucide-react";
+import { TrendingUp, TrendingDown, Minus, ArrowUpRight, ArrowDownRight, Landmark, Ban, Check } from "lucide-react";
 import { FaInstagram, FaXTwitter, FaYoutube, FaTiktok } from "react-icons/fa6";
 import type { IconType } from "react-icons";
 
@@ -53,16 +53,32 @@ interface Emenda {
   area_politica_publica: string | null;
 }
 
-const EMENDA_BAR_COLORS = [
-  "bg-tinta",
-  "bg-azul-doc",
-  "bg-tijolo",
-  "bg-ameixa",
-  "bg-grafite",
-  "bg-tinta/55",
-  "bg-azul-doc/55",
-  "bg-tijolo/55",
-];
+/** "6-Segurança Pública / 181-Policiamento , 12-Educação / 368-…" → ["Segurança Pública", "Educação"]. */
+export function funcoesDaArea(area: string | null): string[] {
+  if (!area) return [];
+  const funcoes = area
+    .split(",")
+    .map((p) => p.split("/")[0].replace(/^\s*\d+\s*-\s*/, "").trim())
+    .filter(Boolean);
+  return [...new Set(funcoes)];
+}
+
+/** Rótulo legível da área de uma emenda: funções sem os códigos do Orçamento. */
+function rotuloArea(area: string | null): string {
+  const f = funcoesDaArea(area);
+  if (f.length === 0) return "Não informada";
+  return f.length <= 2 ? f.join(" e ") : `${f.slice(0, 2).join(", ")} e mais ${f.length - 2}`;
+}
+
+/** Situação no Transferegov: "CIENTE" seguiu; "IMPEDIDO…" travou por impedimento técnico. */
+function situacaoEmenda(s: string | null): { rotulo: string; travada: boolean } | null {
+  if (!s) return null;
+  const v = s.toUpperCase();
+  if (v.startsWith("IMPEDIDO")) return { rotulo: "Impedida", travada: true };
+  if (v === "CIENTE") return { rotulo: "Aceita", travada: false };
+  const t = s.replace(/_/g, " ").toLowerCase();
+  return { rotulo: t.charAt(0).toUpperCase() + t.slice(1), travada: false };
+}
 
 function formatBRL(value: number): string {
   return `R$ ${value.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -225,11 +241,15 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
 
   // Emendas aggregation
   const emendasTotal = emendas.reduce((sum, e) => sum + (e.valor_total || 0), 0);
+  // Uma emenda para várias áreas entra em cada uma pela parte que cabe a ela
   const byArea: Record<string, number> = {};
   for (const e of emendas) {
-    const area = e.area_politica_publica || "Não informada";
-    byArea[area] = (byArea[area] || 0) + (e.valor_total || 0);
+    const funcoes = funcoesDaArea(e.area_politica_publica);
+    const areas = funcoes.length ? funcoes : ["Não informada"];
+    for (const area of areas) byArea[area] = (byArea[area] || 0) + (e.valor_total || 0) / areas.length;
   }
+  const travadas = emendas.filter((e) => situacaoEmenda(e.situacao)?.travada);
+  const valorTravado = travadas.reduce((sum, e) => sum + (e.valor_total || 0), 0);
   const areaEntries = Object.entries(byArea).sort((a, b) => b[1] - a[1]);
   const maxAreaValue = areaEntries.length > 0 ? areaEntries[0][1] : 1;
 
@@ -268,11 +288,6 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
                     <span className="text-[11px] text-muted-foreground font-medium">
                       {cfg.label}
                     </span>
-                    {r.engajamento_medio && (
-                      <span className="text-[10px] text-muted-foreground">
-                        ~{formatFollowers(r.engajamento_medio)}/post
-                      </span>
-                    )}
                   </div>
                 );
               })}
@@ -301,8 +316,10 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
               <span className="text-[11px] text-muted-foreground">Emendas</span>
             </div>
             <div className="rounded-lg bg-muted/20 p-3 text-center col-span-2 sm:col-span-1">
-              <span className="block text-lg font-bold tabular-nums text-foreground">{areaEntries.length}</span>
-              <span className="text-[11px] text-muted-foreground">Áreas de atuação</span>
+              <span className="block text-lg font-bold tabular-nums text-foreground">{formatBRL(valorTravado)}</span>
+              <span className="text-[11px] text-muted-foreground">
+                Impedidas: {travadas.length} {travadas.length === 1 ? "emenda" : "emendas"}
+              </span>
             </div>
           </div>
 
@@ -313,7 +330,7 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
                 Por área de política pública
               </h4>
               <div className="space-y-3">
-                {areaEntries.slice(0, 8).map(([area, val], idx) => (
+                {areaEntries.slice(0, 8).map(([area, val]) => (
                   <div key={area} className="space-y-1">
                     <div className="flex items-center justify-between text-sm">
                       <span className="text-foreground font-medium truncate mr-3" title={area}>
@@ -325,7 +342,7 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
                     </div>
                     <div className="h-3 bg-muted/30 rounded-full overflow-hidden">
                       <div
-                        className={`h-full rounded-full transition-all duration-700 ease-out ${EMENDA_BAR_COLORS[idx % EMENDA_BAR_COLORS.length]}`}
+                        className={`h-full rounded-full transition-all duration-700 ease-out ${area === "Não informada" ? "bg-tinta-2" : "bg-azul-doc"}`}
                         style={{ width: `${(val / maxAreaValue) * 100}%` }}
                       />
                     </div>
@@ -346,6 +363,7 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
                     <th className="py-3 px-4">Beneficiário</th>
                     <th className="py-3 px-4">UF</th>
                     <th className="py-3 px-4">Área</th>
+                    <th className="py-3 px-4">Situação</th>
                     <th className="py-3 px-4 text-right">Valor</th>
                   </tr>
                 </thead>
@@ -365,10 +383,27 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
                         {e.nome_beneficiario || "-"}
                       </td>
                       <td className="py-2.5 px-4 text-muted-foreground">{e.uf_beneficiario || "-"}</td>
-                      <td className="py-2.5 px-4 text-muted-foreground truncate max-w-[180px]" title={e.area_politica_publica || "-"}>
-                        {e.area_politica_publica || "-"}
+                      <td className="py-2.5 px-4 text-muted-foreground truncate max-w-[180px]" title={e.area_politica_publica || undefined}>
+                        {rotuloArea(e.area_politica_publica)}
                       </td>
-                      <td className="py-2.5 px-4 text-right tabular-nums text-foreground font-medium">
+                      <td className="py-2.5 px-4 whitespace-nowrap">
+                        {(() => {
+                          const st = situacaoEmenda(e.situacao);
+                          if (!st) return <span className="text-muted-foreground">—</span>;
+                          return st.travada ? (
+                            <span className="inline-flex items-center gap-1 font-semibold text-tijolo">
+                              <Ban aria-hidden className="size-3.5" />
+                              {st.rotulo}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 font-medium text-foreground">
+                              <Check aria-hidden className="size-3.5" />
+                              {st.rotulo}
+                            </span>
+                          );
+                        })()}
+                      </td>
+                      <td className="py-2.5 px-4 text-right tabular-nums text-foreground font-medium whitespace-nowrap">
                         {e.valor_total != null ? formatBRL(e.valor_total) : "-"}
                       </td>
                     </tr>

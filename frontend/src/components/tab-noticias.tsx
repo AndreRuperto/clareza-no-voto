@@ -5,16 +5,36 @@ import { EmptyState } from "@/components/empty-state";
 import { fetchNoticias } from "@/lib/api";
 import { Newspaper, ExternalLink } from "lucide-react";
 
-function stripHtml(html: string): string {
-  return html
-    .replace(/<[^>]*>/g, "")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/\s+/g, " ")
-    .trim();
+/**
+ * O Google Notícias manda a descrição com o HTML já codificado (&lt;a href…).
+ * Decodifica primeiro e só depois tira as tags; repete para o caso de codificação dupla.
+ */
+export function stripHtml(html: string): string {
+  let texto = html;
+  for (let i = 0; i < 3; i++) {
+    const antes = texto;
+    texto = texto
+      .replace(/&nbsp;/g, " ")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&amp;/g, "&")
+      .replace(/<[^>]*>/g, " ");
+    if (texto === antes) break;
+  }
+  return texto.replace(/\s+/g, " ").trim();
+}
+
+const semAcento = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
+/** A notícia cita o parlamentar se trouxer o sobrenome (ou o nome inteiro) no título ou no resumo. */
+function citaNome(texto: string, nome: string): boolean {
+  const t = semAcento(texto);
+  const partes = semAcento(nome).split(/\s+/).filter((p) => p.length >= 3);
+  if (partes.length === 0) return true;
+  const sobrenome = partes[partes.length - 1];
+  return t.includes(semAcento(nome)) || t.split(/[^a-z0-9]+/).includes(sobrenome);
 }
 
 function cleanTitle(title: string, fonte: string | null): string {
@@ -52,12 +72,13 @@ function formatRelativeDate(dateStr: string): string {
   return date.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
 }
 
-export function TabNoticias({ politicoId }: { politicoId: number }) {
+export function TabNoticias({ politicoId, nome }: { politicoId: number; nome?: string }) {
   const [data, setData] = useState<Noticia[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
+  const [todas, setTodas] = useState(false);
 
   useEffect(() => {
     setLoading(true);
@@ -105,10 +126,31 @@ export function TabNoticias({ politicoId }: { politicoId: number }) {
       />
     );
 
+  // A busca do Google traz notícias de outros políticos que só citam o partido ou o tema.
+  // Por padrão ficam só as que citam o nome; se nenhuma citar, mostra todas.
+  const citam = nome ? data.filter((n) => citaNome(`${n.titulo} ${n.descricao ?? ""}`, nome)) : data;
+  const filtrar = !!nome && !todas && citam.length > 0 && citam.length < data.length;
+  const lista = filtrar ? citam : data;
+
   return (
     <div>
+      {nome && citam.length > 0 && citam.length < data.length && (
+        <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <span>
+            <span className="font-semibold text-foreground tabular-nums">{citam.length}</span> de{" "}
+            <span className="tabular-nums">{data.length}</span> notícias carregadas citam {nome}.
+          </span>
+          <button
+            type="button"
+            onClick={() => setTodas((v) => !v)}
+            className="min-h-9 font-semibold text-azul-doc underline-offset-4 hover:underline"
+          >
+            {todas ? `Mostrar só as que citam ${nome}` : "Mostrar todas da busca"}
+          </button>
+        </div>
+      )}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-      {data.map((n, i) => {
+      {lista.map((n) => {
         const title = cleanTitle(n.titulo, n.fonte);
         const desc = n.descricao ? stripHtml(n.descricao) : "";
         // Hide description if it's essentially the same as the title

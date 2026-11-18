@@ -79,7 +79,7 @@ export default function PoliticoPage() {
 
         {!isVereador && <IndicadoresMandato politicoId={id} />}
 
-        <DetalhesPolitico politicoId={id} vereador={isVereador} />
+        <DetalhesPolitico politicoId={id} vereador={isVereador} nome={politico.nome} />
       </div>
       <Footer />
     </>
