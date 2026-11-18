@@ -75,7 +75,8 @@ function authHeaders(token: string): HeadersInit {
 // Public endpoints
 export const fetchDestaques = () => apiFetch("/destaques");
 export const searchPoliticos = (q: string) => apiFetch(`/busca?q=${encodeURIComponent(q)}`);
-export const fetchPoliticos = (params?: string) => apiFetch(`/politicos${params ? `?${params}` : ""}`);
+export const fetchPoliticos = (params?: string, signal?: AbortSignal) =>
+  apiFetch(`/politicos${params ? `?${params}` : ""}`, signal ? { signal } : undefined);
 export const fetchPolitico = (id: number) => apiFetch(`/politicos/${id}`);
 export const fetchRankingGastos = (params?: string) => apiFetch(`/rankings/gastos${params ? `?${params}` : ""}`);
 export const fetchRankingPresenca = (params?: string) => apiFetch(`/rankings/presenca${params ? `?${params}` : ""}`);
@@ -149,8 +150,8 @@ export const rodarJobSincronizacao = (token: string, chave: string, dias?: numbe
     `/admin/sincronizacao/${encodeURIComponent(chave)}${dias ? `?dias=${dias}` : ""}`,
     { method: "POST", headers: authHeaders(token) },
   );
-export const fetchPoliticosTotal = (params?: string): Promise<{ total: number }> =>
-  apiFetch(`/politicos/total${params ? `?${params}` : ""}`);
+export const fetchPoliticosTotal = (params?: string, signal?: AbortSignal): Promise<{ total: number }> =>
+  apiFetch(`/politicos/total${params ? `?${params}` : ""}`, signal ? { signal } : undefined);
 export interface OpcaoFiltro { valor: string; total: number }
 export const fetchOpcoesFiltro = (): Promise<{ cargos: OpcaoFiltro[]; partidos: OpcaoFiltro[] }> =>
   apiFetch("/politicos/opcoes");
