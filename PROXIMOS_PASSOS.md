@@ -70,7 +70,7 @@ hidratam quando o painel do navegador está escondido; com `next start` e em pro
 
 ## Ambiente local de teste (páginas com login)
 
-Fora do repositório, em `C:	mp\clareza-design\local\`:
+Fora do repositório, em `C:\tmp\clareza-design\local\`:
 - `seed.py` cria `local.db` (SQLite) com 12 parlamentares reais, votações, gastos e ética de exemplo
   e uma conta admin de teste; o e-mail e a senha ficam em `conta-teste.txt`.
 - `api.cmd` sobe a API em `localhost:8000` com esse banco; `web.cmd` sobe o site em `localhost:3000` apontando para ela.
