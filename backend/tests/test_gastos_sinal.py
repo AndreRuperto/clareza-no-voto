@@ -118,3 +118,60 @@ async def test_job_de_correcao_acerta_anos_anteriores_e_ex_deputados(monkeypatch
     ]
     # Rodar de novo não muda nada
     assert await sg._corrigir_sinal_gastos_camara(2026, offset=0, limit=50) == 0
+
+
+async def test_nota_do_ano_anterior_nao_duplica_nem_quebra(monkeypatch):
+    """Despesa de 2023 com documento de dezembro de 2022 (caso que dava UniqueViolation)."""
+    dep, _, sen = await _cenario()
+    async with TestAsyncSession() as db:
+        db.add_all([
+            # já gravada com o sinal certo
+            Gasto(politico_id=dep, data=date(2022, 12, 20), valor=300.0, cnpj_fornecedor="2"),
+            # gravada com o sinal trocado
+            Gasto(politico_id=dep, data=date(2022, 12, 21), valor=-100.0, cnpj_fornecedor="2"),
+            # rodada anterior deixou as duas versões
+            Gasto(politico_id=dep, data=date(2022, 12, 22), valor=-50.0, cnpj_fornecedor="2"),
+            Gasto(politico_id=dep, data=date(2022, 12, 22), valor=50.0, cnpj_fornecedor="2"),
+        ])
+        await db.commit()
+
+    async def fetch(id_externo, ano):
+        if id_externo == "220544" and ano == 2023:
+            return [
+                _raw(300.0, 300.0, dia="2022-12-20", cnpj="2"),
+                _raw(100.0, -100.0, dia="2022-12-21", cnpj="2"),
+                _raw(50.0, -50.0, dia="2022-12-22", cnpj="2"),
+            ]
+        return []
+
+    monkeypatch.setattr(sg, "fetch_gastos_deputado", fetch)
+    monkeypatch.setattr("app.core.database.async_session", TestAsyncSession)
+
+    assert await sg._corrigir_sinal_gastos_camara(2023, offset=0, limit=50) == 2
+    assert await _gastos() == [
+        (dep, date(2022, 12, 20), 300.0),
+        (dep, date(2022, 12, 21), 100.0),
+        (dep, date(2022, 12, 22), 50.0),
+        (dep, date(2026, 1, 5), -589.0),
+        (sen, date(2026, 1, 5), -50.0),
+    ]
+
+
+async def test_compensacao_legitima_no_mesmo_dia_fica(monkeypatch):
+    """Bilhete emitido e compensado no mesmo dia: os dois lançamentos existem na Câmara."""
+    dep, _, _ = await _cenario()
+    async with TestAsyncSession() as db:
+        db.add(Gasto(politico_id=dep, data=date(2026, 3, 1), valor=-1200.0, cnpj_fornecedor="3"))
+        await db.commit()
+
+    async def fetch(id_externo, ano):
+        if id_externo == "220544":
+            return [_raw(1200.0, 1200.0, dia="2026-03-01", cnpj="3"), _raw(-1200.0, -1200.0, dia="2026-03-01", cnpj="3")]
+        return []
+
+    monkeypatch.setattr(sg, "fetch_gastos_deputado", fetch)
+    monkeypatch.setattr("app.core.database.async_session", TestAsyncSession)
+
+    await sg._corrigir_sinal_gastos_camara(2026, offset=0, limit=50)
+    valores = sorted(v for p, d, v in await _gastos() if d == date(2026, 3, 1))
+    assert valores == [-1200.0, 1200.0]
