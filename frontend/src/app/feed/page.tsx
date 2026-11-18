@@ -2,192 +2,145 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { Search } from "lucide-react";
 import { Navbar } from "@/components/navbar";
-import { FeedItem } from "@/components/feed-item";
+import { Footer } from "@/components/footer";
+import { FeedItem, type FeedEntry } from "@/components/feed-item";
 import { EmptyState } from "@/components/empty-state";
 import { Skeleton } from "@/components/skeleton";
 import { useAuth } from "@/lib/auth";
 import { fetchFeed } from "@/lib/api";
 
-interface FeedEntry {
-  id?: number;
-  tipo: string;
-  data: string;
-  politico_nome: string;
-  politico_id: number;
-  valor: string;
-  descricao: string | null;
-  casa: string;
+const POR_PAGINA = 20;
+const GRUPOS = ["Hoje", "Ontem", "Esta semana", "Antes"] as const;
+
+function grupoDaData(dateStr: string): (typeof GRUPOS)[number] {
+  const dias = Math.floor((Date.now() - new Date(dateStr + "T00:00:00").getTime()) / 86_400_000);
+  if (dias <= 0) return "Hoje";
+  if (dias === 1) return "Ontem";
+  if (dias < 7) return "Esta semana";
+  return "Antes";
 }
 
-function getDateGroup(dateStr: string): string {
-  const d = new Date(dateStr + "T00:00:00");
-  const now = new Date();
-  const diffMs = now.getTime() - d.getTime();
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-  if (diffDays === 0) return "Hoje";
-  if (diffDays === 1) return "Ontem";
-  if (diffDays < 7) return "Esta semana";
-  return "Anteriores";
+function agrupar(items: FeedEntry[]) {
+  const grupos = new Map<string, FeedEntry[]>(GRUPOS.map((g) => [g, []]));
+  for (const item of items) grupos.get(grupoDaData(item.data))!.push(item);
+  return [...grupos].filter(([, lista]) => lista.length > 0);
 }
 
-function groupItems(items: FeedEntry[]): Map<string, FeedEntry[]> {
-  const groups = new Map<string, FeedEntry[]>();
-  const order = ["Hoje", "Ontem", "Esta semana", "Anteriores"];
-  for (const key of order) groups.set(key, []);
-  for (const item of items) {
-    const group = getDateGroup(item.data);
-    const list = groups.get(group) || [];
-    list.push(item);
-    groups.set(group, list);
-  }
-  // Remove empty groups
-  for (const [key, val] of groups) {
-    if (val.length === 0) groups.delete(key);
-  }
-  return groups;
-}
-
-function SkeletonFeedItem() {
+function ListaCarregando() {
   return (
-    <div className="flex gap-4">
-      <div className="flex flex-col items-center shrink-0">
-        <Skeleton className="w-3 h-3 rounded-full mt-1.5" />
-        <Skeleton className="w-px flex-1 mt-1" />
-      </div>
-      <div className="flex-1 rounded-xl ring-1 ring-border p-4 mb-4 space-y-3">
-        <div className="flex items-center gap-3">
-          <Skeleton className="w-8 h-8 rounded-full" />
-          <Skeleton className="h-4 w-32" />
-          <Skeleton className="h-3 w-16 ml-auto" />
-        </div>
-        <Skeleton className="h-4 w-3/4" />
-        <Skeleton className="h-4 w-1/2" />
-      </div>
-    </div>
+    <ul aria-busy="true" aria-label="Carregando atividades" className="overflow-hidden rounded-xl border border-filete bg-folha">
+      {Array.from({ length: 5 }).map((_, i) => (
+        <li key={i} className="flex gap-3 border-b border-grafite-claro px-4 py-3.5 last:border-b-0">
+          <Skeleton className="size-10 rounded-lg" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-4 w-40" />
+            <Skeleton className="h-4 w-3/4" />
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
 export default function FeedPage() {
-  const { token, isAuthenticated } = useAuth();
+  const { token, isAuthenticated, pronto } = useAuth();
   const router = useRouter();
   const [items, setItems] = useState<FeedEntry[]>([]);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(true);
+  const [carregandoMais, setCarregandoMais] = useState(false);
+
+  // Só decide mandar para o login depois de ler a sessão guardada no navegador
+  useEffect(() => {
+    if (pronto && !isAuthenticated) router.push("/login");
+  }, [pronto, isAuthenticated, router]);
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      router.push("/login");
-    }
-  }, [isAuthenticated, router]);
-
-  useEffect(() => {
-    if (token) {
-      setLoading(true);
-      fetchFeed(token, 1)
-        .then((data: FeedEntry[]) => {
-          setItems(data);
-          setHasMore(data.length >= 20);
-          setLoading(false);
-        })
-        .catch(() => {
-          setItems([]);
-          setLoading(false);
-        });
-    }
+    if (!token) return;
+    fetchFeed(token, 1)
+      .then((data: FeedEntry[]) => {
+        setItems(data);
+        setHasMore(data.length >= POR_PAGINA);
+      })
+      .catch(() => setItems([]))
+      .finally(() => setLoading(false));
   }, [token]);
 
   async function loadMore() {
     if (!token) return;
-    const nextPage = page + 1;
+    setCarregandoMais(true);
     try {
-      const data: FeedEntry[] = await fetchFeed(token, nextPage);
+      const data: FeedEntry[] = await fetchFeed(token, page + 1);
       setItems((prev) => [...prev, ...data]);
-      setPage(nextPage);
-      setHasMore(data.length >= 20);
+      setPage(page + 1);
+      setHasMore(data.length >= POR_PAGINA);
     } catch {
       setHasMore(false);
+    } finally {
+      setCarregandoMais(false);
     }
   }
 
   if (!isAuthenticated) return null;
 
-  const grouped = groupItems(items);
-
   return (
     <>
       <Navbar />
-      <main className="max-w-3xl mx-auto py-8 px-4">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-foreground tracking-tight">
-            Seu Feed
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            Acompanhe seus políticos
-          </p>
-        </div>
+      <main className="mx-auto max-w-3xl px-4 pb-16 pt-8">
+        <h1 className="text-[32px] font-extrabold leading-tight tracking-tight text-tinta sm:text-[40px]">
+          Acompanhando
+        </h1>
+        <p className="mt-2 max-w-prose text-base text-tinta-2">
+          O que fizeram por último os parlamentares que você segue: votações, gastos da cota e apontamentos de ética.
+        </p>
 
-        {/* Content */}
-        {loading ? (
-          <div className="space-y-2">
-            <SkeletonFeedItem />
-            <SkeletonFeedItem />
-            <SkeletonFeedItem />
-            <SkeletonFeedItem />
-          </div>
-        ) : items.length === 0 ? (
-          <EmptyState
-            icon={Search}
-            title="Você não segue nenhum político ainda"
-            description="Busque e siga políticos para ver suas atividades aqui."
-            action={{ label: "Buscar políticos", href: "/busca" }}
-          />
-        ) : (
-          <div>
-            {Array.from(grouped.entries()).map(([groupLabel, groupItems]) => (
-              <div key={groupLabel}>
-                {/* Date group header */}
-                <div className="flex items-center gap-3 mb-4 mt-6 first:mt-0">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    {groupLabel}
-                  </span>
-                  <div className="flex-1 h-px bg-border" />
+        <div className="mt-8" aria-live="polite">
+          {loading ? (
+            <ListaCarregando />
+          ) : items.length === 0 ? (
+            <EmptyState
+              icon={Search}
+              title="Você ainda não acompanha ninguém"
+              description="Abra a ficha de um parlamentar e toque em Seguir para ver aqui o que ele fizer."
+              action={{ label: "Buscar parlamentares", href: "/busca" }}
+            />
+          ) : (
+            <>
+              {agrupar(items).map(([grupo, lista]) => (
+                <section key={grupo} aria-labelledby={`grupo-${grupo}`} className="mb-6">
+                  <h2 id={`grupo-${grupo}`} className="mb-2 flex items-baseline gap-2 text-lg font-bold text-tinta">
+                    {grupo}
+                    <span className="num text-sm font-normal text-tinta-2 [font-stretch:100%]">{lista.length}</span>
+                  </h2>
+                  <ul className="overflow-hidden rounded-xl border border-filete bg-folha">
+                    {lista.map((item, i) => (
+                      <FeedItem key={item.id ?? `${grupo}-${i}`} {...item} />
+                    ))}
+                  </ul>
+                </section>
+              ))}
+
+              {hasMore && (
+                <div className="flex justify-center pt-2">
+                  <button
+                    type="button"
+                    onClick={loadMore}
+                    disabled={carregandoMais}
+                    className="min-h-11 rounded-lg border-[1.5px] border-tinta bg-folha px-5 text-sm font-semibold text-tinta hover:bg-papel disabled:opacity-60"
+                  >
+                    {carregandoMais ? "Carregando…" : "Carregar mais"}
+                  </button>
                 </div>
-
-                {/* Timeline items */}
-                {groupItems.map((item, i) => (
-                  <FeedItem
-                    key={item.id ?? `${groupLabel}-${i}`}
-                    tipo={item.tipo}
-                    data={item.data}
-                    politico_nome={item.politico_nome}
-                    politico_id={item.politico_id}
-                    valor={item.valor}
-                    descricao={item.descricao}
-                    casa={item.casa}
-                  />
-                ))}
-              </div>
-            ))}
-
-            {/* Load more */}
-            {hasMore && (
-              <div className="flex justify-center pt-6">
-                <button
-                  onClick={loadMore}
-                  className="px-6 py-2.5 text-sm font-medium rounded-lg border border-border text-civic-blue hover:bg-civic-blue-muted transition-colors"
-                >
-                  Carregar mais
-                </button>
-              </div>
-            )}
-          </div>
-        )}
+              )}
+              <p className="mt-6 text-xs text-tinta-2">Fontes: Câmara dos Deputados e Senado Federal (dados abertos).</p>
+            </>
+          )}
+        </div>
       </main>
+      <Footer />
     </>
   );
 }

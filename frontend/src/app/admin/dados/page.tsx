@@ -3,10 +3,14 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ArrowLeft, Database, RefreshCw, ShieldCheck } from "lucide-react";
+import { ArrowLeft, RefreshCw, TriangleAlert } from "lucide-react";
 import { Navbar } from "@/components/navbar";
+import { Footer } from "@/components/footer";
+import { Estado, type TipoEstado } from "@/components/ui/estado";
+import { Numero } from "@/components/ui/numero";
 import { useAuth } from "@/lib/auth";
 import { fetchCoberturaDados } from "@/lib/api";
+import { nomeCargo } from "@/lib/cargos";
 
 interface Cargo {
   cargo: string;
@@ -51,17 +55,38 @@ interface Cobertura {
   sincronizacoes: Sync[];
 }
 
+const UFS = ["AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO"];
+
+// Verde e vermelho só no admin: são o estado do sistema, não de pessoas
+const STATUS: Record<string, { rotulo: string; tipo: TipoEstado }> = {
+  na_fila: { rotulo: "Na fila", tipo: "atualizando" },
+  executando: { rotulo: "Rodando", tipo: "rodando" },
+  sucesso: { rotulo: "Concluído", tipo: "concluido" },
+  parcial: { rotulo: "Concluído com erros", tipo: "com-erros" },
+  erro: { rotulo: "Falhou", tipo: "falhou" },
+  interrompido: { rotulo: "Interrompido", tipo: "com-erros" },
+};
+
 const fmt = (n: number) => n.toLocaleString("pt-BR");
 const pct = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%";
-const cargoLabel = (value: string) => value.replaceAll("_", " ").replace(/\b\w/g, c => c.toUpperCase());
-const dt = (value: string | null) => value ? new Date(value).toLocaleString("pt-BR") : "Não registrado";
+const rotulo = (nome: string) => {
+  const t = nome.replaceAll("_", " ");
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
+const dt = (value: string | null) =>
+  value ? new Date(value).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "Não registrado";
 
-function Metric({ label, value, note }: { label: string; value: string; note?: string }) {
+const CARTAO = "rounded-xl border border-filete bg-folha p-5";
+const TITULO = "mb-4 font-sans text-lg font-semibold text-tinta [font-stretch:100%]";
+
+function Metrica({ rotulo, valor, nota }: { rotulo: string; valor: string; nota?: string }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-5">
-      <div className="text-xs uppercase tracking-wide text-muted-foreground">{label}</div>
-      <div className="mt-2 text-3xl font-bold text-foreground tabular-nums">{value}</div>
-      {note && <p className="mt-2 text-xs text-muted-foreground">{note}</p>}
+    <div className="flex flex-col rounded-xl border border-filete bg-folha p-4">
+      <dt className="order-2 text-sm text-tinta-2">{rotulo}</dt>
+      <dd className="num order-1 text-[28px] font-semibold leading-tight text-tinta">
+        <Numero>{valor}</Numero>
+      </dd>
+      {nota && <dd className="order-3 mt-1 text-xs text-tinta-2">{nota}</dd>}
     </div>
   );
 }
@@ -100,174 +125,210 @@ export default function PainelDados() {
 
   if (!isAuthenticated || !token) return null;
 
+  const contagem = dados
+    ? uf
+      ? dados.por_municipio.map(m => ({ nome: m.municipio, total: m.total }))
+      : dados.por_estado.map(e => ({ nome: e.uf, total: e.total }))
+    : [];
+
   return (
     <>
       <Navbar />
-      <main className="mx-auto max-w-6xl px-4 py-8 space-y-7">
-        <header className="flex flex-wrap items-center justify-between gap-4">
+      <main className="mx-auto max-w-5xl space-y-8 px-4 pb-16 pt-6">
+        <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <Link href="/admin" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-3">
-              <ArrowLeft size={15} /> Administração
+            <Link href="/admin" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-azul-doc">
+              <ArrowLeft size={15} aria-hidden /> Administração
             </Link>
-            <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-              <Database size={24} /> Cobertura e qualidade dos dados
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Auditoria factual da base; não é classificação ou avaliação dos políticos.
+            <h1 className="text-[32px] font-extrabold leading-tight tracking-tight text-tinta">Cobertura e qualidade dos dados</h1>
+            <p className="mt-1 max-w-prose text-sm text-tinta-2">
+              Quanto da base já está preenchido e o que precisa de revisão. É uma auditoria dos dados, não uma avaliação dos parlamentares.
             </p>
           </div>
           <button
             type="button"
             onClick={() => setVersao(v => v + 1)}
             disabled={loading}
-            className="inline-flex items-center gap-2 rounded-lg bg-civic-blue px-4 py-2 text-white text-sm disabled:opacity-50"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border-[1.5px] border-tinta bg-folha px-4 text-sm font-semibold text-tinta hover:bg-grafite-claro disabled:opacity-60"
           >
-            <RefreshCw size={15} /> Atualizar
+            <RefreshCw size={16} aria-hidden className={loading ? "motion-safe:animate-spin" : undefined} /> Atualizar
           </button>
         </header>
 
-        <div className="flex items-center gap-3">
-          <label htmlFor="uf-cobertura" className="text-sm font-medium text-foreground">Estado</label>
+        <div className="flex flex-wrap items-center gap-3">
+          <label htmlFor="uf-cobertura" className="text-sm font-semibold text-tinta">Estado</label>
           <select
             id="uf-cobertura"
             value={uf}
             onChange={e => setUf(e.target.value)}
-            className="rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground"
+            className="min-h-11 rounded-lg border-[1.5px] border-input bg-folha px-3 text-sm text-tinta"
           >
-            <option value="">Todos os estados</option>
-            {Array.from(new Set([...(dados?.por_estado.map(e => e.uf) || []),
-              "AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"
-            ])).filter(x => x !== "?").sort().map(s => <option key={s} value={s}>{s}</option>)}
+            <option value="">Brasil inteiro</option>
+            {Array.from(new Set([...(dados?.por_estado.map(e => e.uf) || []), ...UFS]))
+              .filter(x => x !== "?").sort().map(s => <option key={s} value={s}>{s}</option>)}
           </select>
-          <span className="text-xs text-muted-foreground">{uf ? "Filtrando a UF selecionada" : "Brasil inteiro"}</span>
         </div>
 
-        {loading && <p className="text-sm text-muted-foreground animate-pulse">Calculando indicadores no banco…</p>}
-        {erro && <p role="alert" className="rounded-lg border border-civic-red p-4 text-sm text-civic-red">
-          {erro} — confira a migração Alembic e as permissões de administrador.
-        </p>}
+        {loading && <p className="text-sm text-tinta-2" aria-live="polite">Contando os dados no banco…</p>}
+        {erro && (
+          <p role="alert" className="rounded-xl border border-falha bg-falha-claro p-4 text-sm text-falha">
+            {erro}. Confira se a migração do banco rodou e se a conta é de administrador.
+          </p>
+        )}
 
         {dados && !loading && (
           <>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <Metric label="Perfis cadastrados" value={fmt(dados.total)} note="Contagem real no banco" />
-              <Metric label="Identificação completa" value={pct(dados.pct_completos)} note={dados.criterio_completo} />
-              <Metric label="Sem foto" value={fmt(dados.problemas.sem_foto)} />
-              <Metric label="Sem ID oficial" value={fmt(dados.problemas.sem_id_oficial)} />
-            </div>
+            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <Metrica rotulo="Perfis cadastrados" valor={fmt(dados.total)} />
+              <Metrica rotulo="Com identificação completa" valor={pct(dados.pct_completos)} nota={dados.criterio_completo} />
+              <Metrica rotulo="Sem foto" valor={fmt(dados.problemas.sem_foto)} />
+              <Metrica rotulo="Sem ID oficial" valor={fmt(dados.problemas.sem_id_oficial)} />
+            </dl>
 
-            <section className="rounded-xl border border-border bg-card p-5">
-              <h2 className="font-semibold text-lg mb-4">Cobertura por cargo</h2>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead><tr className="border-b border-border text-left text-muted-foreground">
-                    <th className="pb-3">Cargo</th><th className="pb-3 text-right">Perfis</th>
-                    <th className="pb-3 text-right">Com foto</th><th className="pb-3 text-right">Com ID oficial</th>
-                    <th className="pb-3 text-right">Identificação completa</th>
-                  </tr></thead>
-                  <tbody>{dados.por_cargo.map(c => (
-                    <tr key={c.cargo} className="border-b border-border/50">
-                      <td className="py-3">{cargoLabel(c.cargo)}</td>
-                      <td className="text-right tabular-nums">{fmt(c.total)}</td>
-                      <td className="text-right tabular-nums">{fmt(c.com_foto)}</td>
-                      <td className="text-right tabular-nums">{fmt(c.com_id_oficial)}</td>
-                      <td className="text-right tabular-nums">{pct(c.pct_completos)}</td>
+            <section aria-labelledby="t-cargo" className={CARTAO}>
+              <h2 id="t-cargo" className={TITULO}>Por cargo</h2>
+              <div className="-mx-5 overflow-x-auto px-5">
+                <table className="w-full min-w-[520px] text-sm">
+                  <thead>
+                    <tr className="border-b border-filete text-left text-xs text-tinta-2">
+                      <th className="pb-2 font-semibold">Cargo</th>
+                      <th className="pb-2 text-right font-semibold">Perfis</th>
+                      <th className="pb-2 text-right font-semibold">Com foto</th>
+                      <th className="pb-2 text-right font-semibold">Com ID oficial</th>
+                      <th className="pb-2 text-right font-semibold">Completos</th>
                     </tr>
-                  ))}</tbody>
+                  </thead>
+                  <tbody className="num">
+                    {dados.por_cargo.map(c => (
+                      <tr key={c.cargo} className="border-b border-grafite-claro last:border-b-0">
+                        <td className="py-2.5 font-sans text-tinta">{nomeCargo(c.cargo)}</td>
+                        <td className="text-right text-tinta">{fmt(c.total)}</td>
+                        <td className="text-right text-tinta">{fmt(c.com_foto)}</td>
+                        <td className="text-right text-tinta">{fmt(c.com_id_oficial)}</td>
+                        <td className="text-right font-semibold text-tinta"><Numero>{pct(c.pct_completos)}</Numero></td>
+                      </tr>
+                    ))}
+                  </tbody>
                 </table>
               </div>
             </section>
 
             <div className="grid gap-4 lg:grid-cols-2">
-              <section className="rounded-xl border border-border bg-card p-5">
-                <h2 className="font-semibold text-lg mb-4">Registros de dados vinculados</h2>
-                <div className="space-y-3">
-                  {Object.entries(dados.conteudos).map(([nome, valores]) => (
-                    <div key={nome} className="flex items-center justify-between gap-3 border-b border-border/40 pb-2 text-sm">
-                      <span className="capitalize">{nome.replaceAll("_", " ")}</span>
-                      <span className="text-muted-foreground tabular-nums">
-                        {fmt(valores.registros)} registros · {fmt(valores.politicos)} perfis
-                      </span>
-                    </div>
-                  ))}
-                </div>
+              <section aria-labelledby="t-campos" className={CARTAO}>
+                <h2 id="t-campos" className={TITULO}>Preenchimento por campo</h2>
+                <ul className="space-y-3">
+                  {Object.entries(dados.campos_preenchidos).map(([nome, n]) => {
+                    const p = dados.total ? (n / dados.total) * 100 : 0;
+                    return (
+                      <li key={nome}>
+                        <div className="mb-1 flex justify-between gap-3 text-sm">
+                          <span className="text-tinta">{rotulo(nome)}</span>
+                          <span className="num text-tinta-2"><Numero>{pct(p)}</Numero></span>
+                        </div>
+                        <div className="h-2 overflow-hidden rounded-full bg-grafite-claro" aria-hidden>
+                          <div className="h-full rounded-full bg-azul-doc" style={{ width: `${p}%` }} />
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
               </section>
-              <section className="rounded-xl border border-border bg-card p-5">
-                <h2 className="font-semibold text-lg mb-4 flex items-center gap-2">
-                  <AlertTriangle size={18} /> Alertas para revisão
-                </h2>
-                <div className="space-y-3 text-sm">
-                  <p>Mandatos com data de término vencida: <strong>{fmt(dados.problemas.mandato_vencido)}</strong></p>
-                  <p>Financiamentos com receitas/despesas zeradas e bens positivos: <strong>{fmt(dados.problemas.financeiro_zero_suspeito)}</strong></p>
-                  <p>Grupos de possíveis homônimos/duplicações: <strong>{fmt(dados.problemas.possiveis_duplicatas.length)}</strong>
-                    <span className="block text-xs text-muted-foreground">Mostrados até 50 grupos; não eliminar sem validação.</span>
-                  </p>
-                  <div className="max-h-48 overflow-y-auto space-y-1 text-xs text-muted-foreground">
-                    {dados.problemas.possiveis_duplicatas.map((d, i) => (
-                      <p key={i}>{d.nome} · {d.cargo} · {d.uf}/{d.municipio || "—"} · {d.ocorrencias} ocorrências</p>
-                    ))}
-                  </div>
-                </div>
+
+              <section aria-labelledby="t-conteudos" className={CARTAO}>
+                <h2 id="t-conteudos" className={TITULO}>Dados ligados aos perfis</h2>
+                <ul>
+                  {Object.entries(dados.conteudos).map(([nome, v]) => (
+                    <li key={nome} className="flex items-baseline justify-between gap-3 border-b border-grafite-claro py-2 text-sm last:border-b-0">
+                      <span className="text-tinta">{rotulo(nome)}</span>
+                      <span className="num text-right text-tinta-2">
+                        <span className="font-semibold text-tinta">{fmt(v.registros)}</span> em {fmt(v.politicos)} perfis
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               </section>
             </div>
 
             <div className="grid gap-4 lg:grid-cols-2">
-              <section className="rounded-xl border border-border bg-card p-5">
-                <h2 className="font-semibold text-lg mb-4">Contagem por {uf ? "município" : "UF"}</h2>
-                <div className="max-h-80 overflow-auto space-y-2">
-                  {(uf ? dados.por_municipio.map(m => ({ nome: m.municipio, total: m.total }))
-                    : dados.por_estado.map(e => ({ nome: e.uf, total: e.total }))).map(x => (
-                    <div key={x.nome} className="flex justify-between border-b border-border/40 pb-1 text-sm">
-                      <span>{x.nome}</span><span className="tabular-nums">{fmt(x.total)}</span>
+              <section aria-labelledby="t-revisao" className="rounded-xl border-[1.5px] border-tinta bg-folha p-5">
+                <h2 id="t-revisao" className={`${TITULO} flex items-center gap-2`}>
+                  <TriangleAlert size={18} aria-hidden /> Para revisar
+                </h2>
+                <dl className="space-y-2 text-sm">
+                  {[
+                    ["Mandatos com data de término vencida", dados.problemas.mandato_vencido],
+                    ["Financiamento zerado com bens declarados", dados.problemas.financeiro_zero_suspeito],
+                    ["Possíveis homônimos ou duplicados", dados.problemas.possiveis_duplicatas.length],
+                  ].map(([r, n]) => (
+                    <div key={r as string} className="flex items-baseline justify-between gap-3">
+                      <dt className="text-tinta">{r}</dt>
+                      <dd className="num font-semibold text-tinta">{fmt(n as number)}</dd>
                     </div>
                   ))}
-                </div>
+                </dl>
+                {dados.problemas.possiveis_duplicatas.length > 0 && (
+                  <>
+                    <p className="mt-4 text-xs text-tinta-2">Até 50 grupos. Não apague sem conferir: pode ser homônimo de verdade.</p>
+                    <ul className="mt-2 max-h-48 space-y-1 overflow-y-auto text-xs text-tinta">
+                      {dados.problemas.possiveis_duplicatas.map((d, i) => (
+                        <li key={i}>
+                          {d.nome} · {nomeCargo(d.cargo)} · {d.uf}/{d.municipio || "—"} · <span className="num">{d.ocorrencias}</span> vezes
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
               </section>
-              <section className="rounded-xl border border-border bg-card p-5">
-                <h2 className="font-semibold text-lg mb-4 flex items-center gap-2">
-                  <ShieldCheck size={18} /> Preenchimento por campo
-                </h2>
-                {Object.entries(dados.campos_preenchidos).map(([nome, n]) => (
-                  <div key={nome} className="mb-3">
-                    <div className="flex justify-between text-xs mb-1">
-                      <span className="capitalize">{nome.replaceAll("_", " ")}</span>
-                      <span>{fmt(n)} / {fmt(dados.total)}</span>
-                    </div>
-                    <div className="h-2 rounded-full bg-muted overflow-hidden">
-                      <div className="h-full bg-civic-blue rounded-full" style={{ width: `${dados.total ? (n / dados.total) * 100 : 0}%` }} />
-                    </div>
-                  </div>
-                ))}
+
+              <section aria-labelledby="t-contagem" className={CARTAO}>
+                <h2 id="t-contagem" className={TITULO}>Perfis por {uf ? "município" : "estado"}</h2>
+                <ul className="max-h-80 overflow-auto">
+                  {contagem.map(x => (
+                    <li key={x.nome} className="flex justify-between gap-3 border-b border-grafite-claro py-1.5 text-sm last:border-b-0">
+                      <span className="text-tinta">{x.nome}</span>
+                      <span className="num text-tinta">{fmt(x.total)}</span>
+                    </li>
+                  ))}
+                </ul>
               </section>
             </div>
 
-            <section className="rounded-xl border border-border bg-card p-5">
+            <section aria-labelledby="t-sync" className={CARTAO}>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="font-semibold text-lg mb-1">Últimas sincronizações registradas</h2>
-                <Link href="/admin/sincronizacao" className="text-sm text-civic-blue-light dark:text-civic-blue underline underline-offset-2">
-                  Rodar sincronização
+                <h2 id="t-sync" className="font-sans text-lg font-semibold text-tinta [font-stretch:100%]">Últimas sincronizações</h2>
+                <Link href="/admin/sincronizacao" className="inline-flex min-h-11 items-center text-sm font-semibold text-azul-doc underline underline-offset-2">
+                  Abrir sincronização
                 </Link>
               </div>
-              <p className="text-xs text-muted-foreground mb-4">
-                Registros começam após a implantação do histórico. Ausência de log não prova que uma fonte nunca foi atualizada.
+              <p className="mb-4 text-xs text-tinta-2">
+                O histórico começou a ser guardado depois da implantação: fonte sem registro não quer dizer que nunca foi atualizada.
               </p>
               {dados.sincronizacoes.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nenhuma execução registrada ainda.</p>
+                <p className="text-sm text-tinta-2">Nenhuma execução registrada ainda.</p>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead><tr className="border-b border-border text-left text-muted-foreground">
-                      <th className="pb-3">Fonte</th><th className="pb-3">Resultado</th>
-                      <th className="pb-3">Última tentativa</th><th className="pb-3">Erro</th>
-                    </tr></thead>
-                    <tbody>{dados.sincronizacoes.map(s => (
-                      <tr key={s.fonte} className="border-b border-border/40">
-                        <td className="py-3">{s.fonte}</td>
-                        <td className="py-3">{s.status}</td>
-                        <td className="py-3 whitespace-nowrap">{dt(s.inicio)}</td>
-                        <td className="py-3 text-civic-red text-xs">{s.erro || "—"}</td>
+                <div className="-mx-5 overflow-x-auto px-5">
+                  <table className="w-full min-w-[560px] text-sm">
+                    <thead>
+                      <tr className="border-b border-filete text-left text-xs text-tinta-2">
+                        <th className="pb-2 font-semibold">Fonte</th>
+                        <th className="pb-2 font-semibold">Resultado</th>
+                        <th className="pb-2 font-semibold">Última tentativa</th>
+                        <th className="pb-2 font-semibold">Erro</th>
                       </tr>
-                    ))}</tbody>
+                    </thead>
+                    <tbody>
+                      {dados.sincronizacoes.map(s => {
+                        const st = STATUS[s.status] ?? { rotulo: s.status, tipo: "atualizando" as const };
+                        return (
+                          <tr key={s.fonte} className="border-b border-grafite-claro align-top last:border-b-0">
+                            <td className="py-2.5 text-tinta">{s.fonte}</td>
+                            <td className="py-2.5"><Estado tipo={st.tipo} pequeno>{st.rotulo}</Estado></td>
+                            <td className="num whitespace-nowrap py-2.5 text-tinta">{dt(s.inicio)}</td>
+                            <td className="py-2.5 text-xs text-falha">{s.erro || <span className="text-tinta-2">—</span>}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
                   </table>
                 </div>
               )}
@@ -275,6 +336,7 @@ export default function PainelDados() {
           </>
         )}
       </main>
+      <Footer />
     </>
   );
 }

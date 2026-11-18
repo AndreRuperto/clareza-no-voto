@@ -74,7 +74,7 @@ async def update_promessa(
     result = await db.execute(select(Promessa).where(Promessa.id == promessa_id))
     promessa = result.scalar_one_or_none()
     if not promessa:
-        raise HTTPException(status_code=404, detail="Promessa nao encontrada")
+        raise HTTPException(status_code=404, detail="Promessa não encontrada")
     for key, value in data.model_dump(exclude_unset=True).items():
         setattr(promessa, key, value)
     promessa.verificado_por = admin.nome
@@ -112,7 +112,7 @@ async def update_etica(
     )
     apontamento = result.scalar_one_or_none()
     if not apontamento:
-        raise HTTPException(status_code=404, detail="Apontamento nao encontrado")
+        raise HTTPException(status_code=404, detail="Apontamento não encontrado")
     for key, value in data.model_dump(exclude_unset=True).items():
         setattr(apontamento, key, value)
     apontamento.verificado_por = admin.nome

@@ -1,11 +1,12 @@
-"use client";
-
 import Link from "next/link";
-import { Receipt, Scale, Vote } from "lucide-react";
-import { VotosBar, ResultadoBadge } from "@/components/votos-bar";
+import { Receipt, Scale, Vote, type LucideIcon } from "lucide-react";
+import { VotosBar } from "@/components/votos-bar";
+import { Numero } from "@/components/ui/numero";
 import { VOTO_CONFIG, parseDescricao, formatDate } from "@/lib/votacao-utils";
+import { cn } from "@/lib/utils";
 
-interface FeedItemProps {
+export interface FeedEntry {
+  id?: number;
   tipo: string;
   data: string;
   politico_nome: string;
@@ -15,218 +16,108 @@ interface FeedItemProps {
   casa: string;
 }
 
-function formatCurrency(value: string) {
-  return `R$ ${Number(value).toLocaleString("pt-BR", {
-    minimumFractionDigits: 2,
-  })}`;
-}
+/** Cada tipo de atividade com ícone, palavra e cor da prancha (ética em ameixa: não é condenação). */
+const TIPOS: Record<string, { Icone: LucideIcon; rotulo: string; classe: string }> = {
+  votacao: { Icone: Vote, rotulo: "Votação", classe: "bg-azul-doc-claro text-azul-doc" },
+  gasto: { Icone: Receipt, rotulo: "Gasto da cota", classe: "bg-grafite-claro text-tinta" },
+  etica: { Icone: Scale, rotulo: "Ética", classe: "bg-ameixa-claro text-ameixa" },
+};
 
-function relativeDate(dateStr: string) {
-  const d = new Date(dateStr + "T00:00:00");
-  const now = new Date();
-  const diffMs = now.getTime() - d.getTime();
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-  if (diffDays === 0) return "Hoje";
-  if (diffDays === 1) return "Ontem";
-  if (diffDays < 7) return `${diffDays} dias atrás`;
+const STATUS_ETICA: Record<string, string> = {
+  em_andamento: "Em andamento",
+  condenado: "Condenado",
+  absolvido: "Absolvido",
+  arquivado: "Arquivado",
+};
+
+function dataCurta(dateStr: string) {
+  const dias = Math.floor((Date.now() - new Date(dateStr + "T00:00:00").getTime()) / 86_400_000);
+  if (dias <= 0) return "Hoje";
+  if (dias === 1) return "Ontem";
+  if (dias < 7) return `há ${dias} dias`;
   return formatDate(dateStr);
 }
 
-export function FeedItem({
-  tipo,
-  data,
-  politico_nome,
-  politico_id,
-  valor,
-  descricao,
-  casa,
-}: FeedItemProps) {
-  // Determine icon and color based on type
-  let IconComponent = Receipt;
-  let dotColor = "bg-civic-blue";
-  let iconBg = "bg-civic-blue-muted text-civic-blue";
+function reais(valor: string) {
+  return `R$ ${Number(valor).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
 
-  if (tipo === "etica") {
-    IconComponent = Scale;
-    const status = valor?.toLowerCase() || "";
-    dotColor = status === "condenado" ? "bg-civic-red" : "bg-civic-amber";
-    iconBg =
-      status === "condenado"
-        ? "bg-civic-red-light text-civic-red"
-        : "bg-civic-yellow-light text-civic-amber";
-  } else if (tipo === "votacao") {
-    IconComponent = Vote;
-    const votoKey = valor?.toLowerCase() || "";
-    const isPositive = votoKey === "sim";
-    dotColor = isPositive ? "bg-civic-sim" : "bg-civic-nao";
-    iconBg = isPositive
-      ? "bg-civic-sim-light text-civic-sim"
-      : "bg-civic-nao-light text-civic-nao";
-  }
+function frase(texto: string | null) {
+  if (!texto) return "Despesa";
+  const t = texto.trim().replace(/\.$/, "");
+  return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase();
+}
+
+export function FeedItem({ tipo, data, politico_nome, politico_id, valor, descricao, casa }: FeedEntry) {
+  const t = TIPOS[tipo] ?? TIPOS.gasto;
+  const casaNome = casa === "camara" ? "Câmara" : casa === "senado" ? "Senado" : null;
 
   return (
-    <div className="flex gap-4">
-      {/* Timeline connector */}
-      <div className="flex flex-col items-center shrink-0">
-        {/* Dot indicator */}
-        <div
-          className={`w-3 h-3 rounded-full ${dotColor} ring-4 ring-background mt-1.5`}
-        />
-        {/* Vertical line */}
-        <div className="w-px flex-1 bg-border mt-1" />
-      </div>
-
-      {/* Card */}
-      <div className="card-hover flex-1 min-w-0 rounded-xl bg-card ring-1 ring-border p-4 mb-4">
-        {/* Header: icon + politician */}
-        <div className="flex items-center gap-3 mb-3">
-          <div
-            className={`flex items-center justify-center w-8 h-8 rounded-full shrink-0 ${iconBg}`}
+    <li className="flex gap-3 border-b border-grafite-claro px-4 py-3.5 last:border-b-0">
+      <span aria-hidden className={cn("mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-lg", t.classe)}>
+        <t.Icone className="size-5" strokeWidth={2} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <Link
+            href={`/politico/${politico_id}`}
+            className="text-[15px] font-semibold text-tinta underline-offset-2 hover:underline"
           >
-            <IconComponent className="w-4 h-4" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <Link
-              href={`/politico/${politico_id}`}
-              className="font-semibold text-sm text-foreground hover:text-civic-blue-light hover:underline underline-offset-2"
-            >
-              {politico_nome}
-            </Link>
-          </div>
-          {/* Timestamp */}
-          <span className="text-xs text-muted-foreground shrink-0">
-            {relativeDate(data)}
+            {politico_nome}
+          </Link>
+          <span className="text-[13px] text-tinta-2">
+            {t.rotulo}
+            {tipo === "votacao" && casaNome && <> · {casaNome}</>}
           </span>
+          <time dateTime={data} className="num ml-auto text-xs text-tinta-2">
+            {dataCurta(data)}
+          </time>
         </div>
 
-        {/* Content varies by type */}
-        {tipo === "etica" && <EticaContent valor={valor} descricao={descricao} casa={casa} />}
-        {tipo === "gasto" && <GastoContent valor={valor} descricao={descricao} />}
-        {tipo === "votacao" && <VotacaoContent valor={valor} descricao={descricao} casa={casa} />}
-      </div>
-    </div>
-  );
-}
-
-/* ---------- Etica sub-content ---------- */
-function EticaContent({
-  valor,
-  descricao,
-  casa,
-}: {
-  valor: string;
-  descricao: string | null;
-  casa: string;
-}) {
-  const statusStyles: Record<string, string> = {
-    em_andamento: "bg-civic-yellow-light text-civic-yellow",
-    condenado: "bg-civic-red-light text-civic-red",
-    absolvido: "bg-civic-green-light text-civic-green",
-    arquivado: "bg-civic-warm-100 text-muted-foreground",
-  };
-  const statusLabels: Record<string, string> = {
-    em_andamento: "Em andamento",
-    condenado: "Condenado",
-    absolvido: "Absolvido",
-    arquivado: "Arquivado",
-  };
-  const status = valor?.toLowerCase() || "";
-
-  return (
-    <>
-      <p className="text-sm text-foreground/80">{descricao}</p>
-      <div className="flex flex-wrap items-center gap-2 mt-2">
-        {statusStyles[status] && (
-          <span
-            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${statusStyles[status]}`}
-          >
-            {statusLabels[status] || status}
-          </span>
-        )}
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-civic-red-light text-civic-red">
-          Ética
-        </span>
-        {casa && (
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-civic-warm-100 text-muted-foreground capitalize">
-            {casa}
-          </span>
-        )}
-      </div>
-    </>
-  );
-}
-
-/* ---------- Gasto sub-content ---------- */
-function GastoContent({
-  valor,
-  descricao,
-}: {
-  valor: string;
-  descricao: string | null;
-}) {
-  return (
-    <div className="flex items-start justify-between gap-3">
-      <p className="text-sm text-foreground/80">
-        {descricao
-          ? descricao.charAt(0).toUpperCase() + descricao.slice(1).toLowerCase()
-          : "Despesa"}
-      </p>
-      <span className="text-base font-semibold text-civic-amber tabular-nums shrink-0">
-        {formatCurrency(valor)}
-      </span>
-    </div>
-  );
-}
-
-/* ---------- Votacao sub-content ---------- */
-function VotacaoContent({
-  valor,
-  descricao,
-  casa,
-}: {
-  valor: string;
-  descricao: string | null;
-  casa: string;
-}) {
-  const votoKey = valor?.toLowerCase() || "";
-  const config = VOTO_CONFIG[votoKey];
-  const Icon = config?.icon;
-  const { titulo, votos } = parseDescricao(descricao || "");
-
-  return (
-    <>
-      {/* Title + vote badge */}
-      <div className="flex items-start justify-between gap-3 mb-2">
-        <p className="font-medium text-sm text-foreground leading-snug flex-1 min-w-0">
-          {titulo}
-        </p>
-        {config && (
-          <div
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border shrink-0 ${config.color}`}
-          >
-            {Icon && <Icon className="w-3.5 h-3.5" />}
-            {config.label}
+        {tipo === "votacao" && <Votacao valor={valor} descricao={descricao} />}
+        {tipo === "gasto" && (
+          <div className="mt-1 flex items-start justify-between gap-3">
+            <p className="text-sm text-tinta-2">{frase(descricao)}</p>
+            <span className="num shrink-0 text-[15px] font-semibold text-tinta">
+              <Numero>{reais(valor)}</Numero>
+            </span>
           </div>
         )}
-        {!config && valor && (
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-civic-warm-100 text-muted-foreground">
-            {valor}
-          </span>
+        {tipo === "etica" && (
+          <>
+            <p className="mt-1 text-sm text-tinta">{descricao}</p>
+            <span className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full bg-ameixa-claro px-2 py-0.5 text-xs font-semibold text-ameixa">
+              <Scale aria-hidden className="size-3" strokeWidth={2.25} />
+              {STATUS_ETICA[valor?.toLowerCase()] ?? valor}
+              {casa && <span className="font-normal capitalize">· {casa}</span>}
+            </span>
+          </>
         )}
       </div>
+    </li>
+  );
+}
 
-      {/* Vote bar */}
-      <VotosBar votos={votos} />
-
-      {/* Footer badges */}
-      <div className="flex items-center gap-2 mt-2 pt-2 border-t border-border/50">
-        {casa && (
-          <span className="text-xs text-muted-foreground">
-            {casa === "camara" ? "Câmara" : "Senado"}
-          </span>
+function Votacao({ valor, descricao }: { valor: string; descricao: string | null }) {
+  const config = VOTO_CONFIG[valor?.toLowerCase() || ""];
+  const { titulo, votos } = parseDescricao(descricao || "");
+  return (
+    <>
+      <p className="mt-1 text-sm leading-snug text-tinta">{titulo}</p>
+      <span
+        className={cn(
+          "mt-2 inline-flex w-fit items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-semibold",
+          config?.color ?? "border-filete bg-grafite-claro text-tinta",
         )}
-        <ResultadoBadge resultado={votos.resultado} />
-      </div>
+      >
+        {config && <config.icon aria-hidden className="size-3" strokeWidth={2.25} />}
+        {config?.label ?? valor}
+      </span>
+      {(votos.sim != null || votos.nao != null) && (
+        <div className="mt-2">
+          <VotosBar votos={votos} />
+        </div>
+      )}
     </>
   );
 }

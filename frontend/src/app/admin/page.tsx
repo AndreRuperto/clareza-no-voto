@@ -11,6 +11,8 @@ import {
   syncEtica,
 } from "@/lib/api";
 import { Navbar } from "@/components/navbar";
+import { Footer } from "@/components/footer";
+import { CheckCircle2, ChevronRight, Database, RefreshCw, XCircle } from "lucide-react";
 import Link from "next/link";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -23,39 +25,86 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Card } from "@/components/ui/card";
 
 const PROMESSA_STATUS = [
-  { value: "impossivel_avaliar", label: "Impossivel Avaliar" },
+  { value: "impossivel_avaliar", label: "Impossível avaliar" },
   { value: "cumprida", label: "Cumprida" },
-  { value: "em_andamento", label: "Em Andamento" },
+  { value: "em_andamento", label: "Em andamento" },
   { value: "descumprida", label: "Descumprida" },
 ];
 
 const ETICA_STATUS = [
-  { value: "em_andamento", label: "Em Andamento" },
-  { value: "concluido", label: "Concluido" },
+  { value: "em_andamento", label: "Em andamento" },
+  { value: "concluido", label: "Concluído" },
   { value: "arquivado", label: "Arquivado" },
   { value: "condenado", label: "Condenado" },
   { value: "absolvido", label: "Absolvido" },
 ];
 
 const ETICA_TIPOS = [
-  { value: "quebra de decoro", label: "Quebra de Decoro" },
-  { value: "condenacao criminal", label: "Condenacao Criminal" },
-  { value: "conduta incompativel", label: "Conduta Incompativel" },
-  { value: "representacao", label: "Representacao" },
-  { value: "processo disciplinar", label: "Processo Disciplinar" },
+  { value: "quebra de decoro", label: "Quebra de decoro" },
+  { value: "condenacao criminal", label: "Condenação criminal" },
+  { value: "conduta incompativel", label: "Conduta incompatível" },
+  { value: "representacao", label: "Representação" },
+  { value: "processo disciplinar", label: "Processo disciplinar" },
 ];
 
+/** Resultado de um envio: ícone + palavra; verde e vermelho só aqui no admin. */
 function FeedbackMessage({ message, isError }: { message: string; isError: boolean }) {
   if (!message) return null;
+  const Icone = isError ? XCircle : CheckCircle2;
   return (
-    <p className={`text-sm mt-2 ${isError ? "text-civic-red" : "text-civic-green"}`}>
+    <p
+      role={isError ? "alert" : "status"}
+      className={`flex items-start gap-2 rounded-lg px-3 py-2 text-sm ${isError ? "bg-falha-claro text-falha" : "bg-ok-claro text-ok"}`}
+    >
+      <Icone aria-hidden className="mt-0.5 size-4 shrink-0" strokeWidth={2.25} />
       {message}
     </p>
   );
 }
+
+function Campo({ id, rotulo, opcional, children }: { id?: string; rotulo: string; opcional?: boolean; children: React.ReactNode }) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id} className="text-sm font-semibold text-tinta">
+        {rotulo}
+        {opcional && <span className="font-normal text-tinta-2"> (opcional)</span>}
+      </Label>
+      {children}
+    </div>
+  );
+}
+
+function Escolha({ valor, onChange, opcoes, placeholder }: {
+  valor: string; onChange: (v: string) => void; opcoes: { value: string; label: string }[]; placeholder?: string;
+}) {
+  return (
+    <Select value={valor} onValueChange={(v) => onChange(String(v))}>
+      <SelectTrigger className="w-full">
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent>
+        {opcoes.map((o) => (
+          <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function Bloco({ id, titulo, descricao, children }: { id: string; titulo: string; descricao?: string; children: React.ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="rounded-xl border border-filete bg-folha p-5 sm:p-6">
+      <h3 id={id} className="font-sans text-lg font-semibold text-tinta [font-stretch:100%]">{titulo}</h3>
+      {descricao && <p className="mt-1 text-sm text-tinta-2">{descricao}</p>}
+      <div className="mt-4">{children}</div>
+    </section>
+  );
+}
+
+const BOTAO = "min-h-11 rounded-lg bg-tinta px-5 text-sm font-semibold text-folha hover:bg-tinta/90";
+const BOTAO_SECUNDARIO = "min-h-11 rounded-lg border-[1.5px] border-tinta bg-folha px-5 text-sm font-semibold text-tinta hover:bg-grafite-claro";
 
 export default function AdminPage() {
   const { token, isAuthenticated, pronto } = useAuth();
@@ -132,7 +181,7 @@ export default function AdminPage() {
       if (promFonteUrl) body.fonte_url = promFonteUrl;
       if (promDataPromessa) body.data_promessa = promDataPromessa;
       await createPromessa(token!, body);
-      setPromMsg("Promessa criada com sucesso.");
+      setPromMsg("Promessa salva.");
       setPromErr(false);
       setPromPoliticoId("");
       setPromTexto("");
@@ -141,7 +190,7 @@ export default function AdminPage() {
       setPromDataPromessa("");
       setPromStatus("em_andamento");
     } catch (err) {
-      setPromMsg(err instanceof Error ? err.message : "Erro ao criar promessa.");
+      setPromMsg(err instanceof Error ? err.message : "Não deu para salvar a promessa.");
       setPromErr(true);
     } finally {
       setPromLoading(false);
@@ -160,10 +209,10 @@ export default function AdminPage() {
       if (promUpdateDataPromessa) body.data_promessa = promUpdateDataPromessa;
       if (promUpdateStatus) body.status = promUpdateStatus;
       await updatePromessa(token!, Number(promUpdateId), body);
-      setPromUpdateMsg("Promessa atualizada com sucesso.");
+      setPromUpdateMsg("Promessa corrigida.");
       setPromUpdateErr(false);
     } catch (err) {
-      setPromUpdateMsg(err instanceof Error ? err.message : "Erro ao atualizar promessa.");
+      setPromUpdateMsg(err instanceof Error ? err.message : "Não deu para corrigir a promessa.");
       setPromUpdateErr(true);
     } finally {
       setPromUpdateLoading(false);
@@ -184,7 +233,7 @@ export default function AdminPage() {
       if (etFonteUrl) body.fonte_url = etFonteUrl;
       if (etData) body.data = etData;
       await createEtica(token!, body);
-      setEtMsg("Registro de etica criado com sucesso.");
+      setEtMsg("Apontamento salvo.");
       setEtErr(false);
       setEtPoliticoId("");
       setEtTipo("quebra de decoro");
@@ -193,7 +242,7 @@ export default function AdminPage() {
       setEtData("");
       setEtStatus("em_andamento");
     } catch (err) {
-      setEtMsg(err instanceof Error ? err.message : "Erro ao criar registro de etica.");
+      setEtMsg(err instanceof Error ? err.message : "Não deu para salvar o apontamento.");
       setEtErr(true);
     } finally {
       setEtLoading(false);
@@ -212,10 +261,10 @@ export default function AdminPage() {
       if (etUpdateData) body.data = etUpdateData;
       if (etUpdateStatus) body.status = etUpdateStatus;
       await updateEtica(token!, Number(etUpdateId), body);
-      setEtUpdateMsg("Registro de etica atualizado com sucesso.");
+      setEtUpdateMsg("Apontamento corrigido.");
       setEtUpdateErr(false);
     } catch (err) {
-      setEtUpdateMsg(err instanceof Error ? err.message : "Erro ao atualizar registro de etica.");
+      setEtUpdateMsg(err instanceof Error ? err.message : "Não deu para corrigir o apontamento.");
       setEtUpdateErr(true);
     } finally {
       setEtUpdateLoading(false);
@@ -227,10 +276,10 @@ export default function AdminPage() {
     setSyncMsg("");
     try {
       await syncEtica(token!);
-      setSyncMsg("Sync de etica iniciado com sucesso.");
+      setSyncMsg("Busca iniciada. Os apontamentos novos aparecem nas fichas quando ela terminar.");
       setSyncErr(false);
     } catch (err) {
-      setSyncMsg(err instanceof Error ? err.message : "Erro ao sincronizar etica.");
+      setSyncMsg(err instanceof Error ? err.message : "Não deu para iniciar a busca.");
       setSyncErr(true);
     } finally {
       setSyncLoading(false);
@@ -240,333 +289,178 @@ export default function AdminPage() {
   return (
     <>
       <Navbar />
-      <main className="max-w-3xl mx-auto px-4 py-8">
-        <h1 className="text-2xl font-bold text-civic-blue mb-3">Painel Admin</h1>
-        <div className="mb-6 flex flex-wrap gap-3">
-          <Link href="/admin/sincronizacao" className="inline-flex min-h-11 items-center px-4 rounded-lg bg-civic-blue text-white dark:text-background text-sm font-medium hover:opacity-90">
-            Sincronização dos dados
-          </Link>
-          <Link href="/admin/dados" className="inline-flex min-h-11 items-center px-4 rounded-lg border border-border bg-card text-foreground text-sm font-medium hover:bg-muted">
-            Cobertura e qualidade dos dados
-          </Link>
-        </div>
+      <main className="mx-auto max-w-3xl px-4 pb-16 pt-8">
+        <h1 className="text-[32px] font-extrabold leading-tight tracking-tight text-tinta">Administração</h1>
+        <p className="mt-1 max-w-prose text-sm text-tinta-2">
+          Atualize os dados, confira a cobertura e registre promessas e apontamentos de ética à mão.
+        </p>
 
+        <nav aria-label="Ferramentas" className="mt-6">
+          <ul className="overflow-hidden rounded-xl border border-filete bg-folha">
+            {[
+              { href: "/admin/sincronizacao", Icone: RefreshCw, titulo: "Sincronização dos dados", texto: "Rotina diária, partes avulsas e histórico" },
+              { href: "/admin/dados", Icone: Database, titulo: "Cobertura e qualidade dos dados", texto: "Quanto de cada dado já temos, por estado e cargo" },
+            ].map(({ href, Icone, titulo, texto }) => (
+              <li key={href} className="border-b border-grafite-claro last:border-b-0">
+                <Link href={href} className="flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-papel">
+                  <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-grafite-claro text-tinta">
+                    <Icone className="size-5" />
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="text-[15px] font-semibold text-tinta">{titulo}</span>
+                    <span className="text-[13px] text-tinta-2">{texto}</span>
+                  </span>
+                  <ChevronRight aria-hidden className="size-[18px] shrink-0 text-tinta-2" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <h2 className="mb-3 mt-10 text-2xl font-extrabold tracking-tight text-tinta">Registro manual</h2>
         <Tabs defaultValue="promessas">
           <TabsList>
             <TabsTrigger value="promessas">Promessas</TabsTrigger>
-            <TabsTrigger value="etica">Etica</TabsTrigger>
+            <TabsTrigger value="etica">Ética</TabsTrigger>
           </TabsList>
 
-          {/* ── Promessas Tab ── */}
-          <TabsContent value="promessas" className="mt-4 space-y-6">
-            <Card className="p-4">
-              <h2 className="text-lg font-semibold mb-4">Criar Promessa</h2>
-              <form onSubmit={handleCreatePromessa} className="space-y-3">
-                <div>
-                  <Label htmlFor="prom-politico">Politico ID</Label>
-                  <Input
-                    id="prom-politico"
-                    type="number"
-                    required
-                    value={promPoliticoId}
-                    onChange={(e) => setPromPoliticoId(e.target.value)}
-                  />
+          <TabsContent value="promessas" className="mt-4 space-y-5">
+            <Bloco id="criar-promessa" titulo="Nova promessa">
+              <form onSubmit={handleCreatePromessa} className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Campo id="prom-politico" rotulo="ID do parlamentar">
+                    <Input id="prom-politico" type="number" inputMode="numeric" required value={promPoliticoId} onChange={(e) => setPromPoliticoId(e.target.value)} />
+                  </Campo>
+                  <Campo id="prom-categoria" rotulo="Categoria">
+                    <Input id="prom-categoria" required value={promCategoria} onChange={(e) => setPromCategoria(e.target.value)} />
+                  </Campo>
                 </div>
-                <div>
-                  <Label htmlFor="prom-texto">Texto</Label>
-                  <Input
-                    id="prom-texto"
-                    required
-                    value={promTexto}
-                    onChange={(e) => setPromTexto(e.target.value)}
-                  />
+                <Campo id="prom-texto" rotulo="Texto da promessa">
+                  <Input id="prom-texto" required value={promTexto} onChange={(e) => setPromTexto(e.target.value)} />
+                </Campo>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Campo id="prom-fonte" rotulo="Link da fonte" opcional>
+                    <Input id="prom-fonte" type="url" value={promFonteUrl} onChange={(e) => setPromFonteUrl(e.target.value)} />
+                  </Campo>
+                  <Campo id="prom-data" rotulo="Data da promessa" opcional>
+                    <Input id="prom-data" type="date" value={promDataPromessa} onChange={(e) => setPromDataPromessa(e.target.value)} />
+                  </Campo>
                 </div>
-                <div>
-                  <Label htmlFor="prom-categoria">Categoria</Label>
-                  <Input
-                    id="prom-categoria"
-                    required
-                    value={promCategoria}
-                    onChange={(e) => setPromCategoria(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="prom-fonte">Fonte URL (opcional)</Label>
-                  <Input
-                    id="prom-fonte"
-                    type="url"
-                    value={promFonteUrl}
-                    onChange={(e) => setPromFonteUrl(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="prom-data">Data da Promessa (opcional)</Label>
-                  <Input
-                    id="prom-data"
-                    type="date"
-                    value={promDataPromessa}
-                    onChange={(e) => setPromDataPromessa(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <Label>Status</Label>
-                  <Select value={promStatus} onValueChange={(v) => setPromStatus(String(v))}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {PROMESSA_STATUS.map((s) => (
-                        <SelectItem key={s.value} value={s.value}>
-                          {s.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <Button type="submit" disabled={promLoading}>
-                  {promLoading ? "Criando..." : "Criar Promessa"}
+                <Campo rotulo="Situação">
+                  <Escolha valor={promStatus} onChange={setPromStatus} opcoes={PROMESSA_STATUS} />
+                </Campo>
+                <Button type="submit" disabled={promLoading} className={BOTAO}>
+                  {promLoading ? "Salvando…" : "Salvar promessa"}
                 </Button>
                 <FeedbackMessage message={promMsg} isError={promErr} />
               </form>
-            </Card>
+            </Bloco>
 
-            <Card className="p-4">
-              <h2 className="text-lg font-semibold mb-4">Atualizar Promessa</h2>
-              <form onSubmit={handleUpdatePromessa} className="space-y-3">
-                <div>
-                  <Label htmlFor="prom-update-id">ID da Promessa</Label>
-                  <Input
-                    id="prom-update-id"
-                    type="number"
-                    required
-                    value={promUpdateId}
-                    onChange={(e) => setPromUpdateId(e.target.value)}
-                  />
+            <Bloco id="editar-promessa" titulo="Corrigir uma promessa" descricao="Preencha só o que for mudar.">
+              <form onSubmit={handleUpdatePromessa} className="space-y-4">
+                <Campo id="prom-update-id" rotulo="ID da promessa">
+                  <Input id="prom-update-id" type="number" inputMode="numeric" required value={promUpdateId} onChange={(e) => setPromUpdateId(e.target.value)} />
+                </Campo>
+                <Campo id="prom-update-texto" rotulo="Texto" opcional>
+                  <Input id="prom-update-texto" value={promUpdateTexto} onChange={(e) => setPromUpdateTexto(e.target.value)} />
+                </Campo>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Campo id="prom-update-categoria" rotulo="Categoria" opcional>
+                    <Input id="prom-update-categoria" value={promUpdateCategoria} onChange={(e) => setPromUpdateCategoria(e.target.value)} />
+                  </Campo>
+                  <Campo id="prom-update-data" rotulo="Data da promessa" opcional>
+                    <Input id="prom-update-data" type="date" value={promUpdateDataPromessa} onChange={(e) => setPromUpdateDataPromessa(e.target.value)} />
+                  </Campo>
                 </div>
-                <div>
-                  <Label htmlFor="prom-update-texto">Texto (opcional)</Label>
-                  <Input
-                    id="prom-update-texto"
-                    value={promUpdateTexto}
-                    onChange={(e) => setPromUpdateTexto(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="prom-update-categoria">Categoria (opcional)</Label>
-                  <Input
-                    id="prom-update-categoria"
-                    value={promUpdateCategoria}
-                    onChange={(e) => setPromUpdateCategoria(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="prom-update-fonte">Fonte URL (opcional)</Label>
-                  <Input
-                    id="prom-update-fonte"
-                    type="url"
-                    value={promUpdateFonteUrl}
-                    onChange={(e) => setPromUpdateFonteUrl(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="prom-update-data">Data da Promessa (opcional)</Label>
-                  <Input
-                    id="prom-update-data"
-                    type="date"
-                    value={promUpdateDataPromessa}
-                    onChange={(e) => setPromUpdateDataPromessa(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <Label>Status (opcional)</Label>
-                  <Select value={promUpdateStatus} onValueChange={(v) => setPromUpdateStatus(String(v))}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Selecione" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {PROMESSA_STATUS.map((s) => (
-                        <SelectItem key={s.value} value={s.value}>
-                          {s.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <Button type="submit" disabled={promUpdateLoading}>
-                  {promUpdateLoading ? "Atualizando..." : "Atualizar Promessa"}
+                <Campo id="prom-update-fonte" rotulo="Link da fonte" opcional>
+                  <Input id="prom-update-fonte" type="url" value={promUpdateFonteUrl} onChange={(e) => setPromUpdateFonteUrl(e.target.value)} />
+                </Campo>
+                <Campo rotulo="Situação" opcional>
+                  <Escolha valor={promUpdateStatus} onChange={setPromUpdateStatus} opcoes={PROMESSA_STATUS} placeholder="Manter como está" />
+                </Campo>
+                <Button type="submit" disabled={promUpdateLoading} className={BOTAO}>
+                  {promUpdateLoading ? "Salvando…" : "Salvar correção"}
                 </Button>
                 <FeedbackMessage message={promUpdateMsg} isError={promUpdateErr} />
               </form>
-            </Card>
+            </Bloco>
           </TabsContent>
 
-          {/* ── Etica Tab ── */}
-          <TabsContent value="etica" className="mt-4 space-y-6">
-            <Card className="p-4">
-              <h2 className="text-lg font-semibold mb-4">Criar Registro de Etica</h2>
-              <form onSubmit={handleCreateEtica} className="space-y-3">
-                <div>
-                  <Label htmlFor="et-politico">Politico ID</Label>
-                  <Input
-                    id="et-politico"
-                    type="number"
-                    required
-                    value={etPoliticoId}
-                    onChange={(e) => setEtPoliticoId(e.target.value)}
-                  />
+          <TabsContent value="etica" className="mt-4 space-y-5">
+            <Bloco id="criar-etica" titulo="Novo apontamento de ética">
+              <form onSubmit={handleCreateEtica} className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Campo id="et-politico" rotulo="ID do parlamentar">
+                    <Input id="et-politico" type="number" inputMode="numeric" required value={etPoliticoId} onChange={(e) => setEtPoliticoId(e.target.value)} />
+                  </Campo>
+                  <Campo rotulo="Tipo">
+                    <Escolha valor={etTipo} onChange={setEtTipo} opcoes={ETICA_TIPOS} />
+                  </Campo>
                 </div>
-                <div>
-                  <Label>Tipo</Label>
-                  <Select value={etTipo} onValueChange={(v) => setEtTipo(String(v))}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {ETICA_TIPOS.map((t) => (
-                        <SelectItem key={t.value} value={t.value}>
-                          {t.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                <Campo id="et-descricao" rotulo="Descrição" opcional>
+                  <Input id="et-descricao" value={etDescricao} onChange={(e) => setEtDescricao(e.target.value)} />
+                </Campo>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Campo id="et-fonte" rotulo="Link da fonte" opcional>
+                    <Input id="et-fonte" type="url" value={etFonteUrl} onChange={(e) => setEtFonteUrl(e.target.value)} />
+                  </Campo>
+                  <Campo id="et-data" rotulo="Data" opcional>
+                    <Input id="et-data" type="date" value={etData} onChange={(e) => setEtData(e.target.value)} />
+                  </Campo>
                 </div>
-                <div>
-                  <Label htmlFor="et-descricao">Descricao (opcional)</Label>
-                  <Input
-                    id="et-descricao"
-                    value={etDescricao}
-                    onChange={(e) => setEtDescricao(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="et-fonte">Fonte URL (opcional)</Label>
-                  <Input
-                    id="et-fonte"
-                    type="url"
-                    value={etFonteUrl}
-                    onChange={(e) => setEtFonteUrl(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="et-data">Data (opcional)</Label>
-                  <Input
-                    id="et-data"
-                    type="date"
-                    value={etData}
-                    onChange={(e) => setEtData(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <Label>Status</Label>
-                  <Select value={etStatus} onValueChange={(v) => setEtStatus(String(v))}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {ETICA_STATUS.map((s) => (
-                        <SelectItem key={s.value} value={s.value}>
-                          {s.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <Button type="submit" disabled={etLoading}>
-                  {etLoading ? "Criando..." : "Criar Registro"}
+                <Campo rotulo="Situação">
+                  <Escolha valor={etStatus} onChange={setEtStatus} opcoes={ETICA_STATUS} />
+                </Campo>
+                <Button type="submit" disabled={etLoading} className={BOTAO}>
+                  {etLoading ? "Salvando…" : "Salvar apontamento"}
                 </Button>
                 <FeedbackMessage message={etMsg} isError={etErr} />
               </form>
-            </Card>
+            </Bloco>
 
-            <Card className="p-4">
-              <h2 className="text-lg font-semibold mb-4">Atualizar Registro de Etica</h2>
-              <form onSubmit={handleUpdateEtica} className="space-y-3">
-                <div>
-                  <Label htmlFor="et-update-id">ID do Registro</Label>
-                  <Input
-                    id="et-update-id"
-                    type="number"
-                    required
-                    value={etUpdateId}
-                    onChange={(e) => setEtUpdateId(e.target.value)}
-                  />
+            <Bloco id="editar-etica" titulo="Corrigir um apontamento" descricao="Preencha só o que for mudar.">
+              <form onSubmit={handleUpdateEtica} className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Campo id="et-update-id" rotulo="ID do apontamento">
+                    <Input id="et-update-id" type="number" inputMode="numeric" required value={etUpdateId} onChange={(e) => setEtUpdateId(e.target.value)} />
+                  </Campo>
+                  <Campo rotulo="Tipo" opcional>
+                    <Escolha valor={etUpdateTipo} onChange={setEtUpdateTipo} opcoes={ETICA_TIPOS} placeholder="Manter como está" />
+                  </Campo>
                 </div>
-                <div>
-                  <Label>Tipo (opcional)</Label>
-                  <Select value={etUpdateTipo} onValueChange={(v) => setEtUpdateTipo(String(v))}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Selecione" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {ETICA_TIPOS.map((t) => (
-                        <SelectItem key={t.value} value={t.value}>
-                          {t.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                <Campo id="et-update-descricao" rotulo="Descrição" opcional>
+                  <Input id="et-update-descricao" value={etUpdateDescricao} onChange={(e) => setEtUpdateDescricao(e.target.value)} />
+                </Campo>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Campo id="et-update-fonte" rotulo="Link da fonte" opcional>
+                    <Input id="et-update-fonte" type="url" value={etUpdateFonteUrl} onChange={(e) => setEtUpdateFonteUrl(e.target.value)} />
+                  </Campo>
+                  <Campo id="et-update-data" rotulo="Data" opcional>
+                    <Input id="et-update-data" type="date" value={etUpdateData} onChange={(e) => setEtUpdateData(e.target.value)} />
+                  </Campo>
                 </div>
-                <div>
-                  <Label htmlFor="et-update-descricao">Descricao (opcional)</Label>
-                  <Input
-                    id="et-update-descricao"
-                    value={etUpdateDescricao}
-                    onChange={(e) => setEtUpdateDescricao(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="et-update-fonte">Fonte URL (opcional)</Label>
-                  <Input
-                    id="et-update-fonte"
-                    type="url"
-                    value={etUpdateFonteUrl}
-                    onChange={(e) => setEtUpdateFonteUrl(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="et-update-data">Data (opcional)</Label>
-                  <Input
-                    id="et-update-data"
-                    type="date"
-                    value={etUpdateData}
-                    onChange={(e) => setEtUpdateData(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <Label>Status (opcional)</Label>
-                  <Select value={etUpdateStatus} onValueChange={(v) => setEtUpdateStatus(String(v))}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Selecione" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {ETICA_STATUS.map((s) => (
-                        <SelectItem key={s.value} value={s.value}>
-                          {s.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <Button type="submit" disabled={etUpdateLoading}>
-                  {etUpdateLoading ? "Atualizando..." : "Atualizar Registro"}
+                <Campo rotulo="Situação" opcional>
+                  <Escolha valor={etUpdateStatus} onChange={setEtUpdateStatus} opcoes={ETICA_STATUS} placeholder="Manter como está" />
+                </Campo>
+                <Button type="submit" disabled={etUpdateLoading} className={BOTAO}>
+                  {etUpdateLoading ? "Salvando…" : "Salvar correção"}
                 </Button>
                 <FeedbackMessage message={etUpdateMsg} isError={etUpdateErr} />
               </form>
-            </Card>
+            </Bloco>
 
-            <Card className="p-4">
-              <h2 className="text-lg font-semibold mb-4">Sincronizar Etica</h2>
-              <p className="text-sm text-muted-foreground mb-3">
-                Inicia a sincronizacao de dados de etica a partir da API externa.
-              </p>
-              <Button onClick={handleSyncEtica} disabled={syncLoading}>
-                {syncLoading ? "Sincronizando..." : "Sync Etica"}
-              </Button>
-              <FeedbackMessage message={syncMsg} isError={syncErr} />
-            </Card>
+            <Bloco id="sync-etica" titulo="Buscar apontamentos nas fontes" descricao="Busca de novo os dados de ética nas fontes oficiais. Pode levar alguns minutos.">
+              <div className="space-y-3">
+                <Button onClick={handleSyncEtica} disabled={syncLoading} className={BOTAO_SECUNDARIO}>
+                  {syncLoading ? "Buscando…" : "Buscar agora"}
+                </Button>
+                <FeedbackMessage message={syncMsg} isError={syncErr} />
+              </div>
+            </Bloco>
           </TabsContent>
         </Tabs>
       </main>
+      <Footer />
     </>
   );
 }
