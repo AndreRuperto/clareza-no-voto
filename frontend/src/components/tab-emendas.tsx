@@ -33,7 +33,7 @@ const SITUACAO_BADGE: Record<string, string> = {
   executada: "bg-azul-doc-claro text-azul-doc",
   "em execução": "bg-marca-texto-claro text-tinta",
   "em execucao": "bg-marca-texto-claro text-tinta",
-  empenhada: "bg-civic-blue-muted text-civic-blue",
+  empenhada: "bg-azul-doc-claro text-tinta",
   paga: "bg-azul-doc-claro text-azul-doc",
   cancelada: "bg-tijolo-claro text-tijolo",
 };
@@ -119,12 +119,12 @@ export function TabEmendas({ politicoId }: { politicoId: number }) {
                       {/* Area + UF */}
                       <div className="flex flex-wrap gap-2 mt-1.5">
                         {e.area_politica_publica && (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-civic-warm-100 text-foreground/70">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-filete text-foreground/70">
                             {e.area_politica_publica}
                           </span>
                         )}
                         {e.uf_beneficiario && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-civic-warm-100 text-foreground/70">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-filete text-foreground/70">
                             <MapPin className="w-3 h-3" />
                             {e.uf_beneficiario}
                           </span>

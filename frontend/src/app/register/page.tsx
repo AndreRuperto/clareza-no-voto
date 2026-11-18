@@ -34,7 +34,7 @@ export default function RegisterPage() {
           Já tem conta?{" "}
           <Link
             href="/login"
-            className="font-medium text-civic-blue hover:underline underline-offset-2"
+            className="font-medium text-tinta hover:underline underline-offset-2"
           >
             Entrar
           </Link>

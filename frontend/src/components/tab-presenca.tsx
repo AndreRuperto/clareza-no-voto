@@ -47,7 +47,7 @@ function PresencaDot({ item, delay }: { item: PresencaItem; delay: number }) {
         onMouseEnter={() => setShow(true)}
         onMouseLeave={() => setShow(false)}
         className={`w-3.5 h-3.5 rounded-sm cursor-pointer transition-transform hover:scale-150 ${
-          item.presente ? "bg-civic-sim" : "bg-civic-nao"
+          item.presente ? "bg-azul-doc" : "bg-tijolo"
         }`}
       />
       {show && (

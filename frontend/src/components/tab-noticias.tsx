@@ -123,7 +123,7 @@ export function TabNoticias({ politicoId }: { politicoId: number }) {
           className="flex flex-col border border-filete  rounded-xl p-4 bg-card card-hover group"
         >
           {/* Title */}
-          <h3 className="font-semibold text-sm text-foreground leading-snug group-hover:text-civic-blue transition-colors">
+          <h3 className="font-semibold text-sm text-foreground leading-snug group-hover:text-tinta transition-colors">
             {title}
           </h3>
 
@@ -147,7 +147,7 @@ export function TabNoticias({ politicoId }: { politicoId: number }) {
                 {formatRelativeDate(n.data_publicacao)}
               </span>
             )}
-            <span className="ml-auto inline-flex items-center gap-1 text-civic-blue opacity-0 group-hover:opacity-100 transition-opacity">
+            <span className="ml-auto inline-flex items-center gap-1 text-tinta opacity-0 group-hover:opacity-100 transition-opacity">
               <ExternalLink className="w-3 h-3" />
               Ler
             </span>
@@ -166,7 +166,7 @@ export function TabNoticias({ politicoId }: { politicoId: number }) {
               loadMore();
             }}
             disabled={loadingMore}
-            className="px-6 py-2 text-sm font-medium border border-civic-blue/20 text-civic-blue rounded-full hover:bg-civic-blue-muted/50 transition-colors disabled:opacity-50"
+            className="px-6 py-2 text-sm font-medium border border-tinta/20 text-tinta rounded-full hover:bg-azul-doc-claro/50 transition-colors disabled:opacity-50"
           >
             {loadingMore ? "Carregando..." : "Carregar mais"}
           </button>

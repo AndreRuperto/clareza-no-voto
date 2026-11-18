@@ -18,11 +18,11 @@ const PLATAFORMA = [
 ];
 
 const link =
-  "inline-flex min-h-8 items-center underline-offset-4 hover:text-civic-faixa-tinta hover:underline";
+  "inline-flex min-h-8 items-center underline-offset-4 hover:text-faixa-tinta hover:underline";
 
 export function Footer() {
   return (
-    <footer className="bg-civic-faixa text-civic-faixa-suave">
+    <footer className="bg-faixa text-faixa-suave">
       <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 py-12 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
           <Marca clara />
@@ -33,7 +33,7 @@ export function Footer() {
         </div>
 
         <div>
-          <h2 className="mb-2 font-sans text-sm font-semibold text-civic-faixa-tinta [font-stretch:100%]">
+          <h2 className="mb-2 font-sans text-sm font-semibold text-faixa-tinta [font-stretch:100%]">
             Fontes de dados
           </h2>
           <ul className="text-sm">
@@ -48,7 +48,7 @@ export function Footer() {
         </div>
 
         <div>
-          <h2 className="mb-2 font-sans text-sm font-semibold text-civic-faixa-tinta [font-stretch:100%]">
+          <h2 className="mb-2 font-sans text-sm font-semibold text-faixa-tinta [font-stretch:100%]">
             Plataforma
           </h2>
           <ul className="text-sm">
