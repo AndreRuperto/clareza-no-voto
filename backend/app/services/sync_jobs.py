@@ -328,13 +328,11 @@ ANO_ELEICAO_GERAL = 2026
 
 
 async def job_campanha(progresso: Progresso, dias: int | None = None) -> dict:
-    from app.workers.sync_financiamento import _sync_financiamento
+    from app.workers.sync_campanha_tse import sync_campanha_tse
 
     p = Passos(progresso)
-    total = await _total_parlamentares()
-    for off in range(0, total, 50):
-        await p(f"Campanha {ANO_ELEICAO_GERAL}: parlamentares {off + 1}–{min(off + 50, total)} de {total}",
-                lambda off=off: _sync_financiamento([ANO_ELEICAO_GERAL], offset=off, limit=50, atualizar=True))
+    await p(f"Campanha {ANO_ELEICAO_GERAL}: dados abertos do TSE",
+            lambda: sync_campanha_tse(ANO_ELEICAO_GERAL, progresso=progresso))
     return p.resultado()
 
 
@@ -438,8 +436,8 @@ JOBS: dict[str, Job] = {j.chave: j for j in (
         job_redes),
     Job("campanha", f"Campanha de {ANO_ELEICAO_GERAL} (TSE)",
         f"Receitas e despesas declaradas ao TSE pelos parlamentares que disputaram a eleição de "
-        f"{ANO_ELEICAO_GERAL} para deputado federal ou senador. Rode de novo depois do prazo final "
-        "da prestação de contas para pegar os valores completos. Demora cerca de meia hora.",
+        f"{ANO_ELEICAO_GERAL} para deputado federal ou senador, lidas dos arquivos de dados abertos do TSE "
+        "(o TSE os atualiza com frequência; rode de novo para pegar correções). Demora alguns minutos.",
         job_campanha),
     Job("fidelidade", "Fidelidade partidária",
         "Recalcula o ranking de fidelidade ao partido a partir dos votos e orientações já importados. "
