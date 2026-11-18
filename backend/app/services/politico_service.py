@@ -14,7 +14,14 @@ async def list_politicos(
     page: int = 1,
     per_page: int = 20,
 ) -> list[Politico]:
-    query = select(Politico)
+    query = _filtrar(select(Politico), cargo, partido, estado, nome, municipio)
+    query = query.order_by(Politico.nome, Politico.id).offset((page - 1) * per_page).limit(per_page)
+    result = await db.execute(query)
+    return list(result.scalars().all())
+
+
+def _filtrar(query, cargo, partido, estado, nome, municipio):
+    """Mesmos filtros para a lista e para a contagem."""
     if cargo:
         query = query.where(Politico.cargo_atual == cargo)
     if partido:
@@ -25,9 +32,35 @@ async def list_politicos(
         query = query.where(Politico.municipio == municipio)
     if nome:
         query = query.where(Politico.nome.ilike(f"%{nome}%"))
-    query = query.order_by(Politico.nome).offset((page - 1) * per_page).limit(per_page)
-    result = await db.execute(query)
-    return list(result.scalars().all())
+    return query
+
+
+async def count_politicos(
+    db: AsyncSession,
+    cargo: str | None = None,
+    partido: str | None = None,
+    estado: str | None = None,
+    nome: str | None = None,
+    municipio: str | None = None,
+) -> int:
+    from sqlalchemy import func
+    query = _filtrar(select(func.count(Politico.id)), cargo, partido, estado, nome, municipio)
+    return (await db.execute(query)).scalar_one()
+
+
+async def opcoes_filtro(db: AsyncSession) -> dict[str, list[dict]]:
+    """Cargos e partidos que existem na base, com quantos parlamentares cada um tem."""
+    from sqlalchemy import func
+    saida: dict[str, list[dict]] = {}
+    for chave, coluna in (("cargos", Politico.cargo_atual), ("partidos", Politico.partido)):
+        stmt = (
+            select(coluna, func.count(Politico.id))
+            .where(coluna.isnot(None), coluna != "")
+            .group_by(coluna)
+            .order_by(func.count(Politico.id).desc())
+        )
+        saida[chave] = [{"valor": v, "total": t} for v, t in (await db.execute(stmt)).all()]
+    return saida
 
 
 async def list_municipios(db: AsyncSession, uf: str) -> list[str]:

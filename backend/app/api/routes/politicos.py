@@ -27,7 +27,15 @@ from app.services.politico_detail_service import (
     get_promessas,
     get_votacoes,
 )
-from app.services.politico_service import count_vereadores_by_state, get_politico, list_municipios, list_politicos, search_politicos
+from app.services.politico_service import (
+    count_politicos,
+    count_vereadores_by_state,
+    get_politico,
+    list_municipios,
+    list_politicos,
+    opcoes_filtro,
+    search_politicos,
+)
 
 router = APIRouter(tags=["politicos"])
 
@@ -44,6 +52,24 @@ async def get_politicos(
     db: AsyncSession = Depends(get_db),
 ):
     return await list_politicos(db, cargo, partido, estado, nome, municipio, page, per_page)
+
+
+# Antes de /politicos/{politico_id}, para "total" e "opcoes" não virarem um id
+@router.get("/politicos/total")
+async def get_politicos_total(
+    cargo: str | None = None,
+    partido: str | None = None,
+    estado: str | None = None,
+    municipio: str | None = None,
+    nome: str | None = None,
+    db: AsyncSession = Depends(get_db),
+):
+    return {"total": await count_politicos(db, cargo, partido, estado, nome, municipio)}
+
+
+@router.get("/politicos/opcoes")
+async def get_politicos_opcoes(db: AsyncSession = Depends(get_db)):
+    return await opcoes_filtro(db)
 
 
 @router.get("/vereadores/count-by-state")
