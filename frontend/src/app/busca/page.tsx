@@ -29,6 +29,14 @@ const FILTROS = ["cargo", "estado", "partido", "municipio"] as const;
 type Filtro = (typeof FILTROS)[number];
 
 const numero = new Intl.NumberFormat("pt-BR");
+/** Espera depois da última tecla antes de buscar. */
+const ESPERA_DIGITACAO = 300;
+
+/** O termo que vai para o endereço: sem espaços nas pontas e só a partir de 2 letras. */
+function termoBusca(texto: string) {
+  const t = texto.trim();
+  return t.length >= 2 ? t : "";
+}
 
 /** Uma linha da lista (prancha "Lista"): foto quadrada, nome e cargo · partido-UF. */
 function LinhaPolitico({ p }: { p: Politico }) {
@@ -120,11 +128,12 @@ function BuscaContent() {
   const ativos = FILTROS.filter((f) => filtros[f]);
 
   const [query, setQuery] = useState(q);
-  // Quando o endereço muda (voltar do navegador, link da home), o campo acompanha
+  // Quando o endereço muda por fora (voltar do navegador, link da home), o campo acompanha.
+  // Se a mudança veio da própria digitação, o campo fica como está (com o espaço do fim, por exemplo).
   const [qAnterior, setQAnterior] = useState(q);
   if (q !== qAnterior) {
     setQAnterior(q);
-    setQuery(q);
+    if (termoBusca(query) !== q) setQuery(q);
   }
 
   // Parâmetros da API a partir do endereço: ?q=… vira o filtro "nome"
@@ -144,10 +153,13 @@ function BuscaContent() {
   const [opcoes, setOpcoes] = useState<{ cargos: OpcaoFiltro[]; partidos: OpcaoFiltro[] }>({ cargos: [], partidos: [] });
   const [municipiosPorUf, setMunicipiosPorUf] = useState<{ uf: string; lista: string[] } | null>(null);
   const pedido = useRef(0);
+  const controle = useRef<AbortController | null>(null);
 
   const carregando = resultado?.chave !== chave;
-  const lista = resultado && !carregando ? resultado.lista : [];
-  const total = resultado && !carregando ? resultado.total : null;
+  // Enquanto a nova lista chega, a anterior continua na tela (sem piscar a cada tecla)
+  const atualizando = carregando && !!resultado && !resultado.erro;
+  const lista = resultado && (!carregando || atualizando) ? resultado.lista : [];
+  const total = resultado && (!carregando || atualizando) ? resultado.total : null;
   const temMais = !carregando && !!resultado?.temMais;
   const erro = !carregando && !!resultado?.erro;
   const municipios = municipiosPorUf?.uf === filtros.estado ? municipiosPorUf.lista : [];
@@ -167,12 +179,15 @@ function BuscaContent() {
   // Primeira página e contagem sempre que a busca ou os filtros mudam
   useEffect(() => {
     const meu = ++pedido.current;
+    controle.current?.abort();
+    const ctl = new AbortController();
+    controle.current = ctl;
     const pagina1 = new URLSearchParams(chave);
     pagina1.set("page", "1");
     pagina1.set("per_page", String(POR_PAGINA));
     Promise.all([
-      fetchPoliticos(pagina1.toString()) as Promise<Politico[]>,
-      fetchPoliticosTotal(chave).catch(() => null),
+      fetchPoliticos(pagina1.toString(), ctl.signal) as Promise<Politico[]>,
+      fetchPoliticosTotal(chave, ctl.signal).catch(() => null),
     ])
       .then(([dados, contagem]) => {
         if (meu !== pedido.current) return;
@@ -186,9 +201,19 @@ function BuscaContent() {
         });
       })
       .catch(() => {
-        if (meu === pedido.current) setResultado({ chave, lista: [], total: null, pagina: 1, temMais: false, erro: true });
+        if (meu === pedido.current && !ctl.signal.aborted) setResultado({ chave, lista: [], total: null, pagina: 1, temMais: false, erro: true });
       });
+    return () => ctl.abort();
   }, [chave]);
+
+  // Busca enquanto digita: espera uma pausa curta e atualiza o endereço (?q=…)
+  const termo = termoBusca(query);
+  useEffect(() => {
+    if (termo === q) return;
+    const t = setTimeout(() => irPara({ q: termo }), ESPERA_DIGITACAO);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- irPara lê o endereço atual a cada chamada
+  }, [termo, q]);
 
   function verMais() {
     if (!resultado) return;
@@ -228,8 +253,7 @@ function BuscaContent() {
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
-    const termo = query.trim();
-    irPara({ q: termo.length >= 2 ? termo : "" });
+    irPara({ q: termoBusca(query) });
   }
 
   const opcoesCargo = opcoes.cargos.map((c) => ({ valor: c.valor, rotulo: nomeCargo(c.valor) }));
@@ -259,7 +283,7 @@ function BuscaContent() {
           <label htmlFor="busca-pagina" className="text-sm font-semibold text-tinta">
             Nome
           </label>
-          <div className="mt-1.5 flex gap-2">
+          <div className="mt-1.5 flex gap-4">
             <div className="flex min-h-12 flex-1 items-center gap-2 rounded-lg border-[1.5px] border-tinta bg-folha px-3 focus-within:shadow-[0_0_0_2px_var(--folha),0_0_0_4px_var(--tinta),0_0_0_8px_var(--marca-texto)]">
               <Search aria-hidden className="size-5 shrink-0 text-tinta-2" strokeWidth={1.75} />
               <input
@@ -337,8 +361,8 @@ function BuscaContent() {
           </section>
         )}
 
-        <section aria-live="polite" className="mt-6">
-          {carregando ? (
+        <section aria-live="polite" aria-busy={carregando} className="mt-6">
+          {carregando && !atualizando ? (
             <ListaCarregando />
           ) : erro ? (
             <EmptyState
@@ -370,7 +394,7 @@ function BuscaContent() {
                 {q.length >= 2 && <> com “{q}” no nome</>}
                 {!filtrando && ", em ordem alfabética"}
               </p>
-              <ul className="overflow-hidden rounded-xl border border-filete bg-folha">
+              <ul className={`overflow-hidden rounded-xl border border-filete bg-folha transition-opacity ${atualizando ? "opacity-60" : ""}`}>
                 {lista.map((p) => (
                   <LinhaPolitico key={p.id} p={p} />
                 ))}
