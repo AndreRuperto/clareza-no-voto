@@ -53,7 +53,7 @@ export function Hero() {
                 placeholder="Nome ou estado"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                className="min-w-0 flex-1 bg-transparent text-base text-tinta outline-none placeholder:text-tinta-2"
+                className="min-w-0 flex-1 bg-transparent text-base text-tinta outline-none focus-visible:shadow-none placeholder:text-tinta-2"
               />
             </div>
             <button
