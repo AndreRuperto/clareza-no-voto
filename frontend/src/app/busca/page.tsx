@@ -133,7 +133,7 @@ function BuscaContent() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Ex.: Tabata, Kim, Erika"
-                className="min-w-0 flex-1 bg-transparent text-base text-tinta outline-none placeholder:text-tinta-2"
+                className="min-w-0 flex-1 bg-transparent text-base text-tinta outline-none focus-visible:shadow-none placeholder:text-tinta-2"
               />
             </div>
             <button type="submit" className="min-h-12 rounded-lg bg-tinta px-5 text-[15px] font-semibold text-folha hover:bg-tinta/90">
