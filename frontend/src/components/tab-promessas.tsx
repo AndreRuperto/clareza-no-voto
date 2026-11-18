@@ -127,7 +127,7 @@ export function TabPromessas({ politicoId }: { politicoId: number }) {
                     href={p.fonte_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-civic-blue hover:underline transition-colors"
+                    className="inline-flex items-center gap-1 text-tinta hover:underline transition-colors"
                   >
                     <ExternalLink className="w-3 h-3" />
                     Fonte

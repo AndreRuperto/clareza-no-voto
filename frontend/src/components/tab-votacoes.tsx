@@ -71,7 +71,7 @@ export function TabVotacoes({ politicoId }: { politicoId: number }) {
         <div className="flex h-2.5 rounded-full overflow-hidden bg-muted/30">
           {voteCounts.sim > 0 && (
             <div
-              className="bg-civic-sim transition-all duration-700"
+              className="bg-azul-doc transition-all duration-700"
               style={{ width: `${(voteCounts.sim / totalVotos) * 100}%` }}
             />
           )}
@@ -83,7 +83,7 @@ export function TabVotacoes({ politicoId }: { politicoId: number }) {
           )}
           {voteCounts.nao > 0 && (
             <div
-              className="bg-civic-nao transition-all duration-700"
+              className="bg-tijolo transition-all duration-700"
               style={{ width: `${(voteCounts.nao / totalVotos) * 100}%` }}
             />
           )}
@@ -96,10 +96,10 @@ export function TabVotacoes({ politicoId }: { politicoId: number }) {
         </div>
         <div className="flex gap-4 mt-2 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-civic-sim" /> Sim: {voteCounts.sim}
+            <span className="w-2 h-2 rounded-full bg-azul-doc" /> Sim: {voteCounts.sim}
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-civic-nao" /> Não: {voteCounts.nao}
+            <span className="w-2 h-2 rounded-full bg-tijolo" /> Não: {voteCounts.nao}
           </span>
           {voteCounts.abstencao > 0 && (
             <span className="inline-flex items-center gap-1">

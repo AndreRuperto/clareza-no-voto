@@ -238,7 +238,7 @@ export function TabEtica({ politicoId }: { politicoId: number }) {
                         className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
                           isReu
                             ? "bg-ameixa-claro text-ameixa"
-                            : "bg-civic-blue-muted text-civic-blue"
+                            : "bg-azul-doc-claro text-tinta"
                         }`}
                       >
                         {isReu ? "Réu" : "Autor"}

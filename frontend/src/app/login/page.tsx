@@ -34,7 +34,7 @@ function LoginContent() {
           Não tem conta?{" "}
           <Link
             href="/register"
-            className="font-medium text-civic-blue hover:underline underline-offset-2"
+            className="font-medium text-tinta hover:underline underline-offset-2"
           >
             Cadastre-se
           </Link>

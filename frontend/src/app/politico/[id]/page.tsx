@@ -10,7 +10,8 @@ import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { SkeletonProfile } from "@/components/skeleton";
 import { fetchPolitico } from "@/lib/api";
-import { AlertCircle, ArrowLeft } from "lucide-react";
+import { ArrowLeft, UserX } from "lucide-react";
+import { AvisoPagina, BOTAO_PRIMARIO } from "@/components/aviso-pagina";
 
 interface Politico {
   id: number;
@@ -38,23 +39,22 @@ export default function PoliticoPage() {
 
   if (error) {
     return (
-      <>
+      <div className="flex min-h-screen flex-col bg-papel">
         <Navbar />
-        <div className="max-w-5xl mx-auto py-20 px-4 text-center">
-          <AlertCircle aria-hidden className="w-12 h-12 text-grafite mx-auto mb-4" />
-          <p className="text-xl font-semibold text-foreground mb-2">{error}</p>
-          <p className="text-sm text-muted-foreground mb-6">
-            O político que você procura não foi encontrado.
-          </p>
-          <Link
-            href="/busca"
-            className="inline-flex items-center gap-2 text-civic-blue hover:underline transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Voltar para busca
-          </Link>
-        </div>
-      </>
+        <AvisoPagina
+          Icone={UserX}
+          sobretitulo="Ficha não encontrada"
+          titulo="Não achamos este parlamentar"
+          texto="O endereço pode estar errado ou o mandato pode ter saído da nossa base. Procure pelo nome na busca."
+          acoes={
+            <Link href="/busca" className={BOTAO_PRIMARIO}>
+              <ArrowLeft aria-hidden className="size-4" />
+              Voltar para a busca
+            </Link>
+          }
+        />
+        <Footer />
+      </div>
     );
   }
 

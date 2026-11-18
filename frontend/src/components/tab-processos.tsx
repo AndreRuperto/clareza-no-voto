@@ -29,7 +29,7 @@ const POLO_CONFIG: Record<string, { label: string; badge: string; icon: typeof S
   },
   ativo: {
     label: "Autor",
-    badge: "bg-civic-blue-muted text-civic-blue",
+    badge: "bg-azul-doc-claro text-tinta",
     icon: Scale,
   },
 };
@@ -108,7 +108,7 @@ export function TabProcessos({ politicoId }: { politicoId: number }) {
                   className={`absolute left-2.5 top-4 w-5 h-5 rounded-full flex items-center justify-center ${
                     p.polo === "passivo"
                       ? "bg-ameixa-claro text-ameixa"
-                      : "bg-civic-blue-muted text-civic-blue"
+                      : "bg-azul-doc-claro text-tinta"
                   }`}
                 >
                   <Icon className="w-3 h-3" />

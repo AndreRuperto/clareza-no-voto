@@ -68,32 +68,10 @@
   --color-falha: var(--falha);
   --color-falha-claro: var(--falha-claro);
 
-  /* Paleta cívica (nomes antigos): cada cor aponta para uma variável que muda com o tema (ver :root e .dark) */
-  --color-civic-blue: var(--civic-blue);
-  --color-civic-blue-light: var(--civic-blue-light);
-  --color-civic-blue-muted: var(--civic-blue-muted);
-  --color-civic-amber: var(--civic-amber);
-  --color-civic-amber-light: var(--civic-amber-light);
-  --color-civic-green: var(--civic-green);
-  --color-civic-green-light: var(--civic-green-light);
-  --color-civic-red: var(--civic-red);
-  --color-civic-red-light: var(--civic-red-light);
-  --color-civic-yellow: var(--civic-yellow);
-  --color-civic-yellow-light: var(--civic-yellow-light);
-  --color-civic-warm-bg: var(--civic-warm-bg);
-  --color-civic-warm-50: var(--civic-warm-50);
-  --color-civic-warm-100: var(--civic-warm-100);
-  /* Faixa institucional (topo da home, rodapé, cabeçalhos): fica escura nos dois temas */
-  --color-civic-faixa: var(--civic-faixa);
-  --color-civic-faixa-tinta: var(--civic-faixa-tinta);
-  --color-civic-faixa-suave: var(--civic-faixa-suave);
-  /* Botão de ação principal (fundo laranja, texto branco) */
-  --color-civic-acao: var(--civic-acao);
-  /* Votos: Sim e Não são escolhas, não acerto e erro. Por isso nada de verde e vermelho. */
-  --color-civic-sim: var(--civic-sim);
-  --color-civic-sim-light: var(--civic-sim-light);
-  --color-civic-nao: var(--civic-nao);
-  --color-civic-nao-light: var(--civic-nao-light);
+  /* Faixa institucional (rodapé): fica escura nos dois temas */
+  --color-faixa: var(--faixa);
+  --color-faixa-tinta: var(--faixa-tinta);
+  --color-faixa-suave: var(--faixa-suave);
 
   /* Indicadores do mandato (docs/plans/2026-11-05-indicadores-parlamentar.md) */
   --color-ind-fundo: var(--ind-fundo);
@@ -159,28 +137,8 @@
   --falha-claro: #3A1D20;
 }
 
-/* Nomes antigos apontam para o sistema novo, para as telas mudarem juntas.
-   Serão trocados tela a tela pelos nomes acima. */
+/* Indicadores do mandato: apontam para o sistema da prancha */
 :root, .dark {
-  --civic-blue: var(--tinta);
-  --civic-blue-light: var(--azul-doc);
-  --civic-blue-muted: var(--azul-doc-claro);
-  --civic-amber: var(--tijolo);
-  --civic-amber-light: var(--marca-texto);
-  --civic-green: var(--ok);
-  --civic-green-light: var(--ok-claro);
-  --civic-red: var(--falha);
-  --civic-red-light: var(--falha-claro);
-  --civic-yellow: var(--tinta);
-  --civic-yellow-light: var(--marca-texto-claro);
-  --civic-warm-bg: var(--papel);
-  --civic-warm-50: var(--grafite-claro);
-  --civic-warm-100: var(--filete);
-  --civic-sim: var(--azul-doc);
-  --civic-sim-light: var(--azul-doc-claro);
-  --civic-nao: var(--tijolo);
-  --civic-nao-light: var(--tijolo-claro);
-
   --ind-fundo: var(--papel);
   --ind-superficie: var(--folha);
   --ind-tinta: var(--tinta);
@@ -190,19 +148,17 @@
   --ind-concorda: var(--azul-doc);
   --ind-diverge: var(--tijolo);
 }
-/* Faixa institucional e botão de ação: valores fixos por tema */
+/* Faixa institucional: valores fixos por tema */
 :root {
-  --civic-faixa: #14213D;
-  --civic-faixa-tinta: #FFFFFF;
-  --civic-faixa-suave: #C9D2E3;   /* 10,3:1 sobre a faixa */
-  --civic-acao: #1F4FB8;          /* texto branco: 7,2:1 */
+  --faixa: #14213D;
+  --faixa-tinta: #FFFFFF;
+  --faixa-suave: #C9D2E3;   /* 10,3:1 sobre a faixa */
   --ind-pares: #C9CED8;
 }
 .dark {
-  --civic-faixa: #111A2E;
-  --civic-faixa-tinta: #FFFFFF;
-  --civic-faixa-suave: #B7C3D9;
-  --civic-acao: #2F5FCC;          /* texto branco: 5,9:1 */
+  --faixa: #111A2E;
+  --faixa-tinta: #FFFFFF;
+  --faixa-suave: #B7C3D9;
   --ind-pares: #3B4A6B;
 }
 

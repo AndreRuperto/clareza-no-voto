@@ -4,9 +4,9 @@ export const VOTO_CONFIG: Record<
   string,
   { label: string; color: string; bgCard: string; icon: typeof CheckCircle2 }
 > = {
-  sim: { label: "Votou SIM", color: "bg-civic-sim-light text-civic-sim border-civic-sim/40", bgCard: "border-l-civic-sim", icon: CheckCircle2 },
-  "não": { label: "Votou NÃO", color: "bg-civic-nao-light text-civic-nao border-civic-nao/40", bgCard: "border-l-civic-nao", icon: XCircle },
-  nao: { label: "Votou NÃO", color: "bg-civic-nao-light text-civic-nao border-civic-nao/40", bgCard: "border-l-civic-nao", icon: XCircle },
+  sim: { label: "Votou SIM", color: "bg-azul-doc-claro text-azul-doc border-azul-doc/40", bgCard: "border-l-azul-doc", icon: CheckCircle2 },
+  "não": { label: "Votou NÃO", color: "bg-tijolo-claro text-tijolo border-tijolo/40", bgCard: "border-l-tijolo", icon: XCircle },
+  nao: { label: "Votou NÃO", color: "bg-tijolo-claro text-tijolo border-tijolo/40", bgCard: "border-l-tijolo", icon: XCircle },
   abstencao: { label: "Abstenção", color: "bg-muted text-muted-foreground border-border", bgCard: "border-l-border", icon: MinusCircle },
   "abstenção": { label: "Abstenção", color: "bg-muted text-muted-foreground border-border", bgCard: "border-l-border", icon: MinusCircle },
   ausente: { label: "Ausente", color: "bg-muted text-muted-foreground border-border", bgCard: "border-l-border", icon: AlertCircle },

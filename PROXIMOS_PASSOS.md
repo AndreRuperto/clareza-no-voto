@@ -1,6 +1,6 @@
 # Próximos passos
 
-Atualizado em 18/11/2026 · branch `feat/feed-admin-prancha`
+Atualizado em 18/11/2026 · branch `feat/erros-e-tokens`
 
 ## O que foi feito nesta sessão
 
@@ -21,11 +21,15 @@ Repaginação visual a partir da prancha **Identidade e sistema de design**
 | #37 | Mapa, gráficos de "Emendas e atuação" e ícone da marca no tema escuro; sai o mapa Leaflet sem uso |
 | #38 | `/vereadores` no padrão da prancha (passos 1 e 2, lista, ordenação) e legenda do mapa sem transbordar no celular |
 | #39 | Job de correção de sinal não quebra mais com nota do ano anterior (UniqueViolation) |
-| este | `/feed`, `/admin` e `/admin/dados` no padrão da prancha; `/feed` não manda mais para o login antes de ler a sessão |
+| #40 | `/feed`, `/admin` e `/admin/dados` no padrão da prancha; `/feed` não manda mais para o login antes de ler a sessão |
+| este | Páginas "não encontrada", de erro e de ficha inexistente no padrão da prancha; saem os nomes antigos de cor (`civic-*`) |
 
 ## Estado atual
 
-- Conferido no navegador, nos dois temas: home, rankings, ficha (todas as seções), busca, vereadores, login e cadastro.
+- A prancha tem as 7 telas do celular: Início, Rankings, Ficha, Sincronização, Acompanhando, Administração e Página não encontrada.
+
+- Conferido no navegador, nos dois temas: home, rankings, ficha (todas as seções), busca, vereadores, login, cadastro e página 404.
+- Todas as telas usam só os nomes da prancha; os nomes antigos `civic-*` saíram do código. A faixa do rodapé virou `faixa`, `faixa-tinta` e `faixa-suave`.
 - Páginas logadas conferidas com API e banco locais e conta de teste (ver "Ambiente local de teste"):
   `/feed`, `/admin`, `/admin/dados`, `/admin/sincronizacao`, nos dois temas e a 375 px, sem falha de contraste.
 - Contraste medido texto a texto nos dois temas (script em `C:\tmp\clareza-design\contraste.js`):
@@ -38,7 +42,7 @@ Repaginação visual a partir da prancha **Identidade e sistema de design**
       https://clareza-no-voto.up.railway.app/admin/sincronizacao (cerca de 1 h). Até lá, os gastos de
       2023 a 2025 dos deputados continuam negativos no site.
 - [ ] Rodar de novo o job depois do deploy do #39 (a rodada anterior falhou em 2023).
-- [ ] Prancha: incluir as telas "Acompanhando" e "Administração" (hoje o código segue os componentes da prancha, mas as telas não estão nela).
+- [ ] Conferir a página de erro (`error.tsx`) quando um erro de verdade acontecer: ela não foi vista no navegador, só a 404 e a de ficha inexistente, que usam o mesmo componente.
 - [ ] Recalcular `flag_atipico` dos gastos depois da correção de sinal, se o cálculo usa o valor.
 - [ ] Remover `leaflet`, `react-leaflet` e `@types/leaflet` do `package.json` (o mapa Leaflet saiu no #37).
 - [ ] Imagem de compartilhamento com a fonte Archivo (hoje usa a fonte padrão do gerador).

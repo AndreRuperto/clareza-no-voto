@@ -15,7 +15,7 @@ export function VotosBar({ votos }: { votos: ParsedVotos }) {
       <div className="flex h-2 rounded-full overflow-hidden bg-muted/30">
         {simPct > 0 && (
           <div
-            className="bg-civic-sim rounded-l-full transition-all duration-700 ease-out"
+            className="bg-azul-doc rounded-l-full transition-all duration-700 ease-out"
             style={{ width: `${simPct}%` }}
           />
         )}
@@ -27,7 +27,7 @@ export function VotosBar({ votos }: { votos: ParsedVotos }) {
         )}
         {naoPct > 0 && (
           <div
-            className="bg-civic-nao rounded-r-full transition-all duration-700 ease-out"
+            className="bg-tijolo rounded-r-full transition-all duration-700 ease-out"
             style={{ width: `${naoPct}%` }}
           />
         )}
@@ -36,8 +36,8 @@ export function VotosBar({ votos }: { votos: ParsedVotos }) {
       {/* Legend */}
       <div className="flex items-center gap-3 text-xs">
         {votos.sim != null && (
-          <span className="inline-flex items-center gap-1 text-civic-sim">
-            <span className="w-2 h-2 rounded-full bg-civic-sim" />
+          <span className="inline-flex items-center gap-1 text-azul-doc">
+            <span className="w-2 h-2 rounded-full bg-azul-doc" />
             <span className="font-medium tabular-nums">{votos.sim}</span>
           </span>
         )}
@@ -48,8 +48,8 @@ export function VotosBar({ votos }: { votos: ParsedVotos }) {
           </span>
         )}
         {votos.nao != null && (
-          <span className="inline-flex items-center gap-1 text-civic-nao">
-            <span className="w-2 h-2 rounded-full bg-civic-nao" />
+          <span className="inline-flex items-center gap-1 text-tijolo">
+            <span className="w-2 h-2 rounded-full bg-tijolo" />
             <span className="font-medium tabular-nums">{votos.nao}</span>
           </span>
         )}
@@ -67,9 +67,9 @@ export function ResultadoBadge({ resultado }: { resultado?: string }) {
   if (!resultado) return null;
 
   const styles: Record<string, string> = {
-    Aprovado: "bg-civic-sim-light text-civic-sim",
+    Aprovado: "bg-azul-doc-claro text-azul-doc",
     Mantido: "bg-primary text-primary-foreground",
-    Rejeitado: "bg-civic-nao-light text-civic-nao",
+    Rejeitado: "bg-tijolo-claro text-tijolo",
     Retirado: "bg-muted/50 text-muted-foreground",
   };
 

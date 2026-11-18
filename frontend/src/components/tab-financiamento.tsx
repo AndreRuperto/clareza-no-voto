@@ -213,7 +213,7 @@ export function TabFinanciamento({ politicoId }: { politicoId: number }) {
                 href={f.fonte_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs text-civic-blue hover:underline transition-colors"
+                className="inline-flex items-center gap-1 text-xs text-tinta hover:underline transition-colors"
               >
                 <ExternalLink className="w-3 h-3" />
                 Ver fonte

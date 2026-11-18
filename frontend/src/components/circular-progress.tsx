@@ -11,7 +11,7 @@ interface CircularProgressProps {
 }
 
 // Uma cor só: presença alta ou baixa é contexto, não nota (sem verde/amarelo/vermelho).
-const COR_ARCO = "var(--civic-blue)";
+const COR_ARCO = "var(--tinta)";
 
 export function CircularProgress({
   value,
@@ -40,7 +40,7 @@ export function CircularProgress({
           r={radius}
           fill="none"
           stroke="currentColor"
-          className="text-civic-warm-100"
+          className="text-filete"
           strokeWidth={strokeWidth}
         />
         {/* Progress arc */}
