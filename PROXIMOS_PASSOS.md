@@ -51,6 +51,9 @@ Repaginação visual a partir da prancha **Identidade e sistema de design**
 
 ## Decisões tomadas
 
+- O agendador do Celery (beat) roda dentro do worker (`-B`), sem serviço próprio no Railway (19/11/2026,
+  para reduzir custo de memória). Os comandos de produção ficam na configuração do serviço no Railway;
+  com `-B` o worker precisa ter uma única réplica.
 - Azul quer dizer só "acima dos colegas" e tijolo só "abaixo", nunca mérito; verde e vermelho só no /admin.
 - Processos e ética em ameixa: ter processo não é condenação.
 - "Segue o partido" = votou igual à orientação em pelo menos metade das votações comparáveis.
