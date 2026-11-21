@@ -1,0 +1,7 @@
+# Ativado pelo Codex quando este repositório for aberto como projeto confiável.
+[mcp_servers.clareza_no_voto]
+command = "python"
+args = ["-m", "mcp_server.server"]
+env_vars = ["CLAREZA_API_URL", "CLAREZA_MCP_TOKEN", "CLAREZA_MCP_ALLOW_WRITES"]
+startup_timeout_sec = 20
+tool_timeout_sec = 30
