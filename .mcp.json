@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "clareza-no-voto": {
+      "type": "stdio",
+      "command": "python",
+      "args": [
+        "-m",
+        "mcp_server.server"
+      ],
+      "env": {
+        "CLAREZA_API_URL": "${CLAREZA_API_URL:-http://127.0.0.1:8000}"
+      }
+    }
+  }
+}
