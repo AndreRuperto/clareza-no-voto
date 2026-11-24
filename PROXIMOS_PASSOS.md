@@ -38,6 +38,10 @@ Repaginação visual a partir da prancha **Identidade e sistema de design**
 
 ## Próximos passos
 
+- [ ] **Gastos da Câmara de 2024 e 2025 incompletos em produção** (medido em 24/11/2026, amostra de 40
+      deputados): 2025 tem dados para 22, com mediana de R$ 4 mil, contra cerca de R$ 400 mil dos outros
+      anos; 2024 tem dados para 31. O sinal já está certo (nenhum deputado com total negativo). Rodar o job
+      de correção até o fim e medir de novo. README da raiz no PR #49.
 - [ ] **Rodar uma vez o job "Corrigir sinal dos gastos da Câmara"** em
       https://clareza-no-voto.up.railway.app/admin/sincronizacao (cerca de 1 h). Até lá, os gastos de
       2023 a 2025 dos deputados continuam negativos no site.
