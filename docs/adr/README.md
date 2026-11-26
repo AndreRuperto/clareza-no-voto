@@ -1,0 +1,14 @@
+# Decisões de arquitetura (ADRs)
+
+Cada arquivo registra uma decisão: o contexto, o que foi decidido, as alternativas descartadas e o
+que muda por causa dela. Uma decisão não é apagada quando muda: ganha o status **Substituída** e
+aponta para a que veio depois.
+
+| # | Decisão | Status | Data |
+|---|---|---|---|
+| [001](001-chave-natural-para-deduplicar-gastos.md) | Chave natural para deduplicar gastos da cota | Aceita | 2026-03-27 |
+| [002](002-valor-do-gasto-pelo-documento-menos-glosa.md) | Valor do gasto = documento − glosa, não `valorLiquido` | Aceita | 2026-11-17 |
+| [003](003-mediana-e-percentil-sem-nota-composta.md) | Mediana e percentil dos pares, sem nota composta | Aceita | 2026-11-05 |
+| [004](004-celery-beat-dentro-do-worker.md) | Agendador do Celery dentro do worker | Aceita | 2026-11-19 |
+
+Modelo para uma nova: [000-modelo.md](000-modelo.md).

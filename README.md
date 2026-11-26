@@ -93,6 +93,10 @@ Medição em produção em 24/11/2026: nenhum deputado com total negativo; numa 
 - **O site lê só do próprio banco.** As fontes oficiais são consultadas pelos jobs, nunca durante uma visita:
   uma fonte fora do ar atrasa a atualização, mas não derruba a ficha.
 
+As decisões de arquitetura, com contexto, alternativas descartadas e consequências, estão em
+[`docs/adr/`](docs/adr/README.md): chave natural para deduplicar gastos, valor do gasto pelo documento
+menos a glosa, mediana e percentil sem nota composta, e o agendador do Celery dentro do worker.
+
 ## Como rodar
 
 Precisa de Docker, Node 20 e Python 3.12.
@@ -136,5 +140,5 @@ backend/    API FastAPI, modelos, serviços, jobs Celery, migrações, testes
 frontend/   Next.js (App Router), componentes, tokens do sistema de design
 mcp_server/ servidor MCP local que consulta a API
 scripts/    cargas manuais para o ambiente local
-docs/       planos, auditoria de produção, MCP
+docs/       decisões de arquitetura (adr/), planos, auditoria de produção, MCP
 ```
