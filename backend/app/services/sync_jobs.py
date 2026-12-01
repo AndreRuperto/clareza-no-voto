@@ -474,6 +474,7 @@ async def em_andamento(chave: str | None = None):
         stmt = select(SyncExecution).where(
             SyncExecution.status.in_(ATIVOS),
             SyncExecution.source.in_(list(JOBS)),
+            SyncExecution.origin != "celery",  # auditoria das tarefas do Celery, não job do painel
             or_(SyncExecution.heartbeat_at >= limite, SyncExecution.started_at >= limite),
         )
         if chave:
@@ -541,7 +542,13 @@ async def executar(execucao_id: int, chave: str, dias: int | None = None, execut
 
 
 async def registrar(chave: str, origem: str, dias: int | None = None) -> int:
-    """Confere se o job já está rodando e cria o registro 'na_fila'. Devolve o id da execução."""
+    """Cria o registro 'na_fila' do job e devolve o id; JaEmAndamento se ele já está na fila ou rodando.
+
+    A conferência antes do insert dá a resposta rápida. Quem garante é o índice único parcial
+    `uq_sync_execucao_ativa_por_job`: se dois agendadores conferirem no mesmo instante, o banco recusa o segundo.
+    """
+    from sqlalchemy.exc import IntegrityError
+
     from app.core.database import async_session
     from app.models.sync_execution import SyncExecution
 
@@ -556,7 +563,14 @@ async def registrar(chave: str, origem: str, dias: int | None = None) -> int:
                            started_at=_agora(), heartbeat_at=_agora(),
                            progresso=f"Período: últimos {dias} dias" if dias else None)
         db.add(ex)
-        await db.commit()
+        try:
+            await db.commit()
+        except IntegrityError:
+            await db.rollback()
+            ativa = await db.scalar(
+                select(SyncExecution).where(SyncExecution.source == chave, SyncExecution.status.in_(ATIVOS),
+                                            SyncExecution.origin != "celery").order_by(SyncExecution.id.desc()))
+            raise JaEmAndamento(ativa) from None
         return ex.id
 
 

@@ -45,9 +45,11 @@ na conta de um projeto pessoal.
 - Se o worker reiniciar na hora do disparo, a tarefa pode se perder ou repetir. As duas toleram isso: a
   rotina é conferida de novo na hora seguinte, e os jobs de coleta não duplicam dados
   ([ADR 001](001-chave-natural-para-deduplicar-gastos.md)).
-- Limite conhecido: `registrar()` confere e depois insere, sem trava. Se a API e o beat conferirem no mesmo
-  instante, a rotina pode entrar duas vezes na fila. A janela é pequena (15 min contra 1 h), e o dano é só
-  trabalho repetido, porque os jobs são idempotentes.
+- ~~Limite conhecido: `registrar()` confere e depois insere, sem trava.~~ Resolvido em 01/12/2026: o índice único
+  parcial `uq_sync_execucao_ativa_por_job` (migração `d4e9a1c7b2f0`) deixa só uma execução `na_fila` ou
+  `executando` por job do painel. Se a API e o beat conferirem no mesmo instante, o banco recusa o segundo
+  insert, e `registrar()` responde `JaEmAndamento`. As linhas de auditoria das tarefas do Celery
+  (`origin = 'celery'`) ficam fora do índice.
 
 ## Revisitar quando
 
