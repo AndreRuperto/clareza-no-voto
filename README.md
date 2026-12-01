@@ -80,8 +80,8 @@ A correção (`backend/app/workers/sync_gastos.py`, função `valor_gasto`):
 - um job de correção regrava no lugar os lançamentos antigos e apaga as cópias negativas que não existem na Câmara;
 - os casos estão nos testes de `backend/tests/test_gastos_sinal.py`, incluindo o caso real da API.
 
-Medição em produção em 24/11/2026: nenhum deputado com total negativo; numa amostra de 40 deputados, 2 dos
-160 totais anuais ainda negativos.
+Medição em produção em 01/12/2026: nenhum total anual negativo numa amostra fixa de 40 deputados (160 totais;
+[método e JSON bruto](docs/measurements/README.md)).
 
 ## Decisões
 
@@ -122,13 +122,13 @@ cd backend && pip install -r requirements.txt && python -m pytest -q
 cd frontend && npx tsc --noEmit -p . && npm run build
 ```
 
-O backend tem 187 testes (SQLite assíncrono em memória; as APIs externas são simuladas com `pytest-httpx`). O workflow `.github/workflows/validate-data.yml` roda os testes e o build a cada PR.
+O backend tem 190 testes (SQLite assíncrono em memória; as APIs externas são simuladas com `pytest-httpx`). O workflow `.github/workflows/validate-data.yml` roda os testes e o build a cada PR.
 
 ## Limitações conhecidas
 
-- **Gastos da Câmara de 2024 e 2025 estão incompletos em produção.** Numa amostra de 40 deputados,
-  2025 tem dados para 22 e mediana de R$ 4 mil (os outros anos ficam perto de R$ 400 mil); 2024 tem dados
-  para 31. O job de correção precisa rodar de novo até o fim.
+- **Gastos da Câmara de 2024 e 2025 estão incompletos em produção.** Numa amostra fixa de 40 deputados, 2025 está
+  completo para 4 e 2024 para 25 ([medição de 01/12](docs/measurements/README.md)). A correção que completa esses anos
+  estava rodando em 01/12; o resultado entra na mesma tabela.
 - O frontend não tem testes automatizados; as telas foram conferidas no navegador nos dois temas e a 375 px.
 - O lint do frontend tem 13 erros antigos (`react-hooks/set-state-in-effect`).
 - O CI está parado por falta de orçamento do GitHub Actions.
