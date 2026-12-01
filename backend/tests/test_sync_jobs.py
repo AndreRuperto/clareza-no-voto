@@ -97,6 +97,35 @@ async def test_nao_roda_o_mesmo_job_duas_vezes(jobs_falsos):
     assert (await _esperar_fim(r2["execucao_id"])).status == "sucesso"
 
 
+async def test_corrida_entre_dois_agendadores_registra_uma_vez_so(jobs_falsos, monkeypatch):
+    """A API e o beat conferem ao mesmo tempo, os dois veem a fila vazia: o banco deixa entrar só um."""
+    async def ninguem_rodando(chave=None):
+        return []
+
+    monkeypatch.setattr(sync_jobs, "em_andamento", ninguem_rodando)
+    primeiro = await sync_jobs.registrar("lento", "agendado")
+    with pytest.raises(sync_jobs.JaEmAndamento) as erro:
+        await sync_jobs.registrar("lento", "cron")
+    assert erro.value.execucao.id == primeiro
+    async with TestAsyncSession() as db:
+        ativas = (await db.execute(select(SyncExecution).where(
+            SyncExecution.source == "lento", SyncExecution.status.in_(sync_jobs.ATIVOS)))).scalars().all()
+    assert [e.id for e in ativas] == [primeiro]
+
+
+async def test_trava_vale_so_para_execucoes_ativas_do_painel(jobs_falsos):
+    """Execuções terminadas e as linhas de auditoria das tarefas do Celery não bloqueiam o job."""
+    async with TestAsyncSession() as db:
+        db.add_all([
+            SyncExecution(source="ok", origin="painel", status="sucesso"),
+            SyncExecution(source="ok", origin="painel", status="interrompido"),
+            SyncExecution(source="ok", origin="celery", status="executando"),
+            SyncExecution(source="ok", origin="celery", status="executando"),
+        ])
+        await db.commit()
+    assert await sync_jobs.registrar("ok", "painel")
+
+
 async def test_execucao_sem_sinal_de_vida_vira_interrompida(jobs_falsos):
     velho = datetime.now(timezone.utc) - timedelta(minutes=30)
     async with TestAsyncSession() as db:

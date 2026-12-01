@@ -1,13 +1,23 @@
 """Histórico observável de execuções de importadores."""
 from datetime import datetime, timezone
 
-from sqlalchemy import Column, DateTime, Integer, String, Text
+from sqlalchemy import Column, DateTime, Index, Integer, String, Text, text
 
 from app.core.database import Base
 
 
+# Só uma execução ativa por job do painel. A conferência em registrar() sozinha deixava passar dois agendadores
+# no mesmo instante (ADR 004); o índice faz o banco recusar o segundo. As linhas de auditoria das tarefas do
+# Celery (origin="celery") ficam de fora: tarefas com o mesmo nome podem rodar em paralelo.
+EXECUCAO_ATIVA = "status IN ('na_fila', 'executando') AND origin <> 'celery'"
+
+
 class SyncExecution(Base):
     __tablename__ = "sync_executions"
+    __table_args__ = (
+        Index("uq_sync_execucao_ativa_por_job", "source", unique=True,
+              postgresql_where=text(EXECUCAO_ATIVA), sqlite_where=text(EXECUCAO_ATIVA)),
+    )
 
     id = Column(Integer, primary_key=True)
     source = Column(String(100), nullable=False, index=True)
