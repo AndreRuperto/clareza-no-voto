@@ -40,6 +40,40 @@ def parse_gasto(raw: dict, politico_id: int) -> dict:
     }
 
 
+TENTATIVAS = 3
+
+
+class ConsultasFalharam(RuntimeError):
+    """Parte dos parlamentares ficou sem os gastos do ano porque a consulta à Câmara falhou.
+
+    Os outros já foram gravados; o erro existe para o job não terminar "ok" com buraco nos dados.
+    """
+
+    def __init__(self, ano: int, ids: list[str], total: int):
+        self.ids = ids
+        mostra = ", ".join(ids[:10]) + (" …" if len(ids) > 10 else "")
+        super().__init__(f"Gastos de {ano}: a consulta à Câmara falhou para {len(ids)} de {total} "
+                         f"parlamentares (ids na Câmara: {mostra}). Rode de novo para completar.")
+
+
+async def _get_com_tentativas(client: httpx.AsyncClient, url: str, params: dict) -> httpx.Response:
+    """A API da Câmara às vezes demora ou devolve 5xx; tenta de novo antes de desistir."""
+    for tentativa in range(1, TENTATIVAS + 1):
+        try:
+            response = await client.get(url, params=dict(params))
+            response.raise_for_status()
+            return response
+        except httpx.HTTPStatusError as e:
+            passageiro = e.response.status_code >= 500 or e.response.status_code == 429
+            if not passageiro or tentativa == TENTATIVAS:
+                raise
+        except httpx.TransportError:
+            if tentativa == TENTATIVAS:
+                raise
+        await asyncio.sleep(2 * tentativa)
+    raise AssertionError("inalcançável")
+
+
 async def fetch_gastos_deputado(id_externo: str, ano: int) -> list[dict]:
     url = f"{settings.CAMARA_API_BASE_URL}/deputados/{id_externo}/despesas"
     params = {"ano": ano, "itens": 100, "pagina": 1, "ordem": "DESC", "ordenarPor": "dataDocumento"}
@@ -47,8 +81,7 @@ async def fetch_gastos_deputado(id_externo: str, ano: int) -> list[dict]:
 
     async with httpx.AsyncClient(timeout=30.0) as client:
         while True:
-            response = await client.get(url, params=params)
-            response.raise_for_status()
+            response = await _get_com_tentativas(client, url, params)
             data = response.json()
             all_gastos.extend(data["dados"])
 
@@ -125,6 +158,7 @@ async def _sincronizar(deputados: list[tuple[int, str]], ano: int) -> tuple[int,
     from app.core.database import async_session
 
     novos = corrigidos = 0
+    falharam: list[str] = []
     async with async_session() as db:
         existentes = await _gastos_existentes(db, [pid for pid, _ in deputados], ano)
         for politico_id, id_externo in deputados:
@@ -132,6 +166,7 @@ async def _sincronizar(deputados: list[tuple[int, str]], ano: int) -> tuple[int,
                 raws = await fetch_gastos_deputado(id_externo, ano)
             except httpx.HTTPError as e:
                 logger.warning("Failed to fetch gastos for %s: %s", id_externo, e)
+                falharam.append(str(id_externo))
                 continue
             # Um parlamentar com problema não derruba o lote inteiro
             try:
@@ -144,6 +179,9 @@ async def _sincronizar(deputados: list[tuple[int, str]], ano: int) -> tuple[int,
             novos += n
             corrigidos += c
         await db.commit()
+    if falharam:
+        # depois do commit: o que deu certo fica gravado, e quem chamou fica sabendo do buraco
+        raise ConsultasFalharam(ano, falharam, len(deputados))
     return novos, corrigidos
 
 
