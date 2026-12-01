@@ -80,8 +80,8 @@ A correção (`backend/app/workers/sync_gastos.py`, função `valor_gasto`):
 - um job de correção regrava no lugar os lançamentos antigos e apaga as cópias negativas que não existem na Câmara;
 - os casos estão nos testes de `backend/tests/test_gastos_sinal.py`, incluindo o caso real da API.
 
-Medição em produção em 01/12/2026: nenhum total anual negativo numa amostra fixa de 40 deputados (160 totais;
-[método e JSON bruto](docs/measurements/README.md)).
+Medição em produção em 01/12/2026, depois do job de correção: numa amostra fixa de 40 deputados, 2024 e 2025 completos para
+39 e 38 (antes, 25 e 4), e 1 dos 160 totais anuais negativo ([método, JSON bruto e o caso](docs/measurements/README.md)).
 
 ## Decisões
 
@@ -126,9 +126,9 @@ O backend tem 190 testes (SQLite assíncrono em memória; as APIs externas são 
 
 ## Limitações conhecidas
 
-- **Gastos da Câmara de 2024 e 2025 estão incompletos em produção.** Numa amostra fixa de 40 deputados, 2025 está
-  completo para 4 e 2024 para 25 ([medição de 01/12](docs/measurements/README.md)). A correção que completa esses anos
-  estava rodando em 01/12; o resultado entra na mesma tabela.
+- **Dois lançamentos iguais no mesmo dia viram um.** A chave natural dos gastos (ADR 001) junta lançamentos com a
+  mesma data, valor e CNPJ; na amostra, um deputado tem total de 2024 diferente do da Câmara por isso
+  ([medição de 01/12](docs/measurements/README.md)).
 - O frontend não tem testes automatizados; as telas foram conferidas no navegador nos dois temas e a 375 px.
 - O lint do frontend tem 13 erros antigos (`react-hooks/set-state-in-effect`).
 - O CI está parado por falta de orçamento do GitHub Actions.
