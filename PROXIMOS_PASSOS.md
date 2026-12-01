@@ -38,6 +38,12 @@ Repaginação visual a partir da prancha **Identidade e sistema de design**
 
 ## Próximos passos
 
+- [ ] **01/12: gastos de 2025 ainda incompletos** (mesma amostra de 40): 2023 39/40 (mediana R$ 443 mil), 2024 37/40
+      (R$ 351 mil), **2025 20/40 (R$ 24 mil)**, 2026 40/40. A Câmara tem de 300 a 600 lançamentos de 2025 para os que
+      faltam: o job pulava em silêncio a consulta que falhava. PR #51: tenta 3 vezes e o job passa a terminar com erro
+      listando quem ficou sem dados. André rodou o job de correção em 01/12; medir de novo.
+      Testes que já falham na `main`: `test_worker_runtime::test_celery_redis_transport_accepts_installed_client`
+      e `test_data_quality::test_elected_import_scope_preview_limit_and_rerun`.
 - [ ] **Gastos da Câmara de 2024 e 2025 incompletos em produção** (medido em 24/11/2026, amostra de 40
       deputados): 2025 tem dados para 22, com mediana de R$ 4 mil, contra cerca de R$ 400 mil dos outros
       anos; 2024 tem dados para 31. O sinal já está certo (nenhum deputado com total negativo). Rodar o job
