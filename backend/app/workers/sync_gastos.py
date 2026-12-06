@@ -1,5 +1,7 @@
 import asyncio
+import hashlib
 import logging
+from collections import Counter
 from datetime import date
 
 import httpx
@@ -28,7 +30,12 @@ def valor_gasto(raw: dict) -> float:
     return round(float(doc) - float(raw.get("valorGlosa") or 0), 2)
 
 
+def _texto(v) -> str | None:
+    return None if v in (None, "") else str(v)
+
+
 def parse_gasto(raw: dict, politico_id: int) -> dict:
+    parcela = raw.get("parcela")
     return {
         "politico_id": politico_id,
         "data": date.fromisoformat(raw["dataDocumento"].split("T")[0]) if raw.get("dataDocumento") else None,
@@ -37,7 +44,41 @@ def parse_gasto(raw: dict, politico_id: int) -> dict:
         "fornecedor": raw.get("nomeFornecedor"),
         "cnpj_fornecedor": raw.get("cnpjCpfFornecedor"),
         "documento_url": raw.get("urlDocumento"),
+        "cod_documento": _texto(raw.get("codDocumento")),
+        "cod_lote": _texto(raw.get("codLote")),
+        "parcela": int(parcela) if parcela is not None else None,
+        "num_documento": _texto(raw.get("numDocumento")),
     }
+
+
+def _base_lancamento(raw: dict) -> str:
+    """Tudo o que a Câmara publica para identificar o lançamento.
+
+    `codDocumento` + `parcela` sozinhos não bastam: a compensação de uma passagem sai com o mesmo
+    código do bilhete, e há lançamentos com código 0 (ADR 005).
+    """
+    partes = (
+        raw.get("codDocumento"), raw.get("codLote"), raw.get("parcela"), raw.get("numDocumento"),
+        raw.get("dataDocumento"), raw.get("valorDocumento"), raw.get("valorGlosa"),
+        raw.get("ano"), raw.get("mes"), raw.get("cnpjCpfFornecedor"), raw.get("tipoDespesa"),
+    )
+    return "|".join("" if p is None else str(p) for p in partes)
+
+
+def ids_lancamento(raws: list[dict]) -> list[str]:
+    """Um id por lançamento, na ordem de `raws`.
+
+    Lançamentos idênticos em tudo (três passagens iguais no mesmo dia, por exemplo) são reais e
+    contam separados: cada um recebe o número da sua ocorrência. Como são idênticos, não importa
+    qual fica com qual número, e o id não muda entre rodadas.
+    """
+    vistos: Counter[str] = Counter()
+    ids = []
+    for raw in raws:
+        h = hashlib.sha1(_base_lancamento(raw).encode("utf-8")).hexdigest()[:40]
+        ids.append(f"{h}:{vistos[h]}")
+        vistos[h] += 1
+    return ids
 
 
 TENTATIVAS = 3
@@ -97,61 +138,134 @@ Chave = tuple[int, date, float, str | None]
 
 
 def _chave(politico_id: int, data: date, valor: float, cnpj: str | None) -> Chave:
+    """Chave antiga (ADR 001), usada só para adotar linhas gravadas antes do id_lancamento."""
     return (politico_id, data, round(float(valor), 2), cnpj)
 
 
-async def _gastos_existentes(db, politico_ids: list[int], ano: int) -> dict[Chave, int]:
-    """Gastos já gravados perto do ano, por chave (politico, data, valor, cnpj) → id.
+CAMPOS_ATUALIZAVEIS = ("data", "valor", "categoria", "fornecedor", "cnpj_fornecedor", "documento_url",
+                       "cod_documento", "cod_lote", "parcela", "num_documento", "ano_competencia",
+                       "id_lancamento")
 
-    A API filtra pelo ano da despesa, mas a data gravada é a do documento: uma nota de dezembro
-    pode sair no ano seguinte. Por isso o mapa cobre também o ano anterior e o seguinte; sem isso
-    o job tentava inserir de novo lançamentos que já estavam gravados (UniqueViolation).
+
+def _igual(a, b) -> bool:
+    if isinstance(a, float) or isinstance(b, float):
+        return a is not None and b is not None and round(float(a), 2) == round(float(b), 2)
+    return a == b
+
+
+def _lancamentos(raws: list[dict], politico_id: int, ano: int) -> list[dict]:
+    lancamentos = []
+    for raw, id_lanc in zip(raws, ids_lancamento(raws)):
+        p = parse_gasto(raw, politico_id)
+        if not p["valor"]:
+            continue
+        ano_comp = int(raw.get("ano") or ano)
+        if p["data"] is None:
+            # Sem data do documento (acontece em telefonia): vale o mês de competência
+            mes = int(raw.get("mes") or 1)
+            p["data"] = date(ano_comp, mes, 1)
+        p["ano_competencia"] = ano_comp
+        p["id_lancamento"] = id_lanc
+        lancamentos.append(p)
+    return lancamentos
+
+
+async def _gravar_gastos(db, politico_id: int, ano: int, raws: list[dict]) -> tuple[int, int]:
+    """Deixa os gastos de um parlamentar num ano igual ao que a Câmara publica, sem apagar a ficha.
+
+    Tudo acontece na transação de quem chama: quem lê a ficha vê o estado antigo ou o novo, nunca zero.
+    - lançamento já gravado (mesmo id_lancamento): atualiza no lugar, mantendo `flag_atipico`;
+    - linha antiga sem id (gravada pela chave da ADR 001): é adotada pela chave antiga, ou pela chave
+      com o sinal invertido (correção da ADR 002);
+    - lançamento novo: insere;
+    - lançamento gravado que a Câmara não publica mais naquele ano: apaga.
+    Só toca em linhas da Câmara; gastos do Senado do mesmo parlamentar ficam como estão.
+    Devolve (novos, corrigidos), onde corrigidos inclui valores mudados e linhas apagadas.
     """
     from app.models.gasto import Gasto
 
-    if not politico_ids:
-        return {}
-    rows = (await db.execute(
-        select(Gasto.id, Gasto.politico_id, Gasto.data, Gasto.valor, Gasto.cnpj_fornecedor).where(
-            Gasto.politico_id.in_(politico_ids),
+    lancamentos = _lancamentos(raws, politico_id, ano)
+
+    colunas = [getattr(Gasto, c) for c in CAMPOS_ATUALIZAVEIS]
+    com_id = {
+        r.id_lancamento: (r.id, {c: getattr(r, c) for c in CAMPOS_ATUALIZAVEIS})
+        for r in (await db.execute(
+            select(Gasto.id, *colunas).where(
+                Gasto.politico_id == politico_id,
+                Gasto.ano_competencia == ano,
+                Gasto.id_lancamento.isnot(None),
+            )
+        )).all()
+    }
+    # Linhas antigas: a API filtra pelo ano da despesa, mas a data é a do documento, que pode cair
+    # no ano anterior ou no seguinte (PR #39)
+    legadas: dict[Chave, list[int]] = {}
+    for r in (await db.execute(
+        select(Gasto.id, Gasto.data, Gasto.valor, Gasto.cnpj_fornecedor).where(
+            Gasto.politico_id == politico_id,
+            Gasto.id_lancamento.is_(None),
             Gasto.data >= date(ano - 1, 1, 1),
             Gasto.data <= date(ano + 1, 12, 31),
-        )
-    )).all()
-    return {_chave(r.politico_id, r.data, r.valor, r.cnpj_fornecedor): r.id for r in rows}
+        ).order_by(Gasto.id)
+    )).all():
+        legadas.setdefault(_chave(politico_id, r.data, r.valor, r.cnpj_fornecedor), []).append(r.id)
 
-
-async def _gravar_gastos(db, politico_id: int, raws: list[dict], existentes: dict[Chave, int]) -> tuple[int, int]:
-    """Insere os gastos novos e corrige no lugar os que estavam gravados com o sinal trocado.
-
-    Devolve (novos, corrigidos). Só toca em linhas que batem com um lançamento da Câmara,
-    então gastos do Senado do mesmo parlamentar ficam como estão.
-    """
-    from app.models.gasto import Gasto
-
+    chaves_da_camara = Counter(
+        _chave(politico_id, p["data"], p["valor"], p["cnpj_fornecedor"]) for p in lancamentos
+    )
     novos = corrigidos = 0
-    lancamentos = [p for p in (parse_gasto(raw, politico_id) for raw in raws) if p["data"] and p["valor"]]
-    chaves_da_camara = {_chave(politico_id, p["data"], p["valor"], p["cnpj_fornecedor"]) for p in lancamentos}
-    for parsed in lancamentos:
-        chave = _chave(politico_id, parsed["data"], parsed["valor"], parsed["cnpj_fornecedor"])
-        invertida = _chave(politico_id, parsed["data"], -parsed["valor"], parsed["cnpj_fornecedor"])
-        if chave in existentes:
-            # Cópia negativa que sobrou de uma rodada anterior: a Câmara não tem esse lançamento negativo
-            if parsed["valor"] > 0 and invertida in existentes and invertida not in chaves_da_camara:
-                await db.execute(delete(Gasto).where(Gasto.id == existentes.pop(invertida)))
-                corrigidos += 1
+    vistos: set[str] = set()
+    adotadas: set[Chave] = set()
+    for p in lancamentos:
+        vistos.add(p["id_lancamento"])
+        valores = {k: p[k] for k in CAMPOS_ATUALIZAVEIS}
+        if p["id_lancamento"] in com_id:
+            gasto_id, atual = com_id[p["id_lancamento"]]
+            mudou = {k: v for k, v in valores.items() if not _igual(atual[k], v)}
+            if mudou:  # quase sempre vazio: a rotina diária não reescreve o ano inteiro
+                await db.execute(update(Gasto).where(Gasto.id == gasto_id).values(**mudou))
+                corrigidos += "valor" in mudou
             continue
-        if invertida in existentes and invertida not in chaves_da_camara:
-            gasto_id = existentes.pop(invertida)
-            await db.execute(update(Gasto).where(Gasto.id == gasto_id).values(valor=parsed["valor"]))
-            existentes[chave] = gasto_id
+        chave = _chave(politico_id, p["data"], p["valor"], p["cnpj_fornecedor"])
+        invertida = _chave(politico_id, p["data"], -p["valor"], p["cnpj_fornecedor"])
+        if legadas.get(chave):
+            await db.execute(update(Gasto).where(Gasto.id == legadas[chave].pop(0)).values(**valores))
+            adotadas.add(chave)
+            continue
+        # Linha antiga com o sinal trocado (ADR 002), desde que a Câmara não tenha esse lançamento negativo
+        if legadas.get(invertida) and invertida not in chaves_da_camara:
+            await db.execute(update(Gasto).where(Gasto.id == legadas[invertida].pop(0)).values(**valores))
+            adotadas.add(chave)
             corrigidos += 1
             continue
-        gasto = Gasto(**parsed)
-        db.add(gasto)
-        existentes[chave] = 0  # id só existe depois do flush; basta marcar como gravado
+        db.add(Gasto(**p))
         novos += 1
+
+    # Cópia negativa que sobrou de uma rodada antiga ao lado da positiva certa
+    for chave, ids in legadas.items():
+        positiva = _chave(politico_id, chave[1], -chave[2], chave[3])
+        if ids and chave[2] < 0 and chave not in chaves_da_camara and positiva in adotadas:
+            await db.execute(delete(Gasto).where(Gasto.id.in_(ids)))
+            corrigidos += len(ids)
+
+    sumiram = [gasto_id for id_lanc, (gasto_id, _) in com_id.items() if id_lanc not in vistos]
+    if sumiram:
+        await db.execute(delete(Gasto).where(Gasto.id.in_(sumiram)))
+        corrigidos += len(sumiram)
     return novos, corrigidos
+
+
+class GravacaoFalhou(RuntimeError):
+    """O banco recusou os gastos de parte dos parlamentares (restrição violada).
+
+    Os outros já foram gravados; o erro existe para o job não terminar "ok" com dado faltando.
+    """
+
+    def __init__(self, ano: int, ids: list[str], total: int):
+        self.ids = ids
+        mostra = ", ".join(ids[:10]) + (" …" if len(ids) > 10 else "")
+        super().__init__(f"Gastos de {ano}: o banco recusou a gravação de {len(ids)} de {total} "
+                         f"parlamentares (ids na Câmara: {mostra}).")
 
 
 async def _sincronizar(deputados: list[tuple[int, str]], ano: int) -> tuple[int, int]:
@@ -159,8 +273,8 @@ async def _sincronizar(deputados: list[tuple[int, str]], ano: int) -> tuple[int,
 
     novos = corrigidos = 0
     falharam: list[str] = []
+    recusados: list[str] = []
     async with async_session() as db:
-        existentes = await _gastos_existentes(db, [pid for pid, _ in deputados], ano)
         for politico_id, id_externo in deputados:
             try:
                 raws = await fetch_gastos_deputado(id_externo, ano)
@@ -168,20 +282,23 @@ async def _sincronizar(deputados: list[tuple[int, str]], ano: int) -> tuple[int,
                 logger.warning("Failed to fetch gastos for %s: %s", id_externo, e)
                 falharam.append(str(id_externo))
                 continue
-            # Um parlamentar com problema não derruba o lote inteiro
+            # Um parlamentar com problema não derruba o lote inteiro, mas o job termina com falha
             try:
                 async with db.begin_nested():
-                    n, c = await _gravar_gastos(db, politico_id, raws, existentes)
+                    n, c = await _gravar_gastos(db, politico_id, ano, raws)
                     await db.flush()
             except IntegrityError as e:
-                logger.warning("Gastos de %s (%d) não gravados: %s", id_externo, ano, e.orig)
+                logger.error("Gastos de %s (%d) não gravados: %s", id_externo, ano, e.orig)
+                recusados.append(str(id_externo))
                 continue
             novos += n
             corrigidos += c
         await db.commit()
+    # depois do commit: o que deu certo fica gravado, e quem chamou fica sabendo do buraco
     if falharam:
-        # depois do commit: o que deu certo fica gravado, e quem chamou fica sabendo do buraco
         raise ConsultasFalharam(ano, falharam, len(deputados))
+    if recusados:
+        raise GravacaoFalhou(ano, recusados, len(deputados))
     return novos, corrigidos
 
 
