@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
-import { Receipt, AlertTriangle, FileText } from "lucide-react";
-import { fetchGastos } from "@/lib/api";
+import { Receipt, AlertTriangle, FileText, ChevronLeft, ChevronRight } from "lucide-react";
+import { fetchGastos, type Pagina } from "@/lib/api";
+
+const POR_PAGINA = 50;
 
 interface Gasto {
   id: number;
@@ -13,6 +15,14 @@ interface Gasto {
   fornecedor: string;
   flag_atipico?: boolean;
   documento_url?: string | null;
+}
+
+interface ResumoGastos {
+  quantidade: number;
+  valor_total: number;
+  mediana: number | null;
+  meses_com_gasto: number;
+  por_categoria: { categoria: string | null; valor: number }[];
 }
 
 const reais = (v: number) =>
@@ -27,25 +37,37 @@ export function nomeCategoria(cat: string): string {
 }
 
 export function TabGastos({ politicoId }: { politicoId: number }) {
-  const [data, setData] = useState<Gasto[]>([]);
+  const [pagina, setPagina] = useState(1);
+  const [data, setData] = useState<Pagina<Gasto, ResumoGastos> | null>(null);
   const [loading, setLoading] = useState(true);
+  const [erro, setErro] = useState(false);
 
   useEffect(() => {
     setLoading(true);
-    fetchGastos(politicoId)
+    setErro(false);
+    fetchGastos(politicoId, pagina, POR_PAGINA)
       .then(setData)
-      .catch(() => {})
+      .catch(() => setErro(true))
       .finally(() => setLoading(false));
-  }, [politicoId]);
+  }, [politicoId, pagina]);
 
-  if (loading)
+  if (loading && !data)
     return (
       <div className="py-12 text-center text-muted-foreground animate-pulse-soft">
         Carregando gastos...
       </div>
     );
 
-  if (data.length === 0)
+  if (erro && !data)
+    return (
+      <EmptyState
+        icon={Receipt}
+        title="Não deu para carregar os gastos"
+        description="A consulta falhou. Tente de novo em alguns minutos."
+      />
+    );
+
+  if (!data || data.total === 0)
     return (
       <EmptyState
         icon={Receipt}
@@ -54,32 +76,40 @@ export function TabGastos({ politicoId }: { politicoId: number }) {
       />
     );
 
-  const total = data.reduce((s, g) => s + g.valor, 0);
-  const months = new Set(data.map((g) => g.data?.substring(0, 7))).size || 1;
-  const monthlyAvg = total / months;
-
-  // Category breakdown
-  const byCategory: Record<string, number> = {};
-  for (const g of data) {
-    const cat = g.categoria ? nomeCategoria(g.categoria) : "Outros";
-    byCategory[cat] = (byCategory[cat] || 0) + g.valor;
-  }
-  const categories = Object.entries(byCategory).sort((a, b) => b[1] - a[1]);
+  const { resumo } = data;
+  const monthlyAvg = resumo.valor_total / (resumo.meses_com_gasto || 1);
+  const categories: [string, number][] = resumo.por_categoria.map((c) => [
+    c.categoria ? nomeCategoria(c.categoria) : "Outros",
+    c.valor,
+  ]);
   const maxCatValue = categories.length > 0 ? categories[0][1] : 1;
+  const totalPaginas = Math.ceil(data.total / POR_PAGINA);
+  const inteiro = new Intl.NumberFormat("pt-BR");
 
   return (
     <div className="space-y-6">
-      {/* Summary */}
+      {/* Resumo de todos os gastos, não só da página */}
       <div className="rounded-xl border border-muted/40 bg-card p-5">
+        <p className="text-sm text-muted-foreground">Total da cota registrado</p>
         <p className="text-3xl font-extrabold tracking-tight text-foreground tabular-nums">
-          {reais(total)}
+          {reais(resumo.valor_total)}
         </p>
-        <p className="text-sm text-muted-foreground mt-1">
-          Média por mês com gasto:{" "}
-          <span className="font-semibold text-foreground tabular-nums whitespace-nowrap">
-            {reais(monthlyAvg)}
-          </span>
-        </p>
+        <dl className="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
+          <div>
+            <dt className="text-muted-foreground">Despesas</dt>
+            <dd className="font-semibold text-foreground tabular-nums">{inteiro.format(resumo.quantidade)}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Mediana por despesa</dt>
+            <dd className="font-semibold text-foreground tabular-nums whitespace-nowrap">
+              {resumo.mediana != null ? reais(resumo.mediana) : "—"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Média por mês com gasto</dt>
+            <dd className="font-semibold text-foreground tabular-nums whitespace-nowrap">{reais(monthlyAvg)}</dd>
+          </div>
+        </dl>
       </div>
 
       {/* Category breakdown with visual bars */}
@@ -125,7 +155,7 @@ export function TabGastos({ politicoId }: { politicoId: number }) {
               </tr>
             </thead>
             <tbody>
-              {data.map((g, i) => (
+              {data.itens.map((g, i) => (
                 <tr
                   key={g.id}
                   className={`border-b border-muted/20 transition-colors hover:bg-muted/10 ${
@@ -166,6 +196,30 @@ export function TabGastos({ politicoId }: { politicoId: number }) {
           </table>
         </div>
       </div>
+
+      {totalPaginas > 1 && (
+        <nav aria-label="Páginas de gastos" className="flex items-center justify-center gap-2">
+          <button
+            onClick={() => setPagina((p) => Math.max(1, p - 1))}
+            disabled={pagina === 1 || loading}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium border border-muted/40 hover:bg-muted/20 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          >
+            <ChevronLeft aria-hidden className="w-4 h-4" />
+            Anterior
+          </button>
+          <span className="text-sm text-muted-foreground tabular-nums px-3">
+            {pagina} de {totalPaginas}
+          </span>
+          <button
+            onClick={() => setPagina((p) => Math.min(totalPaginas, p + 1))}
+            disabled={pagina === totalPaginas || loading}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium border border-muted/40 hover:bg-muted/20 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          >
+            Próxima
+            <ChevronRight aria-hidden className="w-4 h-4" />
+          </button>
+        </nav>
+      )}
     </div>
   );
 }

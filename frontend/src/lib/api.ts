@@ -87,9 +87,20 @@ export const fetchMunicipios = (uf: string) => apiFetch(`/municipios?uf=${uf}`);
 export const fetchVereadoresCountByState = (): Promise<Record<string, number>> => apiFetch("/vereadores/count-by-state");
 
 // Politico sub-resources
-export const fetchVotacoes = (id: number) => apiFetch(`/politicos/${id}/votacoes`);
-export const fetchGastos = (id: number) => apiFetch(`/politicos/${id}/gastos`);
-export const fetchPresenca = (id: number) => apiFetch(`/politicos/${id}/presenca`);
+/** Resposta paginada das rotas da ficha: uma página de itens e o resumo de todos. */
+export interface Pagina<T, R> {
+  itens: T[];
+  total: number;
+  page: number;
+  per_page: number;
+  resumo: R;
+}
+export const fetchVotacoes = (id: number, page = 1, perPage = 20) =>
+  apiFetch(`/politicos/${id}/votacoes?page=${page}&per_page=${perPage}`);
+export const fetchGastos = (id: number, page = 1, perPage = 50) =>
+  apiFetch(`/politicos/${id}/gastos?page=${page}&per_page=${perPage}`);
+export const fetchPresenca = (id: number, page = 1, perPage = 1000) =>
+  apiFetch(`/politicos/${id}/presenca?page=${page}&per_page=${perPage}`);
 export const fetchPromessas = (id: number) => apiFetch(`/politicos/${id}/promessas`);
 export const fetchEtica = (id: number) => apiFetch(`/politicos/${id}/etica`);
 export const fetchIndicadores = (id: number) => apiFetch(`/politicos/${id}/indicadores`);

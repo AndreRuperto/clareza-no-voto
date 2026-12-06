@@ -22,3 +22,19 @@ class VotoPoliticoResponse(BaseModel):
     voto: str
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class VotoNaVotacao(VotacaoResponse):
+    voto: str | None = None
+
+
+class ResumoVotos(BaseModel):
+    por_voto: dict[str, int]
+
+
+class PaginaVotacoes(BaseModel):
+    itens: list[VotoNaVotacao]
+    total: int
+    page: int
+    per_page: int
+    resumo: ResumoVotos

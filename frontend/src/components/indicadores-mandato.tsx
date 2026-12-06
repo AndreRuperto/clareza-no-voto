@@ -66,8 +66,13 @@ function textoBruto(ind: Indicador, nomeCasa: string): string {
       return `Presente em ${d(ind, "presencas")} de ${d(ind, "sessoes")} sessões.${mediana}`;
     case "uso_cota":
       return `Gastou ${moeda.format(d(ind, "gasto"))} de ${moeda.format(d(ind, "teto_periodo"))} disponíveis.${mediana}`;
-    case "gastos_atipicos":
-      return `${num.format(ind.valor ?? 0)} despesas, somando ${moeda.format(d(ind, "valor_total"))}.${mediana}`;
+    case "gastos_atipicos": {
+      // Só as despesas fora do padrão: "0" aqui não quer dizer que não houve gasto
+      const n = ind.valor ?? 0;
+      if (n === 0) return `Nenhuma despesa fora do padrão no período.${mediana}`;
+      const rotulo = n === 1 ? "1 despesa fora do padrão" : `${num.format(n)} despesas fora do padrão`;
+      return `${rotulo}, somando ${moeda.format(d(ind, "valor_total"))}.${mediana}`;
+    }
     case "fidelidade_partido":
     case "alinhamento_governo":
       return `Votou igual à orientação em ${d(ind, "votos_iguais")} de ${d(ind, "votos_comparaveis")} votações.${mediana}`;

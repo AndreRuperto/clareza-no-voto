@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { VotosBar, ResultadoBadge } from "@/components/votos-bar";
 import { EmptyState } from "@/components/empty-state";
-import { fetchVotacoes } from "@/lib/api";
+import { fetchVotacoes, type Pagina } from "@/lib/api";
 import { VOTO_CONFIG, parseDescricao, formatDate } from "@/lib/votacao-utils";
 import { Vote, ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -20,27 +20,31 @@ interface Votacao {
   voto?: string;
 }
 
+interface ResumoVotos {
+  por_voto: { sim: number; nao: number; abstencao: number; outro: number };
+}
+
 export function TabVotacoes({ politicoId }: { politicoId: number }) {
-  const [data, setData] = useState<Votacao[]>([]);
+  const [pagina, setPagina] = useState<Pagina<Votacao, ResumoVotos> | null>(null);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
 
   useEffect(() => {
     setLoading(true);
-    fetchVotacoes(politicoId)
-      .then(setData)
+    fetchVotacoes(politicoId, page, PER_PAGE)
+      .then(setPagina)
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, [politicoId]);
+  }, [politicoId, page]);
 
-  if (loading)
+  if (loading && !pagina)
     return (
       <div className="py-12 text-center text-muted-foreground animate-pulse-soft">
         Carregando votações...
       </div>
     );
 
-  if (data.length === 0)
+  if (!pagina || pagina.total === 0)
     return (
       <EmptyState
         icon={Vote}
@@ -49,16 +53,10 @@ export function TabVotacoes({ politicoId }: { politicoId: number }) {
       />
     );
 
-  // Compute summary counts
-  const voteCounts = { sim: 0, nao: 0, abstencao: 0, outro: 0 };
-  for (const v of data) {
-    const k = v.voto?.toLowerCase() || "";
-    if (k === "sim") voteCounts.sim++;
-    else if (k === "nao" || k === "não") voteCounts.nao++;
-    else if (k === "abstencao" || k === "abstenção") voteCounts.abstencao++;
-    else voteCounts.outro++;
-  }
-  const totalVotos = data.length;
+  // Contagem de todos os votos (vem do servidor), não só da página
+  const voteCounts = pagina.resumo.por_voto;
+  const totalVotos = pagina.total;
+  const data = pagina.itens;
 
   return (
     <div className="space-y-4">
@@ -110,7 +108,7 @@ export function TabVotacoes({ politicoId }: { politicoId: number }) {
       </div>
 
       {/* Votacao cards (paginated) */}
-      {data.slice((page - 1) * PER_PAGE, page * PER_PAGE).map((v, i) => {
+      {data.map((v) => {
         const votoKey = v.voto?.toLowerCase() || "";
         const config = VOTO_CONFIG[votoKey];
         const Icon = config?.icon;
@@ -162,13 +160,13 @@ export function TabVotacoes({ politicoId }: { politicoId: number }) {
       })}
 
       {/* Pagination */}
-      {data.length > PER_PAGE && (() => {
-        const totalPages = Math.ceil(data.length / PER_PAGE);
+      {totalVotos > PER_PAGE && (() => {
+        const totalPages = Math.ceil(totalVotos / PER_PAGE);
         return (
           <div className="flex items-center justify-center gap-2 pt-4">
             <button
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page === 1}
+              disabled={page === 1 || loading}
               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium border border-muted/40 hover:bg-muted/20 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
@@ -179,7 +177,7 @@ export function TabVotacoes({ politicoId }: { politicoId: number }) {
             </span>
             <button
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={page === totalPages}
+              disabled={page === totalPages || loading}
               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium border border-muted/40 hover:bg-muted/20 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               Próximo
