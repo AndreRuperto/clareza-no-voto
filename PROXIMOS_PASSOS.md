@@ -1,6 +1,6 @@
 # Próximos passos
 
-Atualizado em 06/12/2026 · branch `fix/legadas-orfas`
+Atualizado em 06/12/2026 · branch `docs/medicao-pos-reprocesso`
 
 ## 06/12/2026: execução #52 e duplicatas de 2026
 
@@ -19,8 +19,16 @@ sobraram 0 linhas em 2023 e 2024, 1 em 2025 e 2.751 em 2026.
       97 sem nada igual; 7 com o mesmo valor noutro dia e outro `codDocumento`). Caso visível: Julia Zanatta 2026
       tem R$ 10.693,50 a mais que a Câmara. Branch `fix/legadas-orfas`: reprocesso sem erro retira as linhas
       antigas que sobraram; `limpar_gastos_duplicados.py --orfas --copia <arquivo> --aplicar` para a limpeza de agora.
-- [ ] Com o ok do André: merge e limpeza das 160 (com cópia em JSON antes).
-- [ ] Recalcular `flag_atipico`; `scripts/medir_producao.py`.
+- [x] #60 mergeado e as 160 apagadas em produção (cópia em `Documentosackups-clareza6-12-06-gastos-orfas-160.json`,
+      fora do repositório). Linhas da Câmara sem `id_lancamento` desde 2023: 0. Julia Zanatta 2026 e Carlos Gomes 2024
+      iguais à Câmara.
+- [x] `scripts/medir_producao.py` (`docs/measurements/2026-12-06-2206-depois-do-reprocesso.json`): nenhum total anual
+      negativo na amostra; 2024 e 2026 completos para os 40; ficha de gastos p50 302 ms.
+- [ ] **`flag_atipico` nunca foi calculado**: nenhum código preenche a coluna e em produção ela é falsa em todos os
+      gastos; o indicador "Gastos fora do padrão" mostra zero para todos. Decidir: definir a regra e calcular, ou
+      marcar o indicador como indisponível até lá.
+- [ ] Gastos com data impossível vindos da Câmara (anos 202, 204, 1965…): poucas linhas; decidir se ficam ou se a carga
+      as recusa.
 
 ## 06/12/2026: reprocesso dos gastos em produção (execução #51) e correção
 

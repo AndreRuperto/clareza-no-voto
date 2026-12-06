@@ -40,7 +40,8 @@ async def main() -> None:
         soma, deps = (await db.execute(
             select(func.sum(Gasto.valor), func.count(func.distinct(Gasto.politico_id))).where(Gasto.id.in_(ids))
         )).one()
-        print(f"{len(ids)} linhas duplicadas, {deps} parlamentares, R$ {float(soma):,.2f}")
+        tipo = "linhas antigas sem lançamento publicado" if args.orfas else "linhas duplicadas"
+        print(f"{len(ids)} {tipo}, {deps} parlamentares, R$ {float(soma):,.2f}")
         if not args.aplicar:
             print("Nada apagado (rode com --aplicar).")
             return
