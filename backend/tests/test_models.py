@@ -69,3 +69,23 @@ def test_models_init_exports():
     )
     assert Politico is not None
     assert usuario_politico_seguido is not None
+
+
+async def test_voto_repetido_na_mesma_votacao_e_recusado(db_session):
+    from datetime import date
+
+    import pytest
+    from sqlalchemy.exc import IntegrityError
+
+    from app.models.politico import Politico
+    from app.models.votacao import Votacao, VotoPolitico
+
+    p = Politico(nome="Dep", cargo_atual="deputado")
+    v = Votacao(data=date(2024, 1, 1), casa="camara")
+    db_session.add_all([p, v])
+    await db_session.flush()
+    db_session.add(VotoPolitico(politico_id=p.id, votacao_id=v.id, voto="Sim"))
+    await db_session.flush()
+    db_session.add(VotoPolitico(politico_id=p.id, votacao_id=v.id, voto="Não"))
+    with pytest.raises(IntegrityError):
+        await db_session.flush()
