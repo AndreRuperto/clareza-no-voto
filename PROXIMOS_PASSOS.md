@@ -1,6 +1,6 @@
 # Próximos passos
 
-Atualizado em 06/12/2026 · branch `docs/medicao-pos-reprocesso`
+Atualizado em 06/12/2026 · branch `feat/gastos-fora-do-padrao` (empilhada no #61)
 
 ## 06/12/2026: execução #52 e duplicatas de 2026
 
@@ -24,9 +24,10 @@ sobraram 0 linhas em 2023 e 2024, 1 em 2025 e 2.751 em 2026.
       iguais à Câmara.
 - [x] `scripts/medir_producao.py` (`docs/measurements/2026-12-06-2206-depois-do-reprocesso.json`): nenhum total anual
       negativo na amostra; 2024 e 2026 completos para os 40; ficha de gastos p50 302 ms.
-- [ ] **`flag_atipico` nunca foi calculado**: nenhum código preenche a coluna e em produção ela é falsa em todos os
-      gastos; o indicador "Gastos fora do padrão" mostra zero para todos. Decidir: definir a regra e calcular, ou
-      marcar o indicador como indisponível até lá.
+- [x] **`flag_atipico` nunca foi calculado** (falso em todos os gastos de produção). Regra nova na ADR 006: entre as 1%
+      maiores da mesma categoria, Casa e ano (grupos com 100+ despesas, só positivos); recalculada no fim da carga de
+      gastos e do reprocesso. Em produção, só leitura: 8.728 marcadas, R$ 86,5 mi, 631 parlamentares, consulta de 3,3 s.
+- [ ] Depois do merge e do deploy: rodar a marcação uma vez (`marcar_atipicos()`) sem esperar a rotina da madrugada.
 - [ ] Gastos com data impossível vindos da Câmara (anos 202, 204, 1965…): poucas linhas; decidir se ficam ou se a carga
       as recusa.
 

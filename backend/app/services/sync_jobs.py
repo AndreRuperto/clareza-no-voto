@@ -149,6 +149,13 @@ async def _gastos(p: Passos):
         await p(f"Gastos da Câmara: deputados {off + 1}–{min(off + 50, total)} de {total}",
                 lambda off=off: _sync_gastos_batch(offset=off, limit=50))
     await p("Gastos do Senado", lambda: _sync_gastos_senado(ano=date.today().year))
+    await _marcar_atipicos(p)
+
+
+async def _marcar_atipicos(p: Passos):
+    from app.services.gastos_atipicos import marcar_atipicos
+
+    await p("Marcar gastos fora do padrão", marcar_atipicos)
 
 
 PARLAMENTARES = ("deputado", "senador")
@@ -394,6 +401,7 @@ async def job_gastos_sinal(progresso: Progresso, dias: int | None = None) -> dic
 
         await p("Retirar linhas antigas que a Câmara não publica mais",
                 lambda: retirar_legadas_orfas(INICIO_MANDATO))
+    await _marcar_atipicos(p)
     return p.resultado()
 
 
