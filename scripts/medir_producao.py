@@ -13,6 +13,8 @@ O que mede:
   menos que isso são notas de dezembro que caíram no ano seguinte, não o ano em si);
 - mediana do total anual entre quem tem o ano completo e quantos totais anuais são negativos;
 - tempo de resposta da ficha de gastos (`/politicos/{id}/gastos`): p50 e p95 das chamadas da amostra.
+  Até 06/12/2026 a rota devolvia todos os gastos; depois, a primeira página (50) com o resumo de todos.
+  Os tempos de antes e de depois não são comparáveis.
 """
 from __future__ import annotations
 
@@ -63,13 +65,21 @@ def medir(api: str, tamanho: int) -> dict:
 
     por_deputado, tempos = [], []
     for d in amostra:
-        gastos, ms = _get(api, f"/politicos/{d['id']}/gastos")
+        corpo, ms = _get(api, f"/politicos/{d['id']}/gastos")
         tempos.append(ms)
         lanc, soma = collections.Counter(), collections.Counter()
-        for g in gastos:
-            ano = str(g.get("data") or "")[:4]
-            lanc[ano] += 1
-            soma[ano] += float(g.get("valor") or 0)
+        if isinstance(corpo, list):
+            # API antiga: a rota devolvia todos os gastos de uma vez
+            for g in corpo:
+                ano = str(g.get("data") or "")[:4]
+                lanc[ano] += 1
+                soma[ano] += float(g.get("valor") or 0)
+        else:
+            # API paginada (06/12/2026): o resumo de cada ano vem pronto, filtrando pela data do documento
+            for a in ANOS:
+                ano, _ = _get(api, f"/politicos/{d['id']}/gastos?data_inicio={a}-01-01&data_fim={a}-12-31&per_page=1")
+                lanc[a] = ano["resumo"]["quantidade"]
+                soma[a] = ano["resumo"]["valor_total"]
         por_deputado.append({
             "id": d["id"], "nome": d["nome"],
             "lancamentos": {a: lanc[a] for a in ANOS},

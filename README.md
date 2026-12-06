@@ -81,7 +81,22 @@ A correção (`backend/app/workers/sync_gastos.py`, função `valor_gasto`):
 - os casos estão nos testes de `backend/tests/test_gastos_sinal.py`, incluindo o caso real da API.
 
 Medição em produção em 01/12/2026, depois do job de correção: numa amostra fixa de 40 deputados, 2024 e 2025 completos para
-39 e 38 (antes, 25 e 4), e 1 dos 160 totais anuais negativo ([método, JSON bruto e o caso](docs/measurements/README.md)).
+39 e 38 (antes, 25 e 4). Dos 160 totais anuais da amostra, 1 ainda saía negativo: Carlos Gomes, 2024, −R$ 2.826 contra
+R$ 6,40 na Câmara ([método, JSON bruto e o caso](docs/measurements/README.md)). A causa era outra, descrita abaixo.
+
+## Qualidade de dados: lançamentos iguais que viravam um
+
+A deduplicação dos gastos usava a chave `(data, valor, CNPJ)` ([ADR 001](docs/adr/001-chave-natural-para-deduplicar-gastos.md)),
+porque a importação não guardava um identificador. O Carlos Gomes tinha três passagens de R$ 1.469,95 no mesmo dia, e
+a chave juntava as três. Numa amostra de 9 deputados em 2024, essa chave juntava 191 de 2.608 lançamentos reais (7%).
+
+A API da Câmara manda `codDocumento`, `codLote`, `parcela` e `numDocumento`. Eles sozinhos também não bastam: a
+compensação de uma passagem sai com o mesmo código do bilhete, e há lançamentos idênticos em tudo. A chave nova
+([ADR 005](docs/adr/005-gastos-identificados-pelo-lancamento-da-camara.md)) é o hash do que a Câmara publica mais o número
+da ocorrência, com restrição única no banco; o reprocesso atualiza no lugar, numa transação por deputado e ano, sem
+a ficha zerar no meio. Os casos reais estão em `backend/tests/test_gastos_lancamento.py`. **Em produção, os anos de
+2023 a 2026 precisam ser reprocessados** (job "Corrigir sinal dos gastos da Câmara") para as linhas antigas ganharem o
+identificador e os lançamentos que a chave antiga juntou voltarem.
 
 ## Decisões
 
@@ -94,26 +109,30 @@ Medição em produção em 01/12/2026, depois do job de correção: numa amostra
   uma fonte fora do ar atrasa a atualização, mas não derruba a ficha.
 
 As decisões de arquitetura, com contexto, alternativas descartadas e consequências, estão em
-[`docs/adr/`](docs/adr/README.md): chave natural para deduplicar gastos, valor do gasto pelo documento
-menos a glosa, mediana e percentil sem nota composta, e o agendador do Celery dentro do worker.
+[`docs/adr/`](docs/adr/README.md): valor do gasto pelo documento menos a glosa, mediana e percentil sem nota
+composta, o agendador do Celery dentro do worker e gastos identificados pelo lançamento da Câmara (que substituiu a
+chave natural da ADR 001).
 
 ## Como rodar
 
 Precisa de Docker, Node 20 e Python 3.12.
 
 ```bash
-cp .env.example .env
-# no .env, para os contêineres do docker compose:
-#   DATABASE_URL=postgresql+asyncpg://postgres:postgres@db:5432/clareza_no_voto
-#   REDIS_URL=redis://redis:6379/0
-#   SECRET_KEY=<qualquer texto longo>
-npm install
+cp .env.example .env          # os valores do exemplo já servem para o docker compose
+npm install && npm --prefix frontend install
 npm run dev                   # sobe PostgreSQL, Redis, API (:8000), worker e o frontend (:3000)
-npm run db:migrate            # em outro terminal, na primeira vez
 ```
 
-Para carregar dados sem esperar o agendador, há scripts em `scripts/` (por exemplo
-`python scripts/sync_deputados_local.py` e `python scripts/sync_gastos_local.py`).
+Na primeira vez, em outro terminal, com os contêineres de pé:
+
+```bash
+npm run db:migrate            # alembic upgrade head dentro do contêiner da API
+npm run db:seed               # 4 parlamentares de exemplo com votos, presenças e gastos; confere a ficha
+```
+
+O seed (`backend/scripts/seed_demo.py`) não acessa nenhuma fonte externa e pode rodar de novo sem duplicar. Para
+dados reais, há scripts em `scripts/` (por exemplo `python scripts/sync_deputados_local.py` e
+`python scripts/sync_gastos_local.py`), ou os jobs do painel `/admin/sincronizacao`.
 
 ## Testes
 
@@ -122,16 +141,17 @@ cd backend && pip install -r requirements.txt && python -m pytest -q
 cd frontend && npx tsc --noEmit -p . && npm run build
 ```
 
-O backend tem 190 testes (SQLite assíncrono em memória; as APIs externas são simuladas com `pytest-httpx`). O workflow `.github/workflows/validate-data.yml` roda os testes e o build a cada PR.
+O backend tem 212 testes (SQLite assíncrono em memória; as APIs externas são simuladas). O CI
+(`.github/workflows/validate-data.yml`) roda a cada PR e push na `main`: os testes, o build do frontend e as migrações
+num PostgreSQL 16 de verdade (sobe todas, desce a última, sobe de novo e roda o seed com conferência).
 
 ## Limitações conhecidas
 
-- **Dois lançamentos iguais no mesmo dia viram um.** A chave natural dos gastos (ADR 001) junta lançamentos com a
-  mesma data, valor e CNPJ; na amostra, um deputado tem total de 2024 diferente do da Câmara por isso
-  ([medição de 01/12](docs/measurements/README.md)).
+- **Gastos antigos ainda pela chave antiga.** Até o reprocesso de 2023 a 2026 rodar em produção, lançamentos iguais
+  no mesmo dia continuam contados como um (ver ADR 005).
 - O frontend não tem testes automatizados; as telas foram conferidas no navegador nos dois temas e a 375 px.
 - O lint do frontend tem 13 erros antigos (`react-hooks/set-state-in-effect`).
-- O CI está parado por falta de orçamento do GitHub Actions.
+- Um teste de `test_sync_jobs.py` falha de vez em quando (cerca de 1 em 4 rodadas, também na `main`): depende de tempo.
 
 ## Estrutura
 

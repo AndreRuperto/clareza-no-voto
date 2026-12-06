@@ -10,7 +10,8 @@
     "stop:clean": "docker compose down -v",
     "build": "cd frontend && npm run build",
     "lint": "cd frontend && npm run lint",
-    "db:migrate": "cd backend && alembic upgrade head",
+    "db:migrate": "docker compose exec backend alembic upgrade head",
+    "db:seed": "docker compose exec backend python scripts/seed_demo.py --conferir",
     "logs": "docker compose logs -f",
     "logs:backend": "docker compose logs -f backend",
     "logs:worker": "docker compose logs -f worker"
