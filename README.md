@@ -144,8 +144,8 @@ cd frontend && npx tsc --noEmit -p . && npm run build
 
 O backend tem 212 testes (SQLite assíncrono em memória; as APIs externas são simuladas). O CI
 (`.github/workflows/validate-data.yml`) roda a cada PR e push na `main`: os testes, o build do frontend e as migrações
-num PostgreSQL 16 de verdade (sobe todas num banco vazio, confere com `alembic check` que batem com os modelos, desce a
-última, sobe de novo e roda o seed com conferência).
+num PostgreSQL 16 de verdade (sobe todas num banco vazio, confere com `alembic check` que batem com os modelos, desce
+tudo até a base, sobe de novo e roda o seed com conferência).
 
 ## Limitações conhecidas
 

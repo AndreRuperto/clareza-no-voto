@@ -57,8 +57,11 @@ def downgrade() -> None:
     op.drop_index(op.f('ix_votacoes_id_externo'), table_name='votacoes')
     op.create_unique_constraint(op.f('votacoes_id_externo_key'), 'votacoes', ['id_externo'], postgresql_nulls_not_distinct=False)
     op.drop_index(op.f('ix_redes_sociais_id'), table_name='redes_sociais')
+    # Para quem sobe do zero, redes_sociais nasce nesta revisão (ver upgrade), então sai aqui também.
+    # Em produção a tabela é anterior às migrações: descer abaixo desta revisão a apaga.
+    op.drop_table('redes_sociais')
     op.drop_index(op.f('ix_noticias_id'), table_name='noticias')
-    op.drop_constraint(None, 'indicadores_impacto', type_='foreignkey')
+    # A FK foi criada sem nome; o drop_column abaixo a remove junto
     op.drop_index(op.f('ix_indicadores_impacto_politico_id'), table_name='indicadores_impacto')
     op.drop_column('indicadores_impacto', 'politico_id')
     # ### end Alembic commands ###
