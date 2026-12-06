@@ -104,3 +104,103 @@ async def test_sem_token_da_401_e_nao_403(client):
     r = await client.get("/admin/dados/cobertura")
     assert r.status_code == 401
     assert r.headers.get("www-authenticate") == "Bearer"
+
+
+@pytest.mark.asyncio
+async def test_register_senha_curta_422(client: AsyncClient):
+    response = await client.post("/auth/register", json={
+        "email": "curta@example.com", "senha": "1234567", "nome": "Curta"
+    })
+    assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_register_senha_longa_demais_422(client: AsyncClient):
+    # o bcrypt só usa os primeiros 72 bytes; acima disso a senha é recusada, não cortada em silêncio
+    response = await client.post("/auth/register", json={
+        "email": "longa@example.com", "senha": "é" * 40, "nome": "Longa"
+    })
+    assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_login_senha_enorme_422(client: AsyncClient):
+    response = await client.post("/auth/login", json={
+        "email": "x@example.com", "senha": "a" * 10_000
+    })
+    assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_login_sexta_tentativa_errada_429(client: AsyncClient):
+    await client.post("/auth/register", json={
+        "email": "alvo@example.com", "senha": "securepassword123", "nome": "Alvo"
+    })
+    for _ in range(5):
+        r = await client.post("/auth/login", json={"email": "alvo@example.com", "senha": "errada123"})
+        assert r.status_code == 401
+    r = await client.post("/auth/login", json={"email": "alvo@example.com", "senha": "securepassword123"})
+    assert r.status_code == 429
+    assert int(r.headers["Retry-After"]) > 0
+
+
+@pytest.mark.asyncio
+async def test_login_certo_zera_as_falhas(client: AsyncClient):
+    await client.post("/auth/register", json={
+        "email": "zera@example.com", "senha": "securepassword123", "nome": "Zera"
+    })
+    for _ in range(4):
+        await client.post("/auth/login", json={"email": "zera@example.com", "senha": "errada123"})
+    ok = await client.post("/auth/login", json={"email": "zera@example.com", "senha": "securepassword123"})
+    assert ok.status_code == 200
+    for _ in range(4):
+        r = await client.post("/auth/login", json={"email": "zera@example.com", "senha": "errada123"})
+        assert r.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_limite_por_ip_em_varios_emails(client: AsyncClient):
+    # trocar de e-mail não escapa do limite: o mesmo IP tem um teto próprio
+    for i in range(20):
+        r = await client.post("/auth/login", json={"email": f"u{i}@example.com", "senha": "errada123"})
+        assert r.status_code == 401
+    r = await client.post("/auth/login", json={"email": "outro@example.com", "senha": "errada123"})
+    assert r.status_code == 429
+
+
+def test_limitador_libera_depois_da_janela():
+    from app.core.limite_login import LimiteTentativas
+
+    agora = [1000.0]
+    lim = LimiteTentativas(max_falhas=2, janela_s=60, relogio=lambda: agora[0])
+    lim.registrar_falha("k")
+    lim.registrar_falha("k")
+    assert lim.bloqueado("k") > 0
+    agora[0] += 61
+    assert lim.bloqueado("k") == 0
+
+
+def test_ip_do_cliente_usa_o_ultimo_x_forwarded_for():
+    from starlette.requests import Request
+
+    from app.core.limite_login import ip_do_cliente
+
+    def req(headers):
+        return Request({"type": "http", "headers": headers, "client": ("10.0.0.1", 1)})
+
+    # o primeiro item é o que o cliente mandou (forjável); o último foi o proxy que pôs
+    assert ip_do_cliente(req([(b"x-forwarded-for", b"1.1.1.1, 200.1.2.3")])) == "200.1.2.3"
+    assert ip_do_cliente(req([])) == "10.0.0.1"
+
+
+@pytest.mark.asyncio
+async def test_trocar_de_ip_nao_zera_o_limite_do_email(client: AsyncClient):
+    await client.post("/auth/register", json={
+        "email": "ipvar@example.com", "senha": "securepassword123", "nome": "Ip"
+    })
+    for i in range(5):
+        await client.post("/auth/login", json={"email": "ipvar@example.com", "senha": "errada123"},
+                          headers={"X-Forwarded-For": f"200.0.0.{i}"})
+    r = await client.post("/auth/login", json={"email": "ipvar@example.com", "senha": "securepassword123"},
+                          headers={"X-Forwarded-For": "200.0.0.99"})
+    assert r.status_code == 429
