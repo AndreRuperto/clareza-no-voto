@@ -231,3 +231,31 @@ async def test_valor_corrigido_pela_camara_atualiza_no_lugar(monkeypatch):
         nomes = (await db.execute(select(Gasto.fornecedor).where(Gasto.politico_id == dep))).scalars().all()
     assert "CIA AEREA LTDA" in nomes
     assert await _total(dep) == (6, TOTAL_DEZEMBRO)
+
+
+async def test_total_negativo_no_ano_faz_o_job_pedir_revisao(monkeypatch):
+    """Só a compensação, sem o bilhete: o ano fica negativo e o job não pode dar sucesso."""
+    dep = await _deputado()
+    _api(monkeypatch, {2024: [DEZEMBRO[4]]})
+    with pytest.raises(sg.DadosInconsistentes) as erro:
+        await sg._corrigir_sinal_gastos_camara(2024, offset=0, limit=50)
+    assert "REVISAR" in str(erro.value) and "negativo" in str(erro.value)
+    assert await _total(dep) == (1, -1480.07)  # grava o que veio; quem decide é a revisão
+
+
+async def test_contagem_gravada_diferente_da_resposta_e_acusada():
+    dep = await _deputado()
+    async with TestAsyncSession() as db:
+        db.add(Gasto(politico_id=dep, data=date(2024, 5, 1), valor=10.0, ano_competencia=2024,
+                     id_lancamento="x:0"))
+        await db.commit()
+        problemas = await sg.conferir_gastos(db, 2024, {dep: ("178962", 3)})
+    assert problemas == ["178962: 1 lançamentos gravados, a Câmara mandou 3"]
+
+
+async def test_ano_que_bate_nao_acusa_nada(monkeypatch):
+    dep = await _deputado()
+    _api(monkeypatch, {2024: DEZEMBRO})
+    await sg._corrigir_sinal_gastos_camara(2024, offset=0, limit=50)
+    async with TestAsyncSession() as db:
+        assert await sg.conferir_gastos(db, 2024, {dep: ("178962", 6)}) == []

@@ -60,8 +60,17 @@ async def _execucao(id_):
         return await db.get(SyncExecution, id_)
 
 
-async def _esperar_fim(id_, tentativas=100):
-    for _ in range(tentativas):
+async def _esperar_fim(id_, limite=15.0):
+    """Espera a tarefa do job (roda na API) terminar, em vez de dar um prazo fixo curto.
+
+    Antes eram 100 consultas de 20 ms (2 s): em máquina carregada o job às vezes passava disso
+    e o teste falhava sem bug nenhum.
+    """
+    tarefas = list(sync_jobs._tarefas_locais)
+    if tarefas:
+        await asyncio.wait_for(asyncio.gather(*tarefas, return_exceptions=True), timeout=limite)
+    fim = asyncio.get_running_loop().time() + limite
+    while asyncio.get_running_loop().time() < fim:
         e = await _execucao(id_)
         if e.status not in sync_jobs.ATIVOS:
             return e

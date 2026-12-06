@@ -142,3 +142,38 @@ def test_finance_match_is_unambiguous_and_limit_is_not_revenue():
     assert parsed["total_receitas"] is None
     assert parsed["total_despesas"] is None
     assert parsed["limite_gastos"] == 5000
+
+
+async def test_frescor_acusa_fonte_parada_e_banco_vazio():
+    from datetime import date
+
+    from app.models.gasto import Gasto
+    from app.models.politico import Politico
+    from app.models.presenca import Presenca
+    from app.models.votacao import Votacao
+    from app.services.data_quality import conferir_frescor
+    from tests.conftest import TestAsyncSession
+
+    hoje = date(2026, 12, 6)
+    async with TestAsyncSession() as db:
+        assert len(await conferir_frescor(db, hoje)) == 3
+        p = Politico(nome="X", cargo_atual="deputado")
+        db.add(p)
+        await db.flush()
+        db.add_all([
+            Gasto(politico_id=p.id, data=date(2026, 9, 1), valor=1.0, id_lancamento="a:0"),  # 96 dias
+            Votacao(id_externo="v1", data=date(2026, 11, 20), casa="camara"),
+            Presenca(politico_id=p.id, sessao_id="s1", data=date(2026, 11, 20), presente=True),
+        ])
+        await db.commit()
+        problemas = await conferir_frescor(db, hoje)
+    assert len(problemas) == 1 and problemas[0].startswith("gastos da Câmara: o mais novo é de 01/09/2026")
+
+
+async def test_rotina_diaria_termina_conferindo_o_frescor():
+    import inspect
+
+    from app.services import sync_jobs
+
+    fonte = inspect.getsource(sync_jobs.job_rotina_diaria)
+    assert fonte.rstrip().splitlines()[-2].strip().startswith('await p("Conferir se os dados de hoje chegaram"')

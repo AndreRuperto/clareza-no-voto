@@ -98,3 +98,9 @@ def test_secret_key_padrao_recusada_fora_de_dev():
         Settings(AMBIENTE="producao", SECRET_KEY="curta").validar_segredo()
     Settings(AMBIENTE="producao", SECRET_KEY="x" * 40).validar_segredo()
     Settings(AMBIENTE="dev", SECRET_KEY=SECRET_KEY_DEV).validar_segredo()
+
+
+async def test_sem_token_da_401_e_nao_403(client):
+    r = await client.get("/admin/dados/cobertura")
+    assert r.status_code == 401
+    assert r.headers.get("www-authenticate") == "Bearer"

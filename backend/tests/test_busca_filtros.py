@@ -16,10 +16,13 @@ async def _semear(db_session):
 @pytest.mark.asyncio
 async def test_total_segue_os_filtros(async_client, db_session):
     await _semear(db_session)
-    assert (await async_client.get("/politicos/total")).json() == {"total": 4}
-    assert (await async_client.get("/politicos/total?estado=SP")).json() == {"total": 3}
-    assert (await async_client.get("/politicos/total?estado=SP&partido=PT")).json() == {"total": 1}
-    assert (await async_client.get("/politicos/total?nome=dias")).json() == {"total": 1}
+    total = lambda url: async_client.get(url)  # noqa: E731
+    assert (await total("/politicos/total")).json()["total"] == 4
+    assert (await total("/politicos/total?estado=SP")).json() == {
+        "total": 3, "por_cargo": {"deputado": 2, "vereador": 1},
+    }
+    assert (await total("/politicos/total?estado=SP&partido=PT")).json()["total"] == 1
+    assert (await total("/politicos/total?nome=dias")).json() == {"total": 1, "por_cargo": {"senador": 1}}
 
 
 @pytest.mark.asyncio

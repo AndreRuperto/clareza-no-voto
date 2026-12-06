@@ -11,7 +11,8 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.models.usuario import Usuario
 
-security = HTTPBearer()
+# auto_error=False: sem token a resposta é 401 (não autenticado), e não o 403 padrão do HTTPBearer
+security = HTTPBearer(auto_error=False)
 
 
 def hash_password(password: str) -> str:
@@ -45,9 +46,15 @@ def create_refresh_token(user_id: int) -> str:
 
 
 async def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(security),
+    credentials: HTTPAuthorizationCredentials | None = Depends(security),
     db: AsyncSession = Depends(get_db),
 ) -> Usuario:
+    if credentials is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Faltou o token (Authorization: Bearer ...)",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     try:
         payload = jwt.decode(
             credentials.credentials, settings.SECRET_KEY, algorithms=["HS256"]

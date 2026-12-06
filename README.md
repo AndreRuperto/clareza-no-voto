@@ -99,6 +99,18 @@ e o job termina pedindo revisão. Os casos reais estão em `backend/tests/test_g
 2023 a 2026 precisam ser reprocessados** (job "Corrigir sinal dos gastos da Câmara") para as linhas antigas ganharem o
 identificador e os lançamentos que a chave antiga juntou voltarem.
 
+## Testes de dados que falham a rotina
+
+O job não termina como "sucesso" se o que ficou gravado não fecha com a fonte. As checagens rodam depois de gravar,
+e a falha aparece no painel `/admin/sincronizacao` como "REVISAR ...", com a execução marcada como parcial:
+
+- **Total anual negativo** de um deputado (só a compensação de uma passagem, sem o bilhete, por exemplo).
+- **Contagem gravada diferente da resposta da Câmara** para o deputado e o ano (`DadosInconsistentes`).
+- **Resposta vazia ou queda de mais de 20%** do ano: nada é apagado (`QuedaSuspeita`).
+- **Frescor**, último passo da rotina diária: gasto da Câmara mais novo com mais de 45 dias, ou votação e presença
+  com mais de 60, viram erro ("Conferir se os dados de hoje chegaram"). Os limites cobrem o atraso da Câmara para
+  lançar despesas e o recesso.
+
 ## Decisões
 
 - **Comparar com os colegas, sem dar nota.** Azul quer dizer só "acima dos colegas" e tijolo só "abaixo",
@@ -142,18 +154,24 @@ cd backend && pip install -r requirements.txt && python -m pytest -q
 cd frontend && npx tsc --noEmit -p . && npm run build
 ```
 
-O backend tem 212 testes (SQLite assíncrono em memória; as APIs externas são simuladas). O CI
-(`.github/workflows/validate-data.yml`) roda a cada PR e push na `main`: os testes, o build do frontend e as migrações
-num PostgreSQL 16 de verdade (sobe todas num banco vazio, confere com `alembic check` que batem com os modelos, desce
-tudo até a base, sobe de novo e roda o seed com conferência).
+O backend tem 234 testes (SQLite assíncrono em memória; as APIs externas são simuladas). Para rodar os mesmos testes
+num Postgres, aponte `TEST_DATABASE_URL=postgresql+asyncpg://...` para um banco vazio. O CI
+(`.github/workflows/validate-data.yml`) roda a cada PR e push na `main`: os testes no SQLite, o build do frontend e, num
+PostgreSQL 16 de verdade, as migrações (sobe todas num banco vazio, confere com `alembic check` que batem com os modelos,
+desce tudo até a base, sobe de novo e roda o seed com conferência) e a suíte inteira de novo.
+
+A API da ficha (`/politicos/{id}/...`) devolve 404 para id que não existe e 422 para parâmetro que a rota não conhece,
+em todas as rotas, por uma dependência comum (há teste que quebra se uma rota nova ficar sem ela). Sem token, as rotas
+autenticadas respondem 401.
 
 ## Limitações conhecidas
 
 - **Gastos antigos ainda pela chave antiga.** Até o reprocesso de 2023 a 2026 rodar em produção, lançamentos iguais
   no mesmo dia continuam contados como um (ver ADR 005).
 - O frontend não tem testes automatizados; as telas foram conferidas no navegador nos dois temas e a 375 px.
-- O lint do frontend tem 13 erros antigos (`react-hooks/set-state-in-effect`).
-- Um teste de `test_sync_jobs.py` falha de vez em quando (cerca de 1 em 4 rodadas, também na `main`): depende de tempo.
+- O lint do frontend tem 12 erros antigos (`react-hooks/set-state-in-effect`).
+- **A `main` não tem proteção de branch:** em repositório privado no plano grátis o GitHub não deixa exigir os jobs
+  do CI antes do merge. Até o repositório ser público, o CI avisa, mas não impede.
 
 ## Estrutura
 

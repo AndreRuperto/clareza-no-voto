@@ -207,3 +207,28 @@ async def calcular_cobertura(db: AsyncSession, uf: str | None = None) -> dict:
         },
         "sincronizacoes": list(ultimas.values()),
     }
+
+
+# Quanto tempo sem dado novo é aceitável. A Câmara lança despesas com semanas de atraso, e no
+# recesso (fim de dezembro a 1º de fevereiro) não há votação.
+FRESCOR_DIAS = {"gastos da Câmara": 45, "votações": 60, "presenças": 60}
+
+
+async def conferir_frescor(db: AsyncSession, hoje: date | None = None) -> list[str]:
+    """Problemas de frescor: fontes cujo dado mais novo no banco ficou velho demais."""
+    from app.models.votacao import Votacao
+
+    hoje = hoje or date.today()
+    ultimos = {
+        "gastos da Câmara": await db.scalar(select(func.max(Gasto.data)).where(Gasto.id_lancamento.isnot(None))),
+        "votações": await db.scalar(select(func.max(Votacao.data))),
+        "presenças": await db.scalar(select(func.max(Presenca.data))),
+    }
+    problemas = []
+    for fonte, ultimo in ultimos.items():
+        if ultimo is None:
+            problemas.append(f"{fonte}: nenhum registro no banco")
+        elif (hoje - ultimo).days > FRESCOR_DIAS[fonte]:
+            problemas.append(f"{fonte}: o mais novo é de {ultimo.strftime('%d/%m/%Y')} "
+                             f"({(hoje - ultimo).days} dias; o limite é {FRESCOR_DIAS[fonte]})")
+    return problemas

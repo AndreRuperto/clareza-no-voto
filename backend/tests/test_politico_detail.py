@@ -329,7 +329,10 @@ async def test_presenca_resumo(async_client, db_session):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("recurso", ["gastos", "votacoes", "presenca"])
+@pytest.mark.parametrize("recurso", [
+    "gastos", "votacoes", "presenca", "noticias", "promessas", "etica", "indicadores",
+    "indicadores-mandato", "financiamento", "emendas", "processos", "redes-sociais",
+])
 async def test_subrecurso_de_politico_inexistente_da_404(async_client, recurso):
     r = await async_client.get(f"/politicos/999999/{recurso}")
     assert r.status_code == 404
@@ -343,3 +346,49 @@ async def test_per_page_acima_do_limite_da_422(async_client, db_session):
     await db_session.refresh(p)
     r = await async_client.get(f"/politicos/{p.id}/gastos", params={"per_page": 5000})
     assert r.status_code == 422
+
+
+async def test_toda_rota_da_ficha_tem_404():
+    """Rota nova em /politicos/{id}/... sem a checagem de 404 quebra este teste."""
+    from app.api.routes.politicos import FICHA, router
+
+    ficha = [r for r in router.routes if r.path.startswith("/politicos/{politico_id}/")]
+    assert len(ficha) >= 12
+    assert all(set(map(id, FICHA)) <= {id(d) for d in r.dependencies} for r in ficha)
+
+
+async def test_parametro_desconhecido_da_422(async_client, db_session):
+    p = Politico(nome="Param", cargo_atual="deputado")
+    db_session.add(p)
+    await db_session.commit()
+    r = await async_client.get(f"/politicos/{p.id}/noticias?ano=2024")
+    assert r.status_code == 422
+    assert "ano" in r.json()["detail"]
+    assert (await async_client.get(f"/politicos/{p.id}/noticias?page=1")).status_code == 200
+
+
+async def test_gastos_por_ano_e_resumo_do_banco(async_client, db_session):
+    p = Politico(nome="Ano", cargo_atual="deputado")
+    db_session.add(p)
+    await db_session.flush()
+    db_session.add_all([
+        # competência 2024 lançada em janeiro de 2025 (conta em 2024)
+        Gasto(politico_id=p.id, data=date(2025, 1, 10), valor=100.0, categoria="A", ano_competencia=2024),
+        Gasto(politico_id=p.id, data=date(2024, 3, 1), valor=50.0, categoria="B", ano_competencia=2024),
+        Gasto(politico_id=p.id, data=date(2024, 3, 9), valor=-20.0, categoria="A", ano_competencia=2024),
+        Gasto(politico_id=p.id, data=date(2025, 2, 1), valor=999.0, categoria="A", ano_competencia=2025),
+        # Senado: sem competência, vale o ano da data
+        Gasto(politico_id=p.id, data=date(2024, 7, 1), valor=10.0, categoria="C"),
+    ])
+    await db_session.commit()
+    r = await async_client.get(f"/politicos/{p.id}/gastos?ano=2024")
+    assert r.status_code == 200
+    corpo = r.json()
+    resumo = corpo["resumo"]
+    assert corpo["total"] == 4
+    assert resumo["valor_total"] == 140.0
+    assert resumo["mediana"] == 30.0  # (10 + 50) / 2
+    assert resumo["meses_com_gasto"] == 3  # 2025-01, 2024-03, 2024-07
+    assert resumo["por_categoria"] == [
+        {"categoria": "A", "valor": 80.0}, {"categoria": "B", "valor": 50.0}, {"categoria": "C", "valor": 10.0},
+    ]
