@@ -431,25 +431,26 @@ async def _sincronizar(deputados: list[tuple[int, str]], ano: int) -> tuple[int,
                 logger.warning("Failed to fetch gastos for %s: %s", id_externo, e)
                 falharam.append(str(id_externo))
                 continue
-            # Um parlamentar com problema não derruba o lote inteiro, mas o job termina com falha
+            # Um parlamentar com problema não derruba o lote inteiro, mas o job termina com falha.
+            # Uma transação por deputado, aberta só depois da consulta: nenhuma conexão fica presa,
+            # com locks, enquanto o sync espera a API da Câmara.
             try:
                 suspeitas: list[tuple[int, int]] = []
-                async with db.begin_nested():
-                    n, c = await _gravar_gastos(db, politico_id, ano, raws, suspeitas)
-                    await db.flush()
+                n, c = await _gravar_gastos(db, politico_id, ano, raws, suspeitas)
+                await db.commit()
                 quedas += [(str(id_externo), r, g) for r, g in suspeitas]
                 if not suspeitas:  # com queda suspeita, a contagem já não bate de propósito
                     lanc = _lancamentos(raws, politico_id, ano)
                     esperados[politico_id] = (str(id_externo), len(lanc), round(sum(x["valor"] for x in lanc), 2))
             except DBAPIError as e:
                 # Restrição única, campo longo demais, tipo errado: qualquer recusa do banco fica
-                # neste parlamentar (o savepoint desfaz só o dele) e o job termina pedindo revisão
+                # neste parlamentar (o rollback desfaz só o dele) e o job termina pedindo revisão
+                await db.rollback()
                 logger.error("Gastos de %s (%d) não gravados: %s", id_externo, ano, e.orig)
                 recusados.append(str(id_externo))
                 continue
             novos += n
             corrigidos += c
-        await db.commit()
         problemas = await conferir_gastos(db, ano, esperados)
     # depois do commit: o que deu certo fica gravado, e quem chamou fica sabendo do buraco
     if falharam:
