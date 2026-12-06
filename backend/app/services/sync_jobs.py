@@ -521,6 +521,24 @@ async def marcar_interrompidas() -> int:
         return r.rowcount or 0
 
 
+# error_message é Text: guarda todos os erros (o corte antigo de 2.000 escondia os passos do fim)
+LIMITE_ERROS = 100_000
+
+
+def juntar_erros(erros: list[str], limite: int = LIMITE_ERROS) -> str | None:
+    """Um erro por linha; se passar do limite, corta em linha inteira e diz quantos ficaram de fora."""
+    if not erros:
+        return None
+    linhas, usado = [], 0
+    for i, e in enumerate(erros):
+        if usado + len(e) + 1 > limite:
+            linhas.append(f"… e mais {len(erros) - i} erro(s) que não couberam aqui (ver o log do worker)")
+            break
+        linhas.append(e)
+        usado += len(e) + 1
+    return "\n".join(linhas)
+
+
 async def executar(execucao_id: int, chave: str, dias: int | None = None, executor: str = "api") -> dict:
     """Roda o job registrado em `execucao_id`, mantendo status, passo atual e batimento."""
     job = JOBS[chave]
@@ -552,7 +570,7 @@ async def executar(execucao_id: int, chave: str, dias: int | None = None, execut
     except Exception as e:  # noqa: BLE001
         logger.exception("Job %s falhou", chave)
         await _atualizar(execucao_id, status="erro", finished_at=_agora(),
-                         error_message=f"{type(e).__name__}: {e}"[:2000])
+                         error_message=f"{type(e).__name__}: {e}"[:LIMITE_ERROS])
         raise
     finally:
         pulso.cancel()
