@@ -5,9 +5,8 @@ on:
     branches:
       - main
       - feat/cobertura-auditoria-dados-2026
+  # Qualquer PR, inclusive os empilhados em outra branch
   pull_request:
-    branches:
-      - main
 
 jobs:
   backend:
