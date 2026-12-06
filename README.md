@@ -171,7 +171,9 @@ num Postgres, aponte `TEST_DATABASE_URL=postgresql+asyncpg://...` para um banco 
 (`.github/workflows/validate-data.yml`) roda a cada PR e push na `main`: os testes no SQLite, os testes, o build e o
 smoke do frontend e, num
 PostgreSQL 16 de verdade, as migrações (sobe todas num banco vazio, confere com `alembic check` que batem com os modelos,
-desce tudo até a base, sobe de novo e roda o seed com conferência) e a suíte inteira de novo.
+desce tudo até a base, sobe de novo e roda o seed com conferência) e a suíte inteira de novo. A `main` é protegida por um
+ruleset do GitHub: só entra o que passou nos jobs `backend`, `migracoes` e `frontend`, com a branch atualizada em
+relação à `main`, sem exceção para administradores; force push e exclusão da `main` também são bloqueados.
 
 A API da ficha (`/politicos/{id}/...`) devolve 404 para id que não existe e 422 para parâmetro que a rota não conhece,
 em todas as rotas, por uma dependência comum (há teste que quebra se uma rota nova ficar sem ela). Sem token, as rotas
@@ -185,8 +187,6 @@ autenticadas respondem 401.
 - Os testes do frontend cobrem a lib, o formulário de login e a busca; as outras telas foram conferidas no navegador,
   nos dois temas e a 375 px.
 - O lint do frontend tem 12 erros antigos (`react-hooks/set-state-in-effect`).
-- **A `main` ainda não tem proteção de branch.** Com o repositório público, o GitHub já permite exigir os jobs
-  `backend`, `migracoes` e `frontend` antes do merge; até essa regra ser ligada, o CI avisa, mas não impede.
 
 ## Estrutura
 
