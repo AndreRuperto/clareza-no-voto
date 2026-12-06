@@ -1,6 +1,6 @@
 # Próximos passos
 
-Atualizado em 06/12/2026 · branch `main` (#61 e #63 mergeados)
+Atualizado em 06/12/2026 · branch `fix/datas-senado`
 
 ## 06/12/2026: execução #52 e duplicatas de 2026
 
@@ -29,8 +29,12 @@ sobraram 0 linhas em 2023 e 2024, 1 em 2025 e 2.751 em 2026.
       gastos e do reprocesso. Em produção, só leitura: 8.728 marcadas, R$ 86,5 mi, 631 parlamentares, consulta de 3,3 s.
 - [x] Marcação rodada em produção depois do deploy do #63 (06/12, 22:48): 8.728 marcadas em 13,6 s. Ficha do Julio
       Lopes (id 275): 95 despesas fora do padrão, R$ 953.495,43; mediana dos 513 deputados: 8.
-- [ ] Gastos com data impossível vindos da Câmara (anos 202, 204, 1965…): poucas linhas; decidir se ficam ou se a carga
-      as recusa.
+- [x] Datas erradas vêm do **Senado** (não da Câmara): ~25 despesas de 2023 a 2026 com o ano digitado errado na fonte
+      (0202, 1965, 2002, dezembro de 2026…). Branch `fix/datas-senado`: a carga guarda o ano informado pelo Senado em
+      `ano_competencia` (e completa as linhas antigas), totais e marcação usam esse ano, a ficha avisa "Data errada na fonte".
+- [ ] Depois do merge e do deploy: rodar a carga do Senado de 2023 a 2026 (completa o ano das linhas antigas) e
+      `marcar_atipicos()` de novo.
+- [ ] Indicadores por mandato filtram gastos pela data: as despesas do Senado com data errada ficam fora deles.
 
 ## 06/12/2026: reprocesso dos gastos em produção (execução #51) e correção
 

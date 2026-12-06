@@ -1,12 +1,12 @@
 from datetime import date
 
-from sqlalchemy import and_, distinct, extract, func, or_, select
+from sqlalchemy import distinct, extract, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.emenda import EmendaParlamentar
 from app.models.etica import ApontamentoEtico
 from app.models.financiamento import FinanciamentoCampanha
-from app.models.gasto import Gasto
+from app.models.gasto import Gasto, ano_do_gasto
 from app.models.indicador import IndicadorImpacto
 from app.models.politico import Politico
 from app.models.presenca import Presenca
@@ -118,11 +118,7 @@ async def get_gastos(
     if categoria:
         filtros.append(Gasto.categoria == categoria)
     if ano:
-        # Câmara: ano de competência; Senado (sem competência): ano da data
-        filtros.append(or_(
-            Gasto.ano_competencia == ano,
-            and_(Gasto.ano_competencia.is_(None), extract("year", Gasto.data) == ano),
-        ))
+        filtros.append(ano_do_gasto() == ano)
     if data_inicio:
         filtros.append(Gasto.data >= data_inicio)
     if data_fim:

@@ -1,6 +1,6 @@
 from datetime import date
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, computed_field
 
 
 class GastoResponse(BaseModel):
@@ -13,8 +13,17 @@ class GastoResponse(BaseModel):
     cnpj_fornecedor: str | None = None
     documento_url: str | None = None
     flag_atipico: bool | None = False
+    ano_competencia: int | None = None
 
     model_config = ConfigDict(from_attributes=True)
+
+    @computed_field
+    @property
+    def data_suspeita(self) -> bool:
+        """A data publicada não combina com o ano da despesa (erro de digitação na fonte)."""
+        if self.ano_competencia is None:
+            return False
+        return abs(self.data.year - self.ano_competencia) > 1 or self.data > date.today()
 
 
 class CategoriaGasto(BaseModel):
