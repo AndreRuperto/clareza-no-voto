@@ -161,7 +161,10 @@ export const rodarJobSincronizacao = (token: string, chave: string, dias?: numbe
     `/admin/sincronizacao/${encodeURIComponent(chave)}${dias ? `?dias=${dias}` : ""}`,
     { method: "POST", headers: authHeaders(token) },
   );
-export const fetchPoliticosTotal = (params?: string, signal?: AbortSignal): Promise<{ total: number }> =>
+export const fetchPoliticosTotal = (
+  params?: string,
+  signal?: AbortSignal,
+): Promise<{ total: number; por_cargo?: Record<string, number> }> =>
   apiFetch(`/politicos/total${params ? `?${params}` : ""}`, signal ? { signal } : undefined);
 export interface OpcaoFiltro { valor: string; total: number }
 export const fetchOpcoesFiltro = (): Promise<{ cargos: OpcaoFiltro[]; partidos: OpcaoFiltro[] }> =>

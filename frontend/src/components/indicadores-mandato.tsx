@@ -85,6 +85,18 @@ function textoBruto(ind: Indicador, nomeCasa: string): string {
 function textoComparacao(ind: Indicador, pares: string): string | null {
   if (ind.percentil === null) return null;
   const p = ind.percentil;
+  // "mais que 0% dos deputados" não se entende: nas pontas, dizer quem é o menor ou o maior
+  if (p === 0 || p === 100) {
+    const ponta = p === 0 ? "O menor" : "O maior";
+    const oQue: Record<string, string> = {
+      presenca: "valor de presença",
+      uso_cota: "uso da cota",
+      gastos_atipicos: "número de despesas fora do padrão",
+      fidelidade_partido: "fidelidade ao partido",
+      alinhamento_governo: "alinhamento ao governo",
+    };
+    return oQue[ind.chave] ? `${ponta} ${oQue[ind.chave]} entre os ${pares}.` : null;
+  }
   switch (ind.chave) {
     case "presenca":
       return `Mais presente que ${p}% dos ${pares}.`;
@@ -139,7 +151,13 @@ function textoDetalhe(ind: Indicador): string[] {
 /* ---------- estado (cor + ícone + palavra) ---------- */
 
 function EstadoIndicador({ ind }: { ind: Indicador }) {
-  if (ind.status === "indisponivel") return <Estado tipo="indisponivel" />;
+  if (ind.status === "indisponivel")
+    // Uso da cota: o gasto existe (está na aba Gastos); o que falta é o limite para comparar
+    return ind.chave === "uso_cota" ? (
+      <Estado tipo="indisponivel">Sem limite para comparar</Estado>
+    ) : (
+      <Estado tipo="indisponivel" />
+    );
   if (ind.status === "insuficiente") return <Estado tipo="insuficiente" />;
   const n = ind.valor ?? 0;
   switch (ind.chave) {
@@ -195,7 +213,13 @@ function Regua({ ind, nomeCasa }: { ind: Indicador; nomeCasa: string }) {
   const descricao =
     `${ind.titulo}: ${formatarValor(ind)}.` +
     (ind.mediana !== null ? ` Mediana ${nomeCasa}: ${num.format(ind.mediana)}${unidade}.` : "") +
-    (ind.percentil !== null ? ` ${ind.percentil}% dos ${ind.n_pares} colegas ficam abaixo.` : "");
+    (ind.percentil === null
+      ? ""
+      : ind.percentil === 0
+        ? ` Nenhum dos ${ind.n_pares} colegas fica abaixo.`
+        : ind.percentil === 100
+          ? ` Todos os ${ind.n_pares} colegas ficam abaixo.`
+          : ` ${ind.percentil}% dos ${ind.n_pares} colegas ficam abaixo.`);
 
   return (
     <figure className="mt-3">

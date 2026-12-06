@@ -39,6 +39,31 @@ function termoBusca(texto: string) {
 }
 
 /** Uma linha da lista (prancha "Lista"): foto quadrada, nome e cargo · partido-UF. */
+/** "3 senadores, 39 deputados federais e 5.127 vereadores": quem está no Congresso vem primeiro. */
+function ContagemPorCargo({ porCargo }: { porCargo: Record<string, number> }) {
+  const nomes: [string, string, string][] = [
+    ["senador", "senador", "senadores"],
+    ["deputado", "deputado federal", "deputados federais"],
+    ["vereador", "vereador", "vereadores"],
+  ];
+  const conhecidos = new Set(nomes.map(([c]) => c));
+  const outros = Object.entries(porCargo).filter(([c]) => !conhecidos.has(c)).reduce((s, [, n]) => s + n, 0);
+  const partes = nomes
+    .filter(([c]) => porCargo[c])
+    .map(([c, um, varios]) => ({ n: porCargo[c], rotulo: porCargo[c] === 1 ? um : varios }));
+  if (outros) partes.push({ n: outros, rotulo: outros === 1 ? "outro" : "outros" });
+  return (
+    <>
+      {partes.map((p, i) => (
+        <span key={p.rotulo}>
+          {i > 0 && (i === partes.length - 1 ? " e " : ", ")}
+          <span className="num font-semibold text-tinta">{numero.format(p.n)}</span> {p.rotulo}
+        </span>
+      ))}
+    </>
+  );
+}
+
 function LinhaPolitico({ p }: { p: Politico }) {
   const sigla = [p.partido, p.estado].filter(Boolean).join("-");
   const iniciais = p.nome.split(" ").map((x) => x[0]).slice(0, 2).join("");
@@ -146,7 +171,8 @@ function BuscaContent() {
   const chave = paramsApi.toString();
 
   const [resultado, setResultado] = useState<{
-    chave: string; lista: Politico[]; total: number | null; pagina: number; temMais: boolean; erro: boolean;
+    chave: string; lista: Politico[]; total: number | null; porCargo: Record<string, number> | null;
+    pagina: number; temMais: boolean; erro: boolean;
   } | null>(null);
   const [carregandoMais, setCarregandoMais] = useState(false);
   const [painelAberto, setPainelAberto] = useState(ativos.length > 0);
@@ -160,6 +186,7 @@ function BuscaContent() {
   const atualizando = carregando && !!resultado && !resultado.erro;
   const lista = resultado && (!carregando || atualizando) ? resultado.lista : [];
   const total = resultado && (!carregando || atualizando) ? resultado.total : null;
+  const porCargo = resultado && (!carregando || atualizando) ? resultado.porCargo : null;
   const temMais = !carregando && !!resultado?.temMais;
   const erro = !carregando && !!resultado?.erro;
   const municipios = municipiosPorUf?.uf === filtros.estado ? municipiosPorUf.lista : [];
@@ -195,13 +222,14 @@ function BuscaContent() {
           chave,
           lista: dados,
           total: contagem?.total ?? null,
+          porCargo: contagem?.por_cargo ?? null,
           pagina: 1,
           temMais: contagem ? dados.length < contagem.total : dados.length === POR_PAGINA,
           erro: false,
         });
       })
       .catch(() => {
-        if (meu === pedido.current && !ctl.signal.aborted) setResultado({ chave, lista: [], total: null, pagina: 1, temMais: false, erro: true });
+        if (meu === pedido.current && !ctl.signal.aborted) setResultado({ chave, lista: [], total: null, porCargo: null, pagina: 1, temMais: false, erro: true });
       });
     return () => ctl.abort();
   }, [chave]);
@@ -414,7 +442,10 @@ function BuscaContent() {
           ) : (
             <>
               <p className="mb-3 text-sm text-tinta-2">
-                {total !== null ? (
+                {total !== null && porCargo && filtros.estado && !filtros.cargo && q.length < 2 ? (
+                  // Por estado, quem representa o estado no Congresso vem separado dos vereadores
+                  <ContagemPorCargo porCargo={porCargo} />
+                ) : total !== null ? (
                   <>
                     <span className="num font-semibold text-tinta">{numero.format(total)}</span>{" "}
                     {total === 1 ? "parlamentar" : "parlamentares"}

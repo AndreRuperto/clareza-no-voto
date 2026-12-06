@@ -156,7 +156,7 @@ async def _uso_cota(db: AsyncSession, politico: Politico, periodo: Periodo, carg
     titulo = "Uso da cota parlamentar"
     if cargo != "deputado":
         return _indicador("uso_cota", titulo, "%", FONTE_SENADO, status="indisponivel",
-                          detalhe={"motivo": "Teto da cota do Senado ainda não cadastrado."})
+                          detalhe={"motivo": "Ainda não temos o limite mensal da cota dos senadores para comparar. Os gastos estão na aba Gastos."})
 
     meses = _meses_no_periodo(periodo)
     tetos = (await db.execute(select(TetoCota).where(TetoCota.ano.in_(list(meses))))).scalars().all()
@@ -170,7 +170,7 @@ async def _uso_cota(db: AsyncSession, politico: Politico, periodo: Periodo, carg
 
     if politico.estado not in teto_por_uf:
         return _indicador("uso_cota", titulo, "%", FONTE_CAMARA, status="indisponivel",
-                          detalhe={"motivo": f"Teto da cota de {politico.estado} não cadastrado para o período."})
+                          detalhe={"motivo": f"Ainda não temos o limite mensal da cota de {politico.estado} neste período para comparar. Os gastos estão na aba Gastos."})
 
     stmt = (
         select(Gasto.politico_id, Politico.estado, func.sum(Gasto.valor))
@@ -214,6 +214,69 @@ async def _gastos_atipicos(db: AsyncSession, politico: Politico, periodo: Period
     )
 
 
+# A distribuição dos colegas é a mesma para todo deputado do período: guarda em memória.
+# A chave inclui o último id de voto e de orientação, então dado novo invalida sozinho.
+_CACHE_ALINHAMENTO: dict[tuple, tuple[float, dict[int, list[int]]]] = {}
+CACHE_SEGUNDOS = 6 * 3600
+
+
+def limpar_cache() -> None:
+    _CACHE_ALINHAMENTO.clear()
+
+
+async def _contagem_alinhamento(
+    db: AsyncSession, cargo: str, periodo: Periodo, governo: bool, cond_bancada
+) -> dict[int, list[int]]:
+    """politico_id -> [iguais, comparáveis, obstruções, abstenções] de todos os colegas do cargo."""
+    import time
+
+    versao = (await db.execute(
+        select(select(func.max(VotoPolitico.id)).scalar_subquery(),
+               select(func.max(OrientacaoVotacao.id)).scalar_subquery())
+    )).one()
+    chave = (cargo, periodo.inicio, periodo.fim, governo, tuple(versao))
+    guardado = _CACHE_ALINHAMENTO.get(chave)
+    if guardado and time.monotonic() - guardado[0] < CACHE_SEGUNDOS:
+        return guardado[1]
+
+    # Tudo no banco, uma linha por deputado (antes vinham todos os votos do mandato para o Python,
+    # duas vezes, e a comparação levava de 4 a 7 s para aparecer na ficha).
+    # 1º nível: um voto pode casar com a orientação do partido e da federação; conta uma vez só,
+    # ficando com uma orientação "sim"/"não" se houver.
+    ori_direta = case((OrientacaoVotacao.orientacao.in_(VOTOS_DIRETOS), OrientacaoVotacao.orientacao))
+    por_voto = (
+        select(
+            VotoPolitico.politico_id.label("pid"),
+            func.lower(func.coalesce(VotoPolitico.voto, "")).label("voto"),
+            func.min(ori_direta).label("ori"),
+        )
+        .join(Politico, Politico.id == VotoPolitico.politico_id)
+        .join(Votacao, Votacao.id == VotoPolitico.votacao_id)
+        .join(OrientacaoVotacao, and_(OrientacaoVotacao.votacao_id == Votacao.id, cond_bancada))
+        .where(Politico.cargo_atual == cargo, Votacao.data.between(periodo.inicio, periodo.fim))
+        .group_by(VotoPolitico.id, VotoPolitico.politico_id, VotoPolitico.voto)
+        .subquery()
+    )
+    direto = por_voto.c.voto.in_(VOTOS_DIRETOS)
+    um = lambda cond: func.sum(case((cond, 1), else_=0))  # noqa: E731
+    stmt = select(
+        por_voto.c.pid,
+        um(and_(direto, por_voto.c.ori.isnot(None), por_voto.c.voto == por_voto.c.ori)),
+        um(and_(direto, por_voto.c.ori.isnot(None))),
+        um(por_voto.c.voto.like("obstru%")),
+        um(por_voto.c.voto.like("absten%")),
+    ).group_by(por_voto.c.pid)
+    # politico_id -> [iguais, comparáveis, obstruções, abstenções]
+    contagem: dict[int, list[int]] = {
+        pid: [int(i or 0), int(n or 0), int(o or 0), int(a or 0)]
+        for pid, i, n, o, a in (await db.execute(stmt)).all()
+    }
+    if len(_CACHE_ALINHAMENTO) > 64:
+        _CACHE_ALINHAMENTO.clear()
+    _CACHE_ALINHAMENTO[chave] = (time.monotonic(), contagem)
+    return contagem
+
+
 async def _alinhamento(
     db: AsyncSession, politico: Politico, periodo: Periodo, cargo: str, *, governo: bool
 ) -> dict:
@@ -228,30 +291,7 @@ async def _alinhamento(
     else:
         cond_bancada = orientacao_do_partido()
 
-    stmt = (
-        select(VotoPolitico.id, VotoPolitico.politico_id, VotoPolitico.voto, OrientacaoVotacao.orientacao)
-        .join(Politico, Politico.id == VotoPolitico.politico_id)
-        .join(Votacao, Votacao.id == VotoPolitico.votacao_id)
-        .join(OrientacaoVotacao, and_(OrientacaoVotacao.votacao_id == Votacao.id, cond_bancada))
-        .where(Politico.cargo_atual == cargo, Votacao.data.between(periodo.inicio, periodo.fim))
-    )
-    # politico_id -> [iguais, comparáveis, obstruções, abstenções]
-    contagem: dict[int, list[int]] = {}
-    vistos: set[int] = set()  # um voto pode casar com a orientação do partido e da federação
-    for voto_id, pid, voto, orientacao in (await db.execute(stmt)).all():
-        if voto_id in vistos:
-            continue
-        vistos.add(voto_id)
-        c = contagem.setdefault(pid, [0, 0, 0, 0])
-        voto = (voto or "").lower()
-        if voto.startswith("obstru"):
-            c[2] += 1
-        elif voto.startswith("absten"):
-            c[3] += 1
-        if voto in VOTOS_DIRETOS and orientacao in VOTOS_DIRETOS:
-            c[1] += 1
-            if voto == orientacao:
-                c[0] += 1
+    contagem = await _contagem_alinhamento(db, cargo, periodo, governo, cond_bancada)
 
     meu = contagem.get(politico.id)
     if not meu or meu[1] < MIN_VOTOS_ORIENTADOS:

@@ -51,6 +51,21 @@ async def count_politicos(
     return (await db.execute(query)).scalar_one()
 
 
+async def count_por_cargo(
+    db: AsyncSession,
+    cargo: str | None = None,
+    partido: str | None = None,
+    estado: str | None = None,
+    nome: str | None = None,
+    municipio: str | None = None,
+) -> dict[str, int]:
+    """Mesmo filtro do total, separado por cargo (a busca por estado mostra senadores e deputados à parte)."""
+    from sqlalchemy import func
+    query = _filtrar(select(Politico.cargo_atual, func.count(Politico.id)), cargo, partido, estado, nome, municipio)
+    linhas = (await db.execute(query.group_by(Politico.cargo_atual))).all()
+    return {c or "outro": n for c, n in linhas}
+
+
 async def opcoes_filtro(db: AsyncSession) -> dict[str, list[dict]]:
     """Cargos e partidos que existem na base, com quantos parlamentares cada um tem."""
     from sqlalchemy import func

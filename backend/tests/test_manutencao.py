@@ -3,6 +3,7 @@ import pytest
 
 from app.services.manutencao import _comando_vacuum, compactar_banco
 from app.services.sync_jobs import JOBS
+from tests.conftest import TEST_DATABASE_URL
 
 
 def test_nome_da_tabela_vai_entre_aspas():
@@ -10,6 +11,7 @@ def test_nome_da_tabela_vai_entre_aspas():
     assert _comando_vacuum('x"y') == 'VACUUM (FULL, ANALYZE) "x""y"'
 
 
+@pytest.mark.skipif(not TEST_DATABASE_URL.startswith("sqlite"), reason="precisa de um banco que não seja Postgres")
 @pytest.mark.asyncio
 async def test_compactar_recusa_banco_que_nao_e_postgres():
     from tests.conftest import test_engine

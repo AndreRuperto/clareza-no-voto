@@ -27,7 +27,7 @@ jobs:
         run: pytest -q backend/tests
 
   migracoes:
-    # As migrações rodam num Postgres de verdade (os testes usam SQLite em memória)
+    # Migrações e testes num Postgres de verdade (o job backend usa SQLite em memória, mais rápido)
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -59,6 +59,14 @@ jobs:
         run: alembic downgrade base && alembic upgrade head
       - name: Seed pequeno e conferência
         run: python scripts/seed_demo.py --conferir
+      - name: Testes no Postgres (o job backend roda os mesmos no SQLite)
+        env:
+          PGPASSWORD: postgres
+          SECRET_KEY: chave-apenas-para-testes
+          TEST_DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/testes
+        run: |
+          psql -h localhost -U postgres -c "CREATE DATABASE testes"
+          pytest -q tests
 
   frontend:
     runs-on: ubuntu-latest

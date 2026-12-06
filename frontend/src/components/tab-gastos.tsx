@@ -28,9 +28,9 @@ interface ResumoGastos {
 const reais = (v: number) =>
   v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** "PASSAGEM AÉREA - SIGEPA" → "Passagem aérea"; mantém siglas curtas como estão. */
+/** "PASSAGEM AÉREA - SIGEPA" → "Passagem aérea" (sem o ponto final da Câmara); mantém siglas curtas como estão. */
 export function nomeCategoria(cat: string): string {
-  const limpo = cat.replace(/\s*-\s*(SIGEPA|RPA|RRF)\s*$/i, "").trim();
+  const limpo = cat.replace(/\s*-\s*(SIGEPA|RPA|RRF)\s*$/i, "").trim().replace(/\.$/, "");
   if (limpo !== limpo.toUpperCase()) return limpo;
   const minusculo = limpo.toLocaleLowerCase("pt-BR");
   return minusculo.charAt(0).toLocaleUpperCase("pt-BR") + minusculo.slice(1);
@@ -141,8 +141,46 @@ export function TabGastos({ politicoId }: { politicoId: number }) {
         </div>
       )}
 
-      {/* Detail table */}
-      <div className="rounded-xl border border-muted/40 bg-card overflow-hidden">
+      {/* Celular: uma despesa por cartão (a tabela de 5 colunas cortava o valor a 375 px) */}
+      <ul aria-label="Despesas" className="sm:hidden divide-y divide-muted/30 rounded-xl border border-muted/40 bg-card">
+        {data.itens.map((g) => (
+          <li key={g.id} className={`p-4 ${g.flag_atipico ? "bg-marca-texto-claro" : ""}`}>
+            <div className="flex items-start justify-between gap-3">
+              <p className="min-w-0 font-medium text-foreground">
+                {g.categoria ? nomeCategoria(g.categoria) : "Sem categoria"}
+              </p>
+              <p className={`shrink-0 tabular-nums whitespace-nowrap ${g.flag_atipico ? "font-bold" : "font-semibold"}`}>
+                {reais(g.valor)}
+              </p>
+            </div>
+            <p className="mt-0.5 break-words text-sm text-muted-foreground">{g.fornecedor || "Fornecedor não informado"}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              <span className="tabular-nums">{g.data ? g.data.split("-").reverse().join("/") : "Sem data"}</span>
+              {g.flag_atipico && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-marca-texto px-1.5 py-0.5 font-semibold text-[#14213D]">
+                  <AlertTriangle aria-hidden className="size-3" />
+                  Fora do padrão
+                </span>
+              )}
+              {g.documento_url && (
+                <a
+                  href={g.documento_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Nota fiscal de ${g.fornecedor || "fornecedor"} em PDF (abre em outra aba)`}
+                  className="inline-flex min-h-6 items-center gap-1 font-semibold text-azul-doc hover:underline"
+                >
+                  <FileText aria-hidden className="size-3.5" />
+                  Nota em PDF
+                </a>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      {/* Telas maiores: tabela */}
+      <div className="hidden sm:block rounded-xl border border-muted/40 bg-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>

@@ -1,6 +1,6 @@
 from datetime import date
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, distinct, extract, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.emenda import EmendaParlamentar
@@ -89,6 +89,20 @@ async def get_votacoes(
     return _pagina(itens, total, page, per_page, {"por_voto": por_voto})
 
 
+async def _mediana_sql(db: AsyncSession, filtros: list, n: int) -> float | None:
+    """Mediana no banco: percentile_cont no Postgres; nos outros (SQLite dos testes), os valores do meio."""
+    if not n:
+        return None
+    if db.get_bind().dialect.name == "postgresql":
+        m = await db.scalar(select(func.percentile_cont(0.5).within_group(Gasto.valor)).where(*filtros))
+        return float(m)
+    meio = (await db.execute(
+        select(Gasto.valor).where(*filtros).order_by(Gasto.valor)
+        .offset((n - 1) // 2).limit(1 if n % 2 else 2)
+    )).scalars().all()
+    return sum(float(v) for v in meio) / len(meio)
+
+
 async def get_gastos(
     db: AsyncSession,
     politico_id: int,
@@ -97,33 +111,38 @@ async def get_gastos(
     data_fim: date | None = None,
     page: int = 1,
     per_page: int = 50,
+    ano: int | None = None,
 ) -> dict:
-    """Gastos paginados; o resumo (total, mediana, categorias) vale para todo o filtro."""
+    """Gastos paginados; o resumo (total, mediana, categorias) vale para todo o filtro e sai do banco."""
     filtros = [Gasto.politico_id == politico_id]
     if categoria:
         filtros.append(Gasto.categoria == categoria)
+    if ano:
+        # Câmara: ano de competência; Senado (sem competência): ano da data
+        filtros.append(or_(
+            Gasto.ano_competencia == ano,
+            and_(Gasto.ano_competencia.is_(None), extract("year", Gasto.data) == ano),
+        ))
     if data_inicio:
         filtros.append(Gasto.data >= data_inicio)
     if data_fim:
         filtros.append(Gasto.data <= data_fim)
 
-    linhas = (
-        await db.execute(select(Gasto.valor, Gasto.data, Gasto.categoria).where(*filtros))
-    ).all()
-    valores = [float(v) for v, _, _ in linhas]
-    meses = {d.strftime("%Y-%m") for _, d, _ in linhas if d}
-    por_categoria: dict[str | None, float] = {}
-    for v, _, cat in linhas:
-        por_categoria[cat] = por_categoria.get(cat, 0.0) + float(v)
+    mes = extract("year", Gasto.data) * 100 + extract("month", Gasto.data)
+    quantidade, soma, meses = (await db.execute(
+        select(func.count(Gasto.id), func.sum(Gasto.valor), func.count(distinct(mes))).where(*filtros)
+    )).one()
+    categorias = (await db.execute(
+        select(Gasto.categoria, func.sum(Gasto.valor).label("valor"))
+        .where(*filtros).group_by(Gasto.categoria).order_by(func.sum(Gasto.valor).desc())
+    )).all()
+    mediana = await _mediana_sql(db, filtros, quantidade)
     resumo = {
-        "quantidade": len(valores),
-        "valor_total": round(sum(valores), 2),
-        "mediana": round(m, 2) if (m := _mediana(valores)) is not None else None,
-        "meses_com_gasto": len(meses),
-        "por_categoria": [
-            {"categoria": c, "valor": round(v, 2)}
-            for c, v in sorted(por_categoria.items(), key=lambda kv: kv[1], reverse=True)
-        ],
+        "quantidade": quantidade,
+        "valor_total": round(float(soma or 0), 2),
+        "mediana": round(mediana, 2) if mediana is not None else None,
+        "meses_com_gasto": meses,
+        "por_categoria": [{"categoria": c, "valor": round(float(v), 2)} for c, v in categorias],
     }
 
     stmt = (
@@ -134,7 +153,7 @@ async def get_gastos(
         .limit(per_page)
     )
     itens = list((await db.execute(stmt)).scalars().all())
-    return _pagina(itens, len(valores), page, per_page, resumo)
+    return _pagina(itens, quantidade, page, per_page, resumo)
 
 
 async def get_presenca(

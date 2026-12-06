@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import { fetchResumoDados } from "@/lib/api";
+import { ESTADOS } from "@/lib/estados";
 
 const FONTES = "Câmara, Senado, Portal da Transparência, TSE, DataJud e TransfereGov";
 
@@ -64,7 +66,28 @@ export function Hero() {
             </button>
           </div>
         </form>
-        <p className="mt-3 text-xs text-tinta-2">Fontes: {FONTES}.</p>
+
+        {/* Atalho para quem não lembra nomes: quem representa o seu estado */}
+        <nav aria-labelledby="titulo-estados" className="mt-6 max-w-3xl">
+          <h2 id="titulo-estados" className="text-sm font-semibold text-tinta">
+            Ou escolha seu estado
+          </h2>
+          <ul className="mt-2 flex flex-wrap gap-1.5">
+            {ESTADOS.map((e) => (
+              <li key={e.uf}>
+                <Link
+                  href={`/busca?estado=${e.uf}&de_estado=1`}
+                  title={e.nome}
+                  aria-label={e.nome}
+                  className="num inline-flex min-h-10 min-w-11 items-center justify-center rounded-md border border-filete bg-folha px-2 text-sm font-semibold text-tinta hover:border-tinta hover:bg-marca-texto-claro"
+                >
+                  {e.uf}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <p className="mt-4 text-xs text-tinta-2">Fontes: {FONTES}.</p>
       </div>
     </section>
   );

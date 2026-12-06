@@ -1,3 +1,5 @@
+import os
+
 import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -6,9 +8,17 @@ from app.core.database import Base, get_db
 import app.models  # noqa: F401  — ensure all models are registered in metadata
 from app.main import app
 
-TEST_DATABASE_URL = "sqlite+aiosqlite://"
+# Padrão: SQLite em memória (rápido). O CI roda a suíte também num Postgres 16 de verdade,
+# com TEST_DATABASE_URL=postgresql+asyncpg://..., para pegar o que o SQLite deixa passar.
+TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL", "sqlite+aiosqlite://")
 
-test_engine = create_async_engine(TEST_DATABASE_URL, echo=False)
+if TEST_DATABASE_URL.startswith("sqlite"):
+    test_engine = create_async_engine(TEST_DATABASE_URL, echo=False)
+else:
+    from sqlalchemy.pool import NullPool
+
+    # NullPool: cada teste tem o próprio event loop, e conexão do asyncpg não passa de um loop a outro
+    test_engine = create_async_engine(TEST_DATABASE_URL, echo=False, poolclass=NullPool)
 TestAsyncSession = async_sessionmaker(
     test_engine, class_=AsyncSession, expire_on_commit=False
 )
@@ -24,6 +34,9 @@ app.dependency_overrides[get_db] = override_get_db
 
 @pytest.fixture(autouse=True)
 async def setup_database():
+    from app.services.indicadores_mandato_service import limpar_cache
+
+    limpar_cache()  # os ids recomeçam a cada teste, então a chave do cache poderia repetir
     async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     yield

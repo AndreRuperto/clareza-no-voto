@@ -45,3 +45,20 @@ O que sobra na amostra depois:
   [ADR 005](../adr/005-gastos-identificados-pelo-lancamento-da-camara.md); o número de produção só muda depois do
   reprocesso de 2024.
 - A ficha de gastos ficou ~55 ms mais lenta no p50 com 44% mais lançamentos no banco.
+
+## Comparação da ficha (fidelidade e alinhamento): 06/12/2026
+
+A banca mediu de 4 a 7 s para a comparação aparecer na ficha em produção. O peso estava em `_alinhamento`: para
+cada visita, todos os votos do mandato de todos os deputados vinham para o Python, duas vezes (partido e governo).
+Agora a contagem sai do SQL (uma linha por deputado) e fica em cache em memória por período, com a chave mudando
+quando entra voto ou orientação nova.
+
+Medido com [`backend/scripts/medir_alinhamento.py`](../../backend/scripts/medir_alinhamento.py) num Postgres 16 local
+(dados sintéticos: 513 deputados × 1.000 votações × 6 orientações = 513 mil votos), as duas funções juntas, 3 rodadas:
+
+| Versão | 1ª visita | Visitas seguintes | Resultado |
+|---|---|---|---|
+| Antes (votos no Python) | 3,38 s | 3,01 s · 2,88 s | — |
+| Depois (SQL + cache) | 1,52 s | 0,00 s · 0,00 s | idêntico ao de antes |
+
+Ainda não medido em produção: depende do deploy deste PR.

@@ -170,3 +170,23 @@ async def test_senador_marca_indisponivel(async_client, db_session):
     assert ind["alinhamento_governo"]["status"] == "indisponivel"
     assert ind["uso_cota"]["status"] == "indisponivel"
     assert ind["processos"]["valor"] == 0.0
+
+
+@pytest.mark.asyncio
+async def test_voto_que_casa_com_partido_e_federacao_conta_uma_vez(async_client, db_session):
+    from app.services.indicadores_mandato_service import orientacao_do_partido  # noqa: F401
+
+    a = await _deputado(db_session, "A", partido="PT")
+    for i in range(12):
+        v = Votacao(id_externo=f"f{i}", data=date(2026, 4, 1 + i), casa="camara")
+        db_session.add(v)
+        await db_session.flush()
+        # governo e "Gov." orientam igual: o mesmo voto casa com as duas linhas
+        db_session.add(OrientacaoVotacao(votacao_id=v.id, sigla_bancada="GOVERNO", orientacao="sim"))
+        db_session.add(OrientacaoVotacao(votacao_id=v.id, sigla_bancada="GOV.", orientacao="sim"))
+        db_session.add(VotoPolitico(politico_id=a.id, votacao_id=v.id, voto="Sim"))
+    await db_session.commit()
+    r = await async_client.get(f"/politicos/{a.id}/indicadores-mandato?periodo=ano:2026")
+    gov = _por_chave(r.json())["alinhamento_governo"]
+    assert gov["detalhe"]["votos_comparaveis"] == 12
+    assert gov["detalhe"]["votos_iguais"] == 12
