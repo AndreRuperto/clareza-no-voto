@@ -303,3 +303,43 @@ async def test_ano_que_bate_nao_acusa_nada(monkeypatch):
     await sg._corrigir_sinal_gastos_camara(2024, offset=0, limit=50)
     async with TestAsyncSession() as db:
         assert await sg.conferir_gastos(db, 2024, {dep: ("178962", 6)}) == []
+
+
+async def test_linha_antiga_com_cnpj_vazio_e_adotada(monkeypatch):
+    """Caso real de 2026 (Julia Zanatta): a linha antiga tinha CNPJ vazio e a Câmara passou a mandar o CNPJ."""
+    dep = await _deputado()
+    async with TestAsyncSession() as db:
+        db.add(Gasto(politico_id=dep, data=date(2024, 12, 3), valor=1469.95, cnpj_fornecedor="",
+                     categoria="PASSAGEM AÉREA - SIGEPA", flag_atipico=True))
+        await db.commit()
+    _api(monkeypatch, {2024: [DEZEMBRO[0]]})
+    await sg._corrigir_sinal_gastos_camara(2024, offset=0, limit=50)
+    async with TestAsyncSession() as db:
+        linhas = (await db.execute(select(Gasto).where(Gasto.politico_id == dep))).scalars().all()
+    assert len(linhas) == 1  # adotada, não duplicada
+    assert linhas[0].cnpj_fornecedor == "02012862000160" and linhas[0].id_lancamento
+    assert linhas[0].flag_atipico is True
+
+
+async def test_duplicatas_legadas_so_quando_ha_par_novo():
+    dep = await _deputado()
+    async with TestAsyncSession() as db:
+        db.add_all([
+            # par: antiga sem CNPJ + nova com id (sai a antiga)
+            Gasto(politico_id=dep, data=date(2026, 1, 8), valor=660.26, cnpj_fornecedor=""),
+            Gasto(politico_id=dep, data=date(2026, 1, 8), valor=660.26, cnpj_fornecedor="0201", id_lancamento="a:0"),
+            # duas antigas iguais e só uma nova: sai uma só
+            Gasto(politico_id=dep, data=date(2026, 2, 1), valor=50.0, cnpj_fornecedor=None),
+            Gasto(politico_id=dep, data=date(2026, 2, 1), valor=50.0, cnpj_fornecedor=None),
+            Gasto(politico_id=dep, data=date(2026, 2, 1), valor=50.0, cnpj_fornecedor="1", id_lancamento="b:0"),
+            # antiga sem par: fica
+            Gasto(politico_id=dep, data=date(2026, 3, 1), valor=99.0, cnpj_fornecedor=""),
+            # antiga com CNPJ: fica (não é o caso do CNPJ vazio)
+            Gasto(politico_id=dep, data=date(2026, 4, 1), valor=10.0, cnpj_fornecedor="9"),
+            Gasto(politico_id=dep, data=date(2026, 4, 1), valor=10.0, cnpj_fornecedor="9", id_lancamento="c:0"),
+        ])
+        await db.commit()
+        ids = await sg.duplicatas_legadas(db, date(2023, 1, 1))
+        linhas = (await db.execute(select(Gasto).where(Gasto.id.in_(ids)))).scalars().all()
+    assert sorted((g.data.month, g.valor) for g in linhas) == [(1, 660.26), (2, 50.0)]
+    assert all(g.id_lancamento is None for g in linhas)
