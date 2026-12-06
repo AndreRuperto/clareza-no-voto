@@ -1,6 +1,32 @@
 # Próximos passos
 
-Atualizado em 18/11/2026 · branch `feat/erros-e-tokens`
+Atualizado em 06/12/2026 · branch `fix/banca-2026-12-06`
+
+## 06/12/2026: achados da banca (auditoria `banca/2026-12-06-clareza-no-voto.md`)
+
+| Commit | O quê |
+|---|---|
+| auth | Access token com `type: access`; refresh não vale mais como access (teste). API não sobe fora de dev com `SECRET_KEY` padrão ou curta (`AMBIENTE`, detectado no Railway por `RAILWAY_ENVIRONMENT_NAME`) |
+| ficha | `/politicos/{id}/gastos`, `/votacoes`, `/presenca` paginados (`itens`, `total`, `page`, `per_page`, `resumo`) e 404 para id inexistente; frontend e MCP adaptados |
+| gastos | Chave `id_lancamento` (hash do que a Câmara publica + ocorrência), colunas `cod_documento`, `cod_lote`, `parcela`, `num_documento`, `ano_competencia`; `valor` em `Numeric(12,2)`; reprocesso atualiza no lugar; ADR 005 (001 Substituída). Causa do Carlos Gomes confirmada: 3 passagens iguais em 03/12/2024 viravam uma |
+| votos | `UniqueConstraint(politico_id, votacao_id)`; `IntegrityError` nos gastos faz o job falhar (`GravacaoFalhou`) |
+| busca | "Bahia" vira o filtro do estado, com aviso e botão para buscar no nome; senadores e deputados antes de vereadores |
+| ficha de gastos | Total, despesas, mediana e média no topo; indicador não diz mais "0 despesas, somando R$ 0" |
+| docs | README (CI verde, 212 testes, sinal, Como rodar), `.env.example` pronto para o compose, `npm run db:seed`, CI com Postgres 16 para as migrações |
+
+Conferido: 212 testes locais, `next build`, telas de busca e ficha no navegador (desktop e 375 px) com API local e seed.
+Não conferido: migrações num Postgres de verdade (Docker parado aqui; o job novo do CI faz isso), produção.
+
+### Antes e depois do merge
+- [ ] **Antes do merge:** conferir no Railway (serviço Backend) que `SECRET_KEY` existe e tem 32+ caracteres; sem isso
+      a API não sobe depois do deploy.
+- [ ] Depois do deploy: rodar o job "Corrigir sinal dos gastos da Câmara" para 2023 a 2026, para as linhas antigas
+      ganharem `id_lancamento` e os lançamentos juntados voltarem. Depois, `scripts/medir_producao.py` e conferir o
+      Carlos Gomes (id 75, 2024 deve dar R$ 6,40).
+- [ ] Recalcular `flag_atipico` depois do reprocesso.
+- [ ] Teste instável `test_sync_jobs.py` (falha ~1 em 4 rodadas, também na `main`).
+- [ ] Banca, ainda não feitos: atalho "meu estado" na home; testes de dados que falham a rotina (total negativo,
+      contagem x fonte, frescor) com alerta; tornar o repositório público (só com o André confirmando).
 
 ## O que foi feito nesta sessão
 
@@ -44,8 +70,8 @@ Repaginação visual a partir da prancha **Identidade e sistema de design**
       (`scripts/medir_producao.py`, `docs/measurements/`). Testes que já falham na `main`:
       `test_worker_runtime::test_celery_redis_transport_accepts_installed_client` e
       `test_data_quality::test_elected_import_scope_preview_limit_and_rerun`.
-- [ ] Carlos Gomes (id 75): total de 2024 −R$ 2.826 aqui contra R$ 6,40 na Câmara (17 lançamentos contra 19). Ver se
-      são dois lançamentos iguais juntados pela chave natural (ADR 001).
+- [x] Carlos Gomes (id 75): causa confirmada em 06/12 (lançamentos iguais juntados pela chave da ADR 001); corrigido
+      pela ADR 005, falta o reprocesso em produção.
 - [x] **Rodar uma vez o job "Corrigir sinal dos gastos da Câmara"** (01/12, execução #45) em
       https://clareza-no-voto.up.railway.app/admin/sincronizacao (cerca de 1 h). Até lá, os gastos de
       2023 a 2025 dos deputados continuam negativos no site.
@@ -55,7 +81,7 @@ Repaginação visual a partir da prancha **Identidade e sistema de design**
 - [ ] Remover `leaflet`, `react-leaflet` e `@types/leaflet` do `package.json` (o mapa Leaflet saiu no #37).
 - [ ] Imagem de compartilhamento com a fonte Archivo (hoje usa a fonte padrão do gerador).
 - [ ] Corrigir os 13 erros antigos de lint (`set-state-in-effect`).
-- [ ] CI do GitHub não roda por falta de orçamento do Actions: liberar ou trocar.
+- [x] CI do GitHub voltou a rodar (verde desde 01/12).
 
 ## Decisões tomadas
 
