@@ -47,3 +47,29 @@ def ano_do_gasto():
     from sqlalchemy import extract, func
 
     return func.coalesce(Gasto.ano_competencia, extract("year", Gasto.data))
+
+
+def data_errada_na_fonte():
+    """A data publicada não combina com o ano informado (mais de 1 ano de diferença, ou ainda não chegou).
+
+    Mesma regra de GastoResponse.data_suspeita. Dezembro reembolsado no ano seguinte não entra.
+    """
+    from datetime import date
+
+    from sqlalchemy import and_, extract, func, or_
+
+    return and_(
+        Gasto.ano_competencia.isnot(None),
+        or_(func.abs(extract("year", Gasto.data) - Gasto.ano_competencia) > 1, Gasto.data > date.today()),
+    )
+
+
+def gasto_no_periodo(inicio, fim):
+    """Despesa dentro do período: pela data; se a data está errada na fonte, pelo ano informado."""
+    from sqlalchemy import and_, not_, or_
+
+    errada = data_errada_na_fonte()
+    return or_(
+        and_(not_(errada), Gasto.data.between(inicio, fim)),
+        and_(errada, Gasto.ano_competencia.between(inicio.year, fim.year)),
+    )

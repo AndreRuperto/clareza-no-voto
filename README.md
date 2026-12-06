@@ -174,7 +174,7 @@ autenticadas respondem 401.
 
 - Algumas despesas do Senado vêm com a data digitada errada (anos como 202, 204 ou 1965, ou dias que ainda não
   chegaram). A ficha mostra a data como o Senado publicou, avisa que está errada e conta a despesa no ano que o Senado
-  informa; o indicador por mandato ainda filtra pela data, então essas poucas linhas ficam fora dele.
+  informa; os indicadores por período também as contam pelo ano informado.
 - O frontend não tem testes automatizados; as telas foram conferidas no navegador nos dois temas e a 375 px.
 - O lint do frontend tem 12 erros antigos (`react-hooks/set-state-in-effect`).
 - **A `main` não tem proteção de branch:** em repositório privado no plano grátis o GitHub não deixa exigir os jobs

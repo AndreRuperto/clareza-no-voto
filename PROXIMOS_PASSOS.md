@@ -1,6 +1,6 @@
 # Próximos passos
 
-Atualizado em 06/12/2026 · branch `main` (#65 mergeado)
+Atualizado em 06/12/2026 · branch `fix/senado-anos-e-indicadores`
 
 ## 06/12/2026: execução #52 e duplicatas de 2026
 
@@ -36,9 +36,9 @@ sobraram 0 linhas em 2023 e 2024, 1 em 2025 e 2.751 em 2026.
       (sobraram 282 sem correspondência na fonte, que ficam pelo ano da data) e trouxe 48 despesas que faltavam;
       33 despesas com data errada na fonte (32 do Senado, 1 da Câmara); marcação refeita: 8.722. Conferido na ficha do
       Marcos Rogério (id 516): "24/02/0202 · Data errada na fonte · conta em 2025".
-- [ ] A rotina diária só recarrega o ano corrente do Senado: despesas lançadas tarde em anos anteriores só entram
-      numa recarga manual (foram 48 nesta).
-- [ ] Indicadores por mandato filtram gastos pela data: as despesas do Senado com data errada ficam fora deles.
+- [x] A rotina diária relê todos os anos do mandato no Senado (de 2023 até o ano corrente), não só o corrente:
+      despesas lançadas com atraso em anos fechados passam a entrar sozinhas (branch `fix/senado-anos-e-indicadores`).
+- [x] Indicadores (uso da cota, fora do padrão) contam a despesa com data errada pelo ano informado (`gasto_no_periodo`).
 
 ## 06/12/2026: reprocesso dos gastos em produção (execução #51) e correção
 

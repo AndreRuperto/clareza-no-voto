@@ -98,3 +98,56 @@ async def test_marcacao_compara_pelo_ano_informado():
         assert await recalcular_atipicos(db) == 2
         marcadas = (await db.execute(select(Gasto.valor).where(Gasto.flag_atipico.is_(True)))).scalars().all()
         assert sorted(marcadas) == [298.0, 9000.0]
+
+
+async def test_indicador_conta_data_errada_pelo_ano_informado(async_client):
+    async with TestAsyncSession() as db:
+        sen = Politico(nome="Sen A", cargo_atual="senador", id_externo_senado="11", estado="RO")
+        outro = Politico(nome="Sen B", cargo_atual="senador", id_externo_senado="12", estado="RO")
+        db.add_all([sen, outro])
+        await db.flush()
+        db.add_all([Gasto(politico_id=outro.id, data=date(2025, 3, 1), valor=100.0 + i, categoria="C",
+                          ano_competencia=2025) for i in range(199)])
+        # data digitada errada (0202): só entra no período de 2025 pelo ano informado
+        db.add(Gasto(politico_id=sen.id, data=date(202, 2, 24), valor=9000.0, categoria="C", ano_competencia=2025))
+        # dezembro de 2024 reembolsado em 2025: data plausível, continua valendo a data
+        db.add(Gasto(politico_id=sen.id, data=date(2024, 12, 20), valor=50.0, categoria="C", ano_competencia=2025))
+        await db.commit()
+        await recalcular_atipicos(db)
+        sen_id = sen.id
+
+    async def atipicos(periodo):
+        r = await async_client.get(f"/politicos/{sen_id}/indicadores-mandato?periodo={periodo}")
+        return {i["chave"]: i for i in r.json()["indicadores"]}["gastos_atipicos"]
+
+    ind = await atipicos("ano:2025")
+    assert ind["valor"] == 1.0 and ind["detalhe"]["valor_total"] == 9000.0
+    assert (await atipicos("ano:2024"))["detalhe"]["valor_total"] == 0.0     # só o de dezembro, não marcado
+    assert (await atipicos("mandato"))["valor"] == 1.0
+
+
+async def test_rotina_diaria_rele_todos_os_anos_do_senado(monkeypatch):
+    from datetime import date as d
+
+    from app.services import sync_jobs
+    from app.workers import sync_gastos, sync_gastos_senado
+
+    anos = []
+
+    async def senado(ano):
+        anos.append(ano)
+        return 0
+
+    async def nada(*a, **k):
+        return 0
+
+    async def passo(nome, fn):
+        await fn()
+
+    monkeypatch.setattr(sync_gastos_senado, "_sync_gastos_senado", senado)
+    monkeypatch.setattr(sync_gastos, "_sync_gastos_batch", nada)
+    monkeypatch.setattr(sync_jobs, "_marcar_atipicos", nada)
+    import app.core.database as database
+    monkeypatch.setattr(database, "async_session", TestAsyncSession)
+    await sync_jobs._gastos(passo)
+    assert anos == list(range(2023, d.today().year + 1))

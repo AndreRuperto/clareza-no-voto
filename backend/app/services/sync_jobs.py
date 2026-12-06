@@ -148,7 +148,10 @@ async def _gastos(p: Passos):
     for off in range(0, total or 0, 50):
         await p(f"Gastos da Câmara: deputados {off + 1}–{min(off + 50, total)} de {total}",
                 lambda off=off: _sync_gastos_batch(offset=off, limit=50))
-    await p("Gastos do Senado", lambda: _sync_gastos_senado(ano=date.today().year))
+    # O Senado lança despesas com atraso, inclusive em anos já fechados: relê todos os anos do mandato
+    # (cada ano é um arquivo só, de poucos segundos) e completa o ano informado das linhas antigas.
+    for ano in range(INICIO_MANDATO.year, date.today().year + 1):
+        await p(f"Gastos do Senado: {ano}", lambda ano=ano: _sync_gastos_senado(ano=ano))
     await _marcar_atipicos(p)
 
 
