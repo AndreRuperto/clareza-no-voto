@@ -95,9 +95,14 @@ compensação de uma passagem sai com o mesmo código do bilhete, e há lançame
 ([ADR 005](docs/adr/005-gastos-identificados-pelo-lancamento-da-camara.md)) é o hash do que a Câmara publica mais o número
 da ocorrência, com restrição única no banco; o reprocesso atualiza no lugar, numa transação por deputado e ano, sem
 a ficha zerar no meio. Se a Câmara devolver uma resposta vazia, ou sem mais de 20% do ano já gravado, nada é apagado
-e o job termina pedindo revisão. Os casos reais estão em `backend/tests/test_gastos_lancamento.py`. **Em produção, os anos de
-2023 a 2026 precisam ser reprocessados** (job "Corrigir sinal dos gastos da Câmara") para as linhas antigas ganharem o
-identificador e os lançamentos que a chave antiga juntou voltarem.
+e o job termina pedindo revisão. Os casos reais estão em `backend/tests/test_gastos_lancamento.py`.
+
+O reprocesso de 2023 a 2026 rodou em produção em 06/12/2026 (104 de 104 lotes, sem erro) e pegou mais dois problemas: a
+Câmara passou a mandar `codDocumento` como UUID em 2025, maior que a coluna, e linhas antigas com CNPJ vazio não eram
+reconhecidas e ficavam ao lado das novas (2.592 duplicatas, R$ 2,7 milhões). Depois das correções, nenhuma linha da
+Câmara desde 2023 ficou sem o identificador novo. Na amostra fixa de 40 deputados, 2024 e 2026 completos para os 40,
+**nenhum total anual negativo** e o Carlos Gomes em 2024 com R$ 6,40, igual à Câmara
+([medição](docs/measurements/README.md)).
 
 ## Testes de dados que falham a rotina
 
@@ -166,8 +171,9 @@ autenticadas respondem 401.
 
 ## Limitações conhecidas
 
-- **Gastos antigos ainda pela chave antiga.** Até o reprocesso de 2023 a 2026 rodar em produção, lançamentos iguais
-  no mesmo dia continuam contados como um (ver ADR 005).
+- **"Gastos fora do padrão" não é calculado.** A coluna `flag_atipico` existe e o indicador da ficha a lê, mas nenhum
+  código a preenche: em produção está falsa em todos os gastos, e o indicador mostra zero para todos.
+- Alguns gastos vêm da Câmara com data impossível (anos como 202, 204 ou 1965); são poucas linhas e ficam como vieram.
 - O frontend não tem testes automatizados; as telas foram conferidas no navegador nos dois temas e a 375 px.
 - O lint do frontend tem 12 erros antigos (`react-hooks/set-state-in-effect`).
 - **A `main` não tem proteção de branch:** em repositório privado no plano grátis o GitHub não deixa exigir os jobs

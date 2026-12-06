@@ -62,3 +62,23 @@ Medido com [`backend/scripts/medir_alinhamento.py`](../../backend/scripts/medir_
 | Depois (SQL + cache) | 1,52 s | 0,00 s · 0,00 s | idêntico ao de antes |
 
 Ainda não medido em produção: depende do deploy deste PR.
+
+## Gastos da Câmara depois do reprocesso de 06/12/2026
+
+Reprocesso de 2023 a 2026 pelo lançamento da Câmara ([ADR 005](../adr/005-gastos-identificados-pelo-lancamento-da-camara.md)):
+execução #52, 104 de 104 lotes sem erro, depois das correções do `codDocumento` em UUID (#57), da adoção de linhas com CNPJ
+vazio e da retirada do que a Câmara não publica mais (#59 e #60: 2.592 duplicatas e 160 linhas sem par apagadas).
+
+| Ano | Antes ([01/12](2026-12-01-0838-depois-da-correcao.json)) | Depois ([06/12](2026-12-06-2206-depois-do-reprocesso.json)) |
+|---|---|---|
+| 2023 | 39 de 40 · mediana R$ 455.520 | 39 de 40 · mediana R$ 473.169 |
+| 2024 | 39 de 40 · mediana R$ 502.246 | **40 de 40** · mediana R$ 505.163 |
+| 2025 | 38 de 40 · mediana R$ 519.900 | 38 de 40 · mediana R$ 538.843 |
+| 2026 | 40 de 40 · mediana R$ 404.234 | 40 de 40 · mediana R$ 424.910 |
+| Totais anuais negativos na amostra | 1 (Carlos Gomes, 2024) | **0** |
+| Gastos no banco | 867.454 | 937.741 |
+| Ficha de gastos | p50 513 ms · p95 623 ms | p50 302 ms · p95 353 ms |
+
+As medianas sobem porque os lançamentos iguais que a chave antiga juntava voltaram a contar. Linhas da Câmara sem
+`id_lancamento` desde 2023: 0. Conferidos contra a API da Câmara: Carlos Gomes 2024 (R$ 6,40, 19 lançamentos) e
+Julia Zanatta 2026 (R$ 485.125,03, 619 lançamentos), iguais. O 2025 incompleto para 2 deputados vem da fonte (ver acima).
