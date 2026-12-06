@@ -157,12 +157,19 @@ dados reais, há scripts em `scripts/` (por exemplo `python scripts/sync_deputad
 
 ```bash
 cd backend && pip install -r requirements.txt && python -m pytest -q
-cd frontend && npx tsc --noEmit -p . && npm run build
+cd frontend && npx tsc --noEmit -p . && npm test && npm run build
+cd frontend && NEXT_PUBLIC_API_URL=http://api.teste npm run build && npx playwright test   # smoke da busca
 ```
+
+O frontend tem testes com Vitest e Testing Library (`src/**/*.test.ts(x)`: busca por estado, cargos, votações, tokens,
+mensagens de erro e renovação do token na API, formulário de login e cadastro) e um smoke com Playwright
+(`e2e/busca.spec.ts`), que roda a busca no build de produção, no desktop e num celular, com a API simulada por
+`page.route`. Por isso não precisa do back-end.
 
 O backend tem 234 testes (SQLite assíncrono em memória; as APIs externas são simuladas). Para rodar os mesmos testes
 num Postgres, aponte `TEST_DATABASE_URL=postgresql+asyncpg://...` para um banco vazio. O CI
-(`.github/workflows/validate-data.yml`) roda a cada PR e push na `main`: os testes no SQLite, o build do frontend e, num
+(`.github/workflows/validate-data.yml`) roda a cada PR e push na `main`: os testes no SQLite, os testes, o build e o
+smoke do frontend e, num
 PostgreSQL 16 de verdade, as migrações (sobe todas num banco vazio, confere com `alembic check` que batem com os modelos,
 desce tudo até a base, sobe de novo e roda o seed com conferência) e a suíte inteira de novo.
 
@@ -175,10 +182,11 @@ autenticadas respondem 401.
 - Algumas despesas do Senado vêm com a data digitada errada (anos como 202, 204 ou 1965, ou dias que ainda não
   chegaram). A ficha mostra a data como o Senado publicou, avisa que está errada e conta a despesa no ano que o Senado
   informa; os indicadores por período também as contam pelo ano informado.
-- O frontend não tem testes automatizados; as telas foram conferidas no navegador nos dois temas e a 375 px.
+- Os testes do frontend cobrem a lib, o formulário de login e a busca; as outras telas foram conferidas no navegador,
+  nos dois temas e a 375 px.
 - O lint do frontend tem 12 erros antigos (`react-hooks/set-state-in-effect`).
-- **A `main` não tem proteção de branch:** em repositório privado no plano grátis o GitHub não deixa exigir os jobs
-  do CI antes do merge. Até o repositório ser público, o CI avisa, mas não impede.
+- **A `main` ainda não tem proteção de branch.** Com o repositório público, o GitHub já permite exigir os jobs
+  `backend`, `migracoes` e `frontend` antes do merge; até essa regra ser ligada, o CI avisa, mas não impede.
 
 ## Estrutura
 

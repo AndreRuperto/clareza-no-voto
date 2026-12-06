@@ -131,7 +131,7 @@ export function AuthForm({
                   value={senha}
                   onChange={(e) => setSenha(e.target.value)}
                   required
-                  minLength={6}
+                  minLength={showConfirmSenha ? 8 : undefined}
                   autoComplete={
                     showConfirmSenha ? "new-password" : "current-password"
                   }
@@ -165,7 +165,7 @@ export function AuthForm({
                     value={confirmarSenha}
                     onChange={(e) => setConfirmarSenha(e.target.value)}
                     required
-                    minLength={6}
+                    minLength={8}
                     autoComplete="new-password"
                     className="min-h-12 w-full rounded-lg border border-input bg-folha pl-4 pr-12 text-base text-tinta placeholder:text-tinta-2"
                   />

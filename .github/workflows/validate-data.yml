@@ -80,4 +80,20 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
-      - run: npm run build
+      - name: Testes (Vitest)
+        run: npm test
+      # O build aponta para uma API falsa, que o smoke responde com page.route
+      - name: Build
+        run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: http://api.teste
+      - name: Navegador do Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Smoke da busca (Playwright)
+        run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-falhas
+          path: frontend/test-results
+          retention-days: 7
