@@ -5,7 +5,7 @@ from collections import Counter
 from datetime import date
 
 import httpx
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 
 from app.core.config import settings
@@ -298,6 +298,42 @@ class QuedaSuspeita(RuntimeError):
                          f"gravados: {mostra}). Confira na Câmara e rode de novo.")
 
 
+class DadosInconsistentes(RuntimeError):
+    """Depois de gravar, os gastos de alguém não batem com o que a Câmara mandou.
+
+    Testes de dados da carga: total anual negativo e contagem gravada diferente da resposta.
+    """
+
+    def __init__(self, ano: int, problemas: list[str]):
+        self.problemas = problemas
+        mostra = "; ".join(problemas[:10]) + (" …" if len(problemas) > 10 else "")
+        super().__init__(f"REVISAR gastos de {ano}: {len(problemas)} problema(s) nos dados gravados: {mostra}")
+
+
+async def conferir_gastos(db, ano: int, esperados: dict[int, tuple[str, int]]) -> list[str]:
+    """Confere o que acabou de ser gravado. `esperados`: politico_id → (id na Câmara, lançamentos da resposta)."""
+    from app.models.gasto import Gasto
+
+    if not esperados:
+        return []
+    linhas = (await db.execute(
+        select(Gasto.politico_id, func.count(Gasto.id), func.sum(Gasto.valor)).where(
+            Gasto.politico_id.in_(list(esperados)),
+            Gasto.ano_competencia == ano,
+            Gasto.id_lancamento.isnot(None),
+        ).group_by(Gasto.politico_id)
+    )).all()
+    gravados = {pid: (int(n), float(total or 0)) for pid, n, total in linhas}
+    problemas = []
+    for pid, (id_externo, esperado) in esperados.items():
+        n, total = gravados.get(pid, (0, 0.0))
+        if n != esperado:
+            problemas.append(f"{id_externo}: {n} lançamentos gravados, a Câmara mandou {esperado}")
+        if total < 0:
+            problemas.append(f"{id_externo}: total do ano negativo (R$ {total:.2f})")
+    return problemas
+
+
 async def _sincronizar(deputados: list[tuple[int, str]], ano: int) -> tuple[int, int]:
     from app.core.database import async_session
 
@@ -305,6 +341,7 @@ async def _sincronizar(deputados: list[tuple[int, str]], ano: int) -> tuple[int,
     falharam: list[str] = []
     recusados: list[str] = []
     quedas: list[tuple[str, int, int]] = []
+    esperados: dict[int, tuple[str, int]] = {}
     async with async_session() as db:
         for politico_id, id_externo in deputados:
             try:
@@ -320,6 +357,8 @@ async def _sincronizar(deputados: list[tuple[int, str]], ano: int) -> tuple[int,
                     n, c = await _gravar_gastos(db, politico_id, ano, raws, suspeitas)
                     await db.flush()
                 quedas += [(str(id_externo), r, g) for r, g in suspeitas]
+                if not suspeitas:  # com queda suspeita, a contagem já não bate de propósito
+                    esperados[politico_id] = (str(id_externo), len(_lancamentos(raws, politico_id, ano)))
             except IntegrityError as e:
                 logger.error("Gastos de %s (%d) não gravados: %s", id_externo, ano, e.orig)
                 recusados.append(str(id_externo))
@@ -327,6 +366,7 @@ async def _sincronizar(deputados: list[tuple[int, str]], ano: int) -> tuple[int,
             novos += n
             corrigidos += c
         await db.commit()
+        problemas = await conferir_gastos(db, ano, esperados)
     # depois do commit: o que deu certo fica gravado, e quem chamou fica sabendo do buraco
     if falharam:
         raise ConsultasFalharam(ano, falharam, len(deputados))
@@ -334,6 +374,8 @@ async def _sincronizar(deputados: list[tuple[int, str]], ano: int) -> tuple[int,
         raise GravacaoFalhou(ano, recusados, len(deputados))
     if quedas:
         raise QuedaSuspeita(ano, quedas, len(deputados))
+    if problemas:
+        raise DadosInconsistentes(ano, problemas)
     return novos, corrigidos
 
 

@@ -214,7 +214,24 @@ async def job_rotina_diaria(progresso: Progresso, dias: int | None = None) -> di
     await _noticias(p)
     await _emendas(p, [date.today().year])
     await _fidelidade(p)
+    await p("Conferir se os dados de hoje chegaram", _conferir_frescor)
     return p.resultado()
+
+
+class DadosAtrasados(RuntimeError):
+    pass
+
+
+async def _conferir_frescor() -> int:
+    """Teste de dados da rotina: falha o passo (e a execução fica marcada) se uma fonte parou de chegar."""
+    from app.core.database import async_session
+    from app.services.data_quality import conferir_frescor
+
+    async with async_session() as db:
+        problemas = await conferir_frescor(db)
+    if problemas:
+        raise DadosAtrasados("REVISAR: " + "; ".join(problemas))
+    return 0
 
 
 async def job_fidelidade(progresso: Progresso, dias: int | None = None) -> dict:
