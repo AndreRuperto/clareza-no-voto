@@ -38,4 +38,13 @@ async def test_paginas_nao_repetem_ninguem(async_client, db_session):
     p1 = (await async_client.get("/politicos?per_page=2&page=1")).json()
     p2 = (await async_client.get("/politicos?per_page=2&page=2")).json()
     nomes = [p["nome"] for p in p1 + p2]
-    assert nomes == ["Ana Souza", "Bruno Lima", "Carla Dias", "Davi Rocha"]
+    # senadores, depois deputados, depois os demais; alfabética dentro de cada grupo
+    assert nomes == ["Carla Dias", "Ana Souza", "Bruno Lima", "Davi Rocha"]
+
+
+async def test_lista_sem_cargo_traz_congresso_antes_dos_vereadores(async_client, make_politico):
+    await make_politico(nome="Ana Vereadora Bahia", cargo_atual="vereador", estado="BA")
+    await make_politico(nome="Zeca Deputado", cargo_atual="deputado", estado="BA")
+    await make_politico(nome="Bia Senadora", cargo_atual="senador", estado="BA")
+    nomes = [p["nome"] for p in (await async_client.get("/politicos", params={"estado": "BA"})).json()]
+    assert nomes == ["Bia Senadora", "Zeca Deputado", "Ana Vereadora Bahia"]

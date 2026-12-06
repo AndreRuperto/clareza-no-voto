@@ -2,7 +2,7 @@
 
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, Suspense } from "react";
-import { ChevronRight, Search, SearchX, SlidersHorizontal, X } from "lucide-react";
+import { ChevronRight, MapPin, Search, SearchX, SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { fetchMunicipios, fetchOpcoesFiltro, fetchPoliticos, fetchPoliticosTotal, type OpcaoFiltro } from "@/lib/api";
 import { nomeCargo } from "@/lib/cargos";
-import { ESTADOS } from "@/lib/estados";
+import { ESTADOS, estadoPorNome } from "@/lib/estados";
 
 interface Politico {
   id: number;
@@ -206,6 +206,16 @@ function BuscaContent() {
     return () => ctl.abort();
   }, [chave]);
 
+  // Nome de estado no campo ("Bahia") vira o filtro do estado: quem digita isso quer os parlamentares
+  // de lá, não vereadores com "Bahia" no nome. ?so_nome=1 desliga a troca (botão do aviso).
+  const soNome = searchParams.get("so_nome") === "1";
+  const estadoDigitado = !soNome && !filtros.estado ? estadoPorNome(q) : null;
+  const veioDoEstado = searchParams.get("de_estado") === "1";
+  useEffect(() => {
+    if (estadoDigitado) irPara({ q: "", estado: estadoDigitado.uf, de_estado: "1" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- irPara lê o endereço atual a cada chamada
+  }, [estadoDigitado?.uf]);
+
   // Busca enquanto digita: espera uma pausa curta e atualiza o endereço (?q=…)
   const termo = termoBusca(query);
   useEffect(() => {
@@ -239,8 +249,11 @@ function BuscaContent() {
       .finally(() => setCarregandoMais(false));
   }
 
-  function irPara(mudancas: Partial<Record<Filtro | "q", string>>) {
+  function irPara(mudancas: Partial<Record<Filtro | "q" | "so_nome" | "de_estado", string>>) {
     const p = new URLSearchParams(searchParams.toString());
+    // O aviso "mostrando o estado" só vale para a troca que acabou de acontecer
+    if (!("de_estado" in mudancas)) p.delete("de_estado");
+    if ("q" in mudancas && !("so_nome" in mudancas)) p.delete("so_nome");
     for (const [k, v] of Object.entries(mudancas)) {
       if (v) p.set(k, v);
       else p.delete(k);
@@ -361,6 +374,24 @@ function BuscaContent() {
           </section>
         )}
 
+        {veioDoEstado && filtros.estado && (
+          <div role="status" className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-filete bg-folha px-4 py-3 text-sm text-tinta">
+            <MapPin aria-hidden className="size-4 shrink-0 text-tinta-2" />
+            <span className="min-w-[14rem] flex-1">
+              Mostrando quem representa <strong>{ESTADOS.find((e) => e.uf === filtros.estado)?.nome}</strong>: senadores e deputados primeiro.
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                irPara({ q: ESTADOS.find((e) => e.uf === filtros.estado)?.nome ?? "", estado: "", so_nome: "1" })
+              }
+              className="font-semibold text-azul-doc underline-offset-2 hover:underline"
+            >
+              Buscar “{ESTADOS.find((e) => e.uf === filtros.estado)?.nome}” no nome
+            </button>
+          </div>
+        )}
+
         <section aria-live="polite" aria-busy={carregando} className="mt-6">
           {carregando && !atualizando ? (
             <ListaCarregando />
@@ -392,6 +423,7 @@ function BuscaContent() {
                   "Parlamentares"
                 )}
                 {q.length >= 2 && <> com “{q}” no nome</>}
+                {!filtros.cargo && ", senadores e deputados primeiro"}
                 {!filtrando && ", em ordem alfabética"}
               </p>
               <ul className={`overflow-hidden rounded-xl border border-filete bg-folha transition-opacity ${atualizando ? "opacity-60" : ""}`}>
