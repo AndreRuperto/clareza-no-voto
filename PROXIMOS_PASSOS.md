@@ -1,6 +1,26 @@
 # Próximos passos
 
-Atualizado em 06/12/2026 · branch `fix/banca-2026-12-06`
+Atualizado em 06/12/2026 · branch `fix/banca-rodada-3` (empilhada no #55)
+
+## 06/12/2026: rodada 3 da banca ("Arruma tudo"), branch `fix/banca-rodada-3`
+
+Base: `fix/migracoes-banco-novo` (#55). Quando o #55 entrar, este PR passa a mostrar só o que é dele.
+
+| O quê | Como |
+|---|---|
+| Testes de dados | Total anual negativo e contagem gravada x resposta da Câmara falham o job (`DadosInconsistentes`, "REVISAR"); rotina diária termina com "Conferir se os dados de hoje chegaram" (gasto > 45 dias, votação e presença > 60) |
+| Ficha | 404 e 422 (parâmetro desconhecido) em todas as 12 rotas `/politicos/{id}/...` por dependência; 401 sem token; resumo de gastos com `SUM`/`COUNT`/`GROUP BY` e `percentile_cont` no Postgres; `?ano=` nos gastos |
+| Comparação lenta | `_alinhamento` conta no SQL e guarda por período (chave muda com voto ou orientação nova). Medido em Postgres local, 513 mil votos: 3,0 s → 1,5 s na 1ª visita, ~0 depois (`docs/measurements/`) |
+| CI | Suíte inteira também num Postgres 16 (passou aqui: 232 + 1 pulado); teste instável de `test_sync_jobs` agora espera a tarefa (6 rodadas seguidas verdes) |
+| Celular e textos | Despesas em cartões a 375 px; chips "Ou escolha seu estado" na home; busca por estado mostra "N senadores, M deputados federais e K vereadores"; "Uso da cota" diz que falta o limite de <UF>; sem "mais que 0% dos colegas" |
+| Proteção da `main` | Tentada: o GitHub recusa (403) em repositório privado no plano grátis |
+
+- [ ] Merge do #55 e deste PR (o André faz).
+- [ ] Depois do deploy, avisando o André antes: job "Corrigir sinal dos gastos da Câmara" para 2023 a 2026; depois
+      `scripts/medir_producao.py`, Carlos Gomes (id 75, 2024 deve dar R$ 6,40) e o tempo da comparação na ficha.
+- [ ] Se o reprocesso acusar "REVISAR", abrir os casos no painel antes de rodar de novo.
+- [ ] Recalcular `flag_atipico` depois do reprocesso.
+- [ ] Repositório público (decisão do André); aí ligar a proteção da `main` com `backend`, `migracoes` e `frontend`.
 
 ## 06/12/2026: achados da banca (auditoria `banca/2026-12-06-clareza-no-voto.md`)
 
@@ -31,9 +51,8 @@ Não conferido: migrações num Postgres de verdade (Docker parado aqui; o job n
       ganharem `id_lancamento` e os lançamentos juntados voltarem. Depois, `scripts/medir_producao.py` e conferir o
       Carlos Gomes (id 75, 2024 deve dar R$ 6,40).
 - [ ] Recalcular `flag_atipico` depois do reprocesso.
-- [ ] Teste instável `test_sync_jobs.py` (falha ~1 em 4 rodadas, também na `main`).
-- [ ] Banca, ainda não feitos: atalho "meu estado" na home; testes de dados que falham a rotina (total negativo,
-      contagem x fonte, frescor) com alerta; tornar o repositório público (só com o André confirmando).
+- [x] Teste instável `test_sync_jobs.py` (rodada 3).
+- [x] Atalho "meu estado" na home e testes de dados que falham a rotina (rodada 3).
 
 ## O que foi feito nesta sessão
 
