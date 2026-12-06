@@ -281,6 +281,6 @@ async def test_rodar_tudo_conta_como_rotina_do_dia(jobs_falsos):
 def test_erros_guardados_inteiros_e_corte_avisado():
     erros = [f"Passo {i}: DadosInconsistentes: REVISAR " + "x" * 100 for i in range(41)]
     assert sync_jobs.juntar_erros(erros).count("\n") == 40  # os 41, não só os primeiros 2.000 caracteres
-    cortado = sync_jobs.juntar_erros(erros, limite=500)
-    assert cortado.endswith("… e mais 37 erro(s) que não couberam aqui (ver o log do worker)")
+    cortado = sync_jobs.juntar_erros(erros, limite=500)  # cabem 3 linhas de ~144
+    assert cortado.endswith("… e mais 38 erro(s) que não couberam aqui (ver o log do worker)")
     assert sync_jobs.juntar_erros([]) is None
