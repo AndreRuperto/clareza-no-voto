@@ -1,8 +1,11 @@
 # ADR 001: Chave natural para deduplicar gastos da cota
 
+> **Substituída.** A API da Câmara manda `codDocumento`, `codLote` e `parcela`, e a chave abaixo juntava
+> 7% dos lançamentos reais. Ver [ADR 005](005-gastos-identificados-pelo-lancamento-da-camara.md).
+
 | | |
 |---|---|
-| **Status** | Aceita |
+| **Status** | Substituída por [ADR 005](005-gastos-identificados-pelo-lancamento-da-camara.md) em 2026-12-06 |
 | **Data** | 2026-03-27 |
 | **Onde** | `backend/app/models/gasto.py` (`uq_gasto_politico_data_valor_cnpj`), `backend/app/workers/sync_gastos.py` (`_chave`) |
 

@@ -40,5 +40,8 @@ O que sobra na amostra depois:
 - **Carlos Gomes** (id 75): a Câmara tem só 19 lançamentos em 2024 e 4 em 2025, então os anos incompletos vêm da fonte.
   Mas o total de 2024 sai **−R$ 2.826,31** aqui, contra R$ 6,40 na Câmara, com 17 lançamentos contra 19. Provável
   causa: dois lançamentos iguais (mesma data, valor e CNPJ) contados como um pela chave natural da
-  [ADR 001](../adr/001-chave-natural-para-deduplicar-gastos.md). Fica para investigar.
+  [ADR 001](../adr/001-chave-natural-para-deduplicar-gastos.md). **Confirmado em 06/12/2026:** três passagens de
+  R$ 1.469,95 no mesmo dia (03/12/2024) viravam uma. Corrigido no código pela
+  [ADR 005](../adr/005-gastos-identificados-pelo-lancamento-da-camara.md); o número de produção só muda depois do
+  reprocesso de 2024.
 - A ficha de gastos ficou ~55 ms mais lenta no p50 com 44% mais lançamentos no banco.

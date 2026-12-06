@@ -8,13 +8,13 @@ from app.schemas.emenda import EmendaParlamentarResponse
 from app.schemas.etica import ApontamentoEticoResponse
 from app.schemas.noticia import NoticiaResponse
 from app.schemas.financiamento import FinanciamentoCampanhaResponse
-from app.schemas.gasto import GastoResponse
+from app.schemas.gasto import PaginaGastos
 from app.schemas.indicador import IndicadorImpactoResponse
 from app.schemas.politico import PoliticoDetail, PoliticoResponse
-from app.schemas.presenca import PresencaResponse
+from app.schemas.presenca import PaginaPresenca
 from app.schemas.processo import ProcessoJudicialResponse
 from app.schemas.promessa import PromessaResponse
-from app.schemas.votacao import VotacaoResponse
+from app.schemas.votacao import PaginaVotacoes
 from app.services.politico_detail_service import (
     get_emendas,
     get_etica,
@@ -26,6 +26,7 @@ from app.services.politico_detail_service import (
     get_processos,
     get_promessas,
     get_votacoes,
+    politico_existe,
 )
 from app.services.politico_service import (
     count_politicos,
@@ -104,11 +105,20 @@ async def busca_publica(
     return await search_politicos(db, q)
 
 
-@router.get("/politicos/{politico_id}/votacoes")
+async def _exigir_politico(db: AsyncSession, politico_id: int) -> None:
+    if not await politico_existe(db, politico_id):
+        raise HTTPException(status_code=404, detail="Político não encontrado")
+
+
+@router.get("/politicos/{politico_id}/votacoes", response_model=PaginaVotacoes)
 async def get_politico_votacoes(
-    politico_id: int, db: AsyncSession = Depends(get_db)
+    politico_id: int,
+    page: int = Query(1, ge=1),
+    per_page: int = Query(20, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
 ):
-    return await get_votacoes(db, politico_id)
+    await _exigir_politico(db, politico_id)
+    return await get_votacoes(db, politico_id, page, per_page)
 
 
 @router.get(
@@ -123,24 +133,31 @@ async def get_politico_noticias(
     return await get_noticias(db, politico_id, page, per_page)
 
 
-@router.get("/politicos/{politico_id}/gastos", response_model=list[GastoResponse])
+@router.get("/politicos/{politico_id}/gastos", response_model=PaginaGastos)
 async def get_politico_gastos(
     politico_id: int,
     categoria: str | None = None,
     data_inicio: date | None = None,
     data_fim: date | None = None,
+    page: int = Query(1, ge=1),
+    per_page: int = Query(50, ge=1, le=200),
     db: AsyncSession = Depends(get_db),
 ):
-    return await get_gastos(db, politico_id, categoria, data_inicio, data_fim)
+    await _exigir_politico(db, politico_id)
+    return await get_gastos(
+        db, politico_id, categoria, data_inicio, data_fim, page, per_page
+    )
 
 
-@router.get(
-    "/politicos/{politico_id}/presenca", response_model=list[PresencaResponse]
-)
+@router.get("/politicos/{politico_id}/presenca", response_model=PaginaPresenca)
 async def get_politico_presenca(
-    politico_id: int, db: AsyncSession = Depends(get_db)
+    politico_id: int,
+    page: int = Query(1, ge=1),
+    per_page: int = Query(500, ge=1, le=1000),
+    db: AsyncSession = Depends(get_db),
 ):
-    return await get_presenca(db, politico_id)
+    await _exigir_politico(db, politico_id)
+    return await get_presenca(db, politico_id, page, per_page)
 
 
 @router.get(

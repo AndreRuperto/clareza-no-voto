@@ -12,3 +12,16 @@ class PresencaResponse(BaseModel):
     justificativa: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class ResumoPresenca(BaseModel):
+    presentes: int
+    faltas: int
+
+
+class PaginaPresenca(BaseModel):
+    itens: list[PresencaResponse]
+    total: int
+    page: int
+    per_page: int
+    resumo: ResumoPresenca

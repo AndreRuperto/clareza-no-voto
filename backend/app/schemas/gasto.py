@@ -15,3 +15,24 @@ class GastoResponse(BaseModel):
     flag_atipico: bool | None = False
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class CategoriaGasto(BaseModel):
+    categoria: str | None = None
+    valor: float
+
+
+class ResumoGastos(BaseModel):
+    quantidade: int
+    valor_total: float
+    mediana: float | None = None
+    meses_com_gasto: int
+    por_categoria: list[CategoriaGasto]
+
+
+class PaginaGastos(BaseModel):
+    itens: list[GastoResponse]
+    total: int
+    page: int
+    per_page: int
+    resumo: ResumoGastos

@@ -93,7 +93,8 @@ async def consultar_dados_politico(
     if recurso in ("financiamento", "emendas") and ano is not None:
         require_range("ano", ano, 1900, 2100)
         params["ano"] = ano
-    if recurso == "noticias":
+    if recurso in ("noticias", "votacoes", "gastos", "presenca"):
+        # Essas rotas são paginadas; votações, gastos e presença trazem também um "resumo" de todos
         require_range("pagina", pagina, 1, 10000)
         require_range("por_pagina", por_pagina, 1, 50)
         params.update(page=pagina, per_page=por_pagina)

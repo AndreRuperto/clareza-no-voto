@@ -28,7 +28,7 @@ async def test_get_votacoes(async_client, db_session):
 
     response = await async_client.get(f"/politicos/{p.id}/votacoes")
     assert response.status_code == 200
-    data = response.json()
+    data = response.json()["itens"]
     assert len(data) == 1
     assert data[0]["descricao"] == "PL 123"
     assert data[0]["casa"] == "camara"
@@ -56,7 +56,7 @@ async def test_get_votacoes_multiple(async_client, db_session):
 
     response = await async_client.get(f"/politicos/{p.id}/votacoes")
     assert response.status_code == 200
-    data = response.json()
+    data = response.json()["itens"]
     assert len(data) == 2
     # Ordered by date desc
     assert data[0]["descricao"] == "PL B"
@@ -76,7 +76,7 @@ async def test_get_gastos(async_client, db_session):
 
     response = await async_client.get(f"/politicos/{p.id}/gastos")
     assert response.status_code == 200
-    data = response.json()
+    data = response.json()["itens"]
     assert len(data) == 1
     assert data[0]["valor"] == 1500.50
     assert data[0]["categoria"] == "alimentacao"
@@ -99,7 +99,7 @@ async def test_get_gastos_filter_categoria(async_client, db_session):
         f"/politicos/{p.id}/gastos", params={"categoria": "alimentacao"}
     )
     assert response.status_code == 200
-    data = response.json()
+    data = response.json()["itens"]
     assert len(data) == 1
     assert data[0]["categoria"] == "alimentacao"
 
@@ -123,7 +123,7 @@ async def test_get_gastos_filter_data(async_client, db_session):
         params={"data_inicio": "2024-02-01", "data_fim": "2024-05-01"},
     )
     assert response.status_code == 200
-    data = response.json()
+    data = response.json()["itens"]
     assert len(data) == 1
     assert data[0]["valor"] == 200.0
 
@@ -141,7 +141,7 @@ async def test_get_presenca(async_client, db_session):
 
     response = await async_client.get(f"/politicos/{p.id}/presenca")
     assert response.status_code == 200
-    data = response.json()
+    data = response.json()["itens"]
     assert len(data) == 1
     assert data[0]["presente"] is True
 
@@ -161,7 +161,7 @@ async def test_get_presenca_ordered_by_date(async_client, db_session):
 
     response = await async_client.get(f"/politicos/{p.id}/presenca")
     assert response.status_code == 200
-    data = response.json()
+    data = response.json()["itens"]
     assert len(data) == 2
     # Ordered by date desc
     assert data[0]["data"] == "2024-03-10"
@@ -261,4 +261,85 @@ async def test_get_empty_sub_resources(async_client, db_session):
     for endpoint in ["votacoes", "gastos", "presenca", "promessas", "etica", "indicadores"]:
         response = await async_client.get(f"/politicos/{p.id}/{endpoint}")
         assert response.status_code == 200
-        assert response.json() == []
+        corpo = response.json()
+        if endpoint in ("votacoes", "gastos", "presenca"):
+            assert corpo["itens"] == [] and corpo["total"] == 0
+        else:
+            assert corpo == []
+
+
+@pytest.mark.asyncio
+async def test_gastos_paginados_com_resumo_do_filtro_inteiro(async_client, db_session):
+    p = Politico(nome="Pag Dep", cargo_atual="deputado", partido="PT", estado="SP")
+    db_session.add(p)
+    await db_session.commit()
+    await db_session.refresh(p)
+    db_session.add_all([
+        Gasto(politico_id=p.id, data=date(2024, 1, d), valor=float(d * 10), categoria="a" if d % 2 else "b")
+        for d in range(1, 6)
+    ])
+    await db_session.commit()
+
+    r = await async_client.get(f"/politicos/{p.id}/gastos", params={"page": 2, "per_page": 2})
+    assert r.status_code == 200
+    corpo = r.json()
+    assert corpo["total"] == 5
+    assert [g["valor"] for g in corpo["itens"]] == [30.0, 20.0]
+    assert corpo["resumo"]["quantidade"] == 5
+    assert corpo["resumo"]["valor_total"] == 150.0
+    assert corpo["resumo"]["mediana"] == 30.0
+    assert corpo["resumo"]["meses_com_gasto"] == 1
+    assert corpo["resumo"]["por_categoria"][0] == {"categoria": "a", "valor": 90.0}
+
+
+@pytest.mark.asyncio
+async def test_votacoes_paginadas_com_contagem_de_todos(async_client, db_session):
+    p = Politico(nome="Vot Dep", cargo_atual="deputado", partido="PT", estado="SP")
+    db_session.add(p)
+    await db_session.commit()
+    await db_session.refresh(p)
+    vs = [Votacao(data=date(2024, 1, d), descricao=f"PL {d}", casa="camara") for d in range(1, 4)]
+    db_session.add_all(vs)
+    await db_session.commit()
+    for v, voto in zip(vs, ["Sim", "Não", "Obstrução"]):
+        db_session.add(VotoPolitico(politico_id=p.id, votacao_id=v.id, voto=voto))
+    await db_session.commit()
+
+    corpo = (await async_client.get(f"/politicos/{p.id}/votacoes", params={"per_page": 1})).json()
+    assert corpo["total"] == 3
+    assert len(corpo["itens"]) == 1
+    assert corpo["itens"][0]["descricao"] == "PL 3"
+    assert corpo["resumo"]["por_voto"] == {"sim": 1, "nao": 1, "abstencao": 0, "outro": 1}
+
+
+@pytest.mark.asyncio
+async def test_presenca_resumo(async_client, db_session):
+    p = Politico(nome="Pres Dep", cargo_atual="deputado", partido="PT", estado="SP")
+    db_session.add(p)
+    await db_session.commit()
+    await db_session.refresh(p)
+    db_session.add_all([
+        Presenca(politico_id=p.id, data=date(2024, 1, d), presente=d != 2) for d in range(1, 4)
+    ])
+    await db_session.commit()
+    corpo = (await async_client.get(f"/politicos/{p.id}/presenca", params={"per_page": 2})).json()
+    assert corpo["total"] == 3
+    assert len(corpo["itens"]) == 2
+    assert corpo["resumo"] == {"presentes": 2, "faltas": 1}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("recurso", ["gastos", "votacoes", "presenca"])
+async def test_subrecurso_de_politico_inexistente_da_404(async_client, recurso):
+    r = await async_client.get(f"/politicos/999999/{recurso}")
+    assert r.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_per_page_acima_do_limite_da_422(async_client, db_session):
+    p = Politico(nome="Lim Dep", cargo_atual="deputado", partido="PT", estado="SP")
+    db_session.add(p)
+    await db_session.commit()
+    await db_session.refresh(p)
+    r = await async_client.get(f"/politicos/{p.id}/gastos", params={"per_page": 5000})
+    assert r.status_code == 422

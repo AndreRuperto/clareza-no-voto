@@ -59,3 +59,42 @@ async def test_login_wrong_password(client: AsyncClient):
         "senha": "wrongpassword"
     })
     assert response.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_refresh_token_nao_vale_como_access(client: AsyncClient):
+    await client.post("/auth/register", json={
+        "email": "tipo@example.com", "senha": "securepassword123", "nome": "Tipo"
+    })
+    tokens = (await client.post("/auth/login", json={
+        "email": "tipo@example.com", "senha": "securepassword123"
+    })).json()
+    ok = await client.get("/feed", headers={"Authorization": f"Bearer {tokens['access_token']}"})
+    assert ok.status_code == 200
+    recusado = await client.get(
+        "/feed", headers={"Authorization": f"Bearer {tokens['refresh_token']}"}
+    )
+    assert recusado.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_access_token_nao_serve_para_refresh(client: AsyncClient):
+    await client.post("/auth/register", json={
+        "email": "tipo2@example.com", "senha": "securepassword123", "nome": "Tipo"
+    })
+    tokens = (await client.post("/auth/login", json={
+        "email": "tipo2@example.com", "senha": "securepassword123"
+    })).json()
+    r = await client.post("/auth/refresh", json={"refresh_token": tokens["access_token"]})
+    assert r.status_code == 401
+
+
+def test_secret_key_padrao_recusada_fora_de_dev():
+    from app.core.config import SECRET_KEY_DEV, Settings
+
+    with pytest.raises(RuntimeError):
+        Settings(AMBIENTE="producao", SECRET_KEY=SECRET_KEY_DEV).validar_segredo()
+    with pytest.raises(RuntimeError):
+        Settings(AMBIENTE="producao", SECRET_KEY="curta").validar_segredo()
+    Settings(AMBIENTE="producao", SECRET_KEY="x" * 40).validar_segredo()
+    Settings(AMBIENTE="dev", SECRET_KEY=SECRET_KEY_DEV).validar_segredo()

@@ -17,6 +17,7 @@ from app.core.config import settings
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    settings.validar_segredo()
     # Agendador da rotina diária dentro da própria API: não depende de GitHub Actions nem de worker
     tarefa = None
     if settings.SYNC_AGENDADOR:

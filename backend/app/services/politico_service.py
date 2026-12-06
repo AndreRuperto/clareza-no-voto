@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import case, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.politico import Politico
@@ -15,7 +15,10 @@ async def list_politicos(
     per_page: int = 20,
 ) -> list[Politico]:
     query = _filtrar(select(Politico), cargo, partido, estado, nome, municipio)
-    query = query.order_by(Politico.nome, Politico.id).offset((page - 1) * per_page).limit(per_page)
+    # Sem filtro de cargo, quem representa o estado no Congresso vem antes dos vereadores:
+    # buscar "Bahia" (ou filtrar BA) não pode abrir com milhares de vereadores
+    prioridade = case((Politico.cargo_atual == "senador", 0), (Politico.cargo_atual == "deputado", 1), else_=2)
+    query = query.order_by(prioridade, Politico.nome, Politico.id).offset((page - 1) * per_page).limit(per_page)
     result = await db.execute(query)
     return list(result.scalars().all())
 

@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Date, ForeignKey, Text
+from sqlalchemy import Column, Date, ForeignKey, Integer, String, Text, UniqueConstraint
 
 from app.core.database import Base
 
@@ -18,6 +18,10 @@ class Votacao(Base):
 
 class VotoPolitico(Base):
     __tablename__ = "votos_politicos"
+    # Um voto por parlamentar em cada votação; os jobs já evitam repetir, isto é a última barreira
+    __table_args__ = (
+        UniqueConstraint("politico_id", "votacao_id", name="uq_voto_politico_votacao"),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
     politico_id = Column(Integer, ForeignKey("politicos.id"), nullable=False, index=True)

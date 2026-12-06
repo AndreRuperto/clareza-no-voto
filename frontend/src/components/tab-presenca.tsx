@@ -4,7 +4,20 @@ import { useEffect, useState, useRef } from "react";
 import { CircularProgress } from "@/components/circular-progress";
 import { EmptyState } from "@/components/empty-state";
 import { Calendar } from "lucide-react";
-import { fetchPresenca } from "@/lib/api";
+import { fetchPresenca, type Pagina } from "@/lib/api";
+
+const POR_PAGINA = 1000;
+
+/** O mapa precisa de todas as sessões: junta as páginas (um mandato cabe em uma ou duas). */
+async function buscarTodasPresencas(politicoId: number): Promise<PresencaItem[]> {
+  const itens: PresencaItem[] = [];
+  for (let page = 1; page <= 20; page++) {
+    const p: Pagina<PresencaItem, unknown> = await fetchPresenca(politicoId, page, POR_PAGINA);
+    itens.push(...p.itens);
+    if (itens.length >= p.total || p.itens.length === 0) break;
+  }
+  return itens;
+}
 
 interface PresencaItem {
   id: number;
@@ -71,7 +84,7 @@ export function TabPresenca({ politicoId }: { politicoId: number }) {
 
   useEffect(() => {
     setLoading(true);
-    fetchPresenca(politicoId)
+    buscarTodasPresencas(politicoId)
       .then(setData)
       .catch(() => {})
       .finally(() => setLoading(false));

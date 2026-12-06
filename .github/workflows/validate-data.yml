@@ -26,6 +26,38 @@ jobs:
           SECRET_KEY: chave-apenas-para-testes
         run: pytest -q backend/tests
 
+  migracoes:
+    # As migrações rodam num Postgres de verdade (os testes usam SQLite em memória)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: clareza_no_voto
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/clareza_no_voto
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Sobe todas as migrações
+        run: alembic upgrade head
+      - name: Desce a última e sobe de novo
+        run: alembic downgrade -1 && alembic upgrade head
+      - name: Seed pequeno e conferência
+        run: python scripts/seed_demo.py --conferir
+
   frontend:
     runs-on: ubuntu-latest
     defaults:

@@ -27,3 +27,12 @@ export const ESTADOS = [
   { uf: "SE", nome: "Sergipe" },
   { uf: "TO", nome: "Tocantins" },
 ] as const;
+
+const semAcento = (t: string) =>
+  t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("pt-BR").replace(/\s+/g, " ").trim();
+
+/** "bahia", "Estado da Bahia", "SAO PAULO" → a UF; qualquer outra coisa → null. */
+export function estadoPorNome(texto: string): (typeof ESTADOS)[number] | null {
+  const t = semAcento(texto).replace(/^estado d[aeo]s? /, "");
+  return ESTADOS.find((e) => semAcento(e.nome) === t) ?? null;
+}
