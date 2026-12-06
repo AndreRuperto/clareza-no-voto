@@ -3,7 +3,7 @@ import logging
 from datetime import date, datetime
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.core.config import settings
 
@@ -16,6 +16,14 @@ def _normalize(name: str) -> str:
     import unicodedata
     nfkd = unicodedata.normalize("NFKD", name)
     return "".join(c for c in nfkd if not unicodedata.combining(c)).upper().strip()
+
+
+def _ano_competencia(rec: dict, ano: int) -> int:
+    """Ano informado pelo Senado para a despesa; sem ele, o ano pedido na carga."""
+    try:
+        return int(rec.get("ano") or ano)
+    except (TypeError, ValueError):
+        return ano
 
 
 def _parse_date(date_str: str) -> date | None:
@@ -69,17 +77,21 @@ async def _sync_gastos_senado(ano: int = 2024) -> int:
     # Load existing gastos to avoid duplicates
     async with async_session() as db:
         existing_result = await db.execute(
-            select(Gasto.politico_id, Gasto.data, Gasto.valor, Gasto.fornecedor)
+            select(Gasto.politico_id, Gasto.data, Gasto.valor, Gasto.fornecedor,
+                   Gasto.id, Gasto.ano_competencia)
             .join(Politico, Politico.id == Gasto.politico_id)
             .where(Politico.cargo_atual == "senador")
         )
-        existing = {
-            (r[0], str(r[1]), round(float(r[2]), 2), (r[3] or "")[:50])
+        # chave -> (id, ano de competência gravado); id None = inserida nesta carga
+        existing: dict[tuple, tuple[int | None, int | None]] = {
+            (r[0], str(r[1]), round(float(r[2]), 2), (r[3] or "")[:50]): (r[4], r[5])
             for r in existing_result.all()
         }
 
     count = 0
     batch = []
+    # Linhas antigas sem ano de competência, que recebem o da fonte: id -> ano
+    competencias: dict[int, int] = {}
 
     async with async_session() as db:
         for rec in records:
@@ -100,9 +112,16 @@ async def _sync_gastos_senado(ano: int = 2024) -> int:
             if not data:
                 continue
 
+            # A data do documento vem digitada à mão e às vezes errada (0202-02-24, 1965-10-19);
+            # o ano informado pelo Senado é o que vale para totais e comparações.
+            ano_comp = _ano_competencia(rec, ano)
+
             fornecedor = (rec.get("fornecedor") or "")[:255]
             dedup_key = (politico_id, str(data), round(float(valor), 2), fornecedor[:50])
             if dedup_key in existing:
+                gasto_id, gravado = existing[dedup_key]
+                if gasto_id is not None and gravado is None:
+                    competencias[gasto_id] = ano_comp
                 continue
 
             batch.append(Gasto(
@@ -112,8 +131,9 @@ async def _sync_gastos_senado(ano: int = 2024) -> int:
                 categoria=(rec.get("tipoDespesa") or "Outros")[:100],
                 fornecedor=fornecedor,
                 documento_url=None,
+                ano_competencia=ano_comp,
             ))
-            existing.add(dedup_key)
+            existing[dedup_key] = (None, ano_comp)
             count += 1
 
             if len(batch) >= 500:
@@ -124,9 +144,16 @@ async def _sync_gastos_senado(ano: int = 2024) -> int:
         if batch:
             db.add_all(batch)
 
+        if competencias:
+            await db.execute(
+                update(Gasto),
+                [{"id": gid, "ano_competencia": a} for gid, a in competencias.items()],
+            )
+
         await db.commit()
 
-    logger.info("CEAPS sync complete for %d: %d new records", ano, count)
+    logger.info("CEAPS sync complete for %d: %d new records, %d com ano de competência preenchido",
+                ano, count, len(competencias))
     return count
 
 

@@ -15,7 +15,9 @@ despesa fora do padrão" para todo mundo. O texto da ficha já prometia "valor m
 ## Decisão
 
 Uma despesa é fora do padrão quando o valor dela passa de 99% das despesas do mesmo grupo: mesma Casa (Câmara ou
-Senado), mesma categoria e mesmo ano da data.
+Senado), mesma categoria e mesmo ano. O ano é o de competência informado pela fonte (na falta dele, o da data):
+no Senado, a data do documento às vezes vem digitada errada (0202-02-24, 1965-10-19), e a despesa iria parar
+num grupo que não existe.
 
 - Só valores positivos (compensações de passagem ficam de fora) e grupos com pelo menos 100 despesas.
 - `percent_rank` (posto/(n−1)) maior que 0,99. Empates têm o mesmo posto: um valor fixo repetido no topo, como o teto

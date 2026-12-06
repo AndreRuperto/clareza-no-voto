@@ -4,10 +4,10 @@ Fora do padrão = entre as 1% maiores despesas da mesma categoria, na mesma Casa
 Não quer dizer irregular: é o que vale a pena abrir primeiro. Recalcula tudo a cada rodada, porque o
 limite de cada grupo muda quando entram despesas novas.
 """
-from sqlalchemy import case, extract, func, select, update
+from sqlalchemy import case, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.gasto import Gasto
+from app.models.gasto import Gasto, ano_do_gasto
 from app.models.politico import Politico
 
 PERCENTIL = 0.99          # acima de 99% das despesas do grupo
@@ -16,7 +16,7 @@ MINIMO_NO_GRUPO = 100     # com menos despesas, o "1% maior" não diz nada
 
 def _marcadas():
     casa = case((Politico.id_externo_camara.isnot(None), "camara"), else_="senado")
-    grupo = (casa, Gasto.categoria, extract("year", Gasto.data))
+    grupo = (casa, Gasto.categoria, ano_do_gasto())
     ranking = (
         select(
             Gasto.id.label("id"),
@@ -25,7 +25,7 @@ def _marcadas():
             func.count().over(partition_by=grupo).label("n"),
         )
         .join(Politico, Politico.id == Gasto.politico_id)
-        .where(Gasto.valor > 0, Gasto.categoria.isnot(None), Gasto.data.isnot(None))
+        .where(Gasto.valor > 0, Gasto.categoria.isnot(None))
         .subquery()
     )
     return select(ranking.c.id).where(ranking.c.posto > PERCENTIL, ranking.c.n >= MINIMO_NO_GRUPO)

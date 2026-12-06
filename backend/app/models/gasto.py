@@ -36,3 +36,14 @@ class Gasto(Base):
     num_documento = Column(String(100), nullable=True)
     ano_competencia = Column(SmallInteger, nullable=True)
     id_lancamento = Column(String(48), nullable=True)
+
+
+def ano_do_gasto():
+    """Ano a que a despesa pertence: o de competência informado pela fonte; sem ele, o da data.
+
+    A data do documento às vezes vem digitada errada na fonte (no Senado: 0202-02-24, 1965-10-19),
+    então totais e comparações por ano usam a competência.
+    """
+    from sqlalchemy import extract, func
+
+    return func.coalesce(Gasto.ano_competencia, extract("year", Gasto.data))

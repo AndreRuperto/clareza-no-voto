@@ -15,6 +15,8 @@ interface Gasto {
   fornecedor: string;
   flag_atipico?: boolean;
   documento_url?: string | null;
+  ano_competencia?: number | null;
+  data_suspeita?: boolean;
 }
 
 interface ResumoGastos {
@@ -34,6 +36,25 @@ export function nomeCategoria(cat: string): string {
   if (limpo !== limpo.toUpperCase()) return limpo;
   const minusculo = limpo.toLocaleLowerCase("pt-BR");
   return minusculo.charAt(0).toLocaleUpperCase("pt-BR") + minusculo.slice(1);
+}
+
+const dataBr = (d: string) => d.split("-").reverse().join("/");
+
+/** Data como a fonte publicou; quando não combina com o ano da despesa, avisa e diz o ano que vale. */
+function DataGasto({ g, vazio }: { g: Gasto; vazio: string }) {
+  if (!g.data) return <>{vazio}</>;
+  if (!g.data_suspeita) return <>{dataBr(g.data)}</>;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1">
+      <span className="line-through decoration-muted-foreground/60">{dataBr(g.data)}</span>
+      <span
+        title={`O Senado publicou a data ${dataBr(g.data)}, que não combina com a despesa. Ela foi lançada em ${g.ano_competencia}, e é nesse ano que ela conta.`}
+        className="rounded-full border border-muted/60 px-1.5 py-0.5 text-[11px] font-semibold text-foreground"
+      >
+        Data errada na fonte · conta em {g.ano_competencia}
+      </span>
+    </span>
+  );
 }
 
 export function TabGastos({ politicoId }: { politicoId: number }) {
@@ -155,7 +176,7 @@ export function TabGastos({ politicoId }: { politicoId: number }) {
             </div>
             <p className="mt-0.5 break-words text-sm text-muted-foreground">{g.fornecedor || "Fornecedor não informado"}</p>
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-              <span className="tabular-nums">{g.data ? g.data.split("-").reverse().join("/") : "Sem data"}</span>
+              <span className="tabular-nums"><DataGasto g={g} vazio="Sem data" /></span>
               {g.flag_atipico && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-marca-texto px-1.5 py-0.5 font-semibold text-[#14213D]">
                   <AlertTriangle aria-hidden className="size-3" />
@@ -200,7 +221,7 @@ export function TabGastos({ politicoId }: { politicoId: number }) {
                     i % 2 === 0 ? "bg-transparent" : "bg-muted/5"
                   } ${g.flag_atipico ? "bg-marca-texto-claro" : ""}`}
                 >
-                  <td className="py-2.5 px-4 tabular-nums text-muted-foreground">{g.data ? g.data.split("-").reverse().join("/") : "-"}</td>
+                  <td className="py-2.5 px-4 tabular-nums text-muted-foreground"><DataGasto g={g} vazio="-" /></td>
                   <td className="py-2.5 px-4">{g.categoria ? nomeCategoria(g.categoria) : "-"}</td>
                   <td className="py-2.5 px-4 text-muted-foreground">{g.fornecedor || "-"}</td>
                   <td className={`py-2.5 px-4 text-right tabular-nums whitespace-nowrap ${g.flag_atipico ? "font-semibold" : ""}`}>
