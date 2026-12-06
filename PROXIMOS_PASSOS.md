@@ -1,6 +1,6 @@
 # Próximos passos
 
-Atualizado em 06/12/2026 · branch `fix/datas-senado`
+Atualizado em 06/12/2026 · branch `main` (#65 mergeado)
 
 ## 06/12/2026: execução #52 e duplicatas de 2026
 
@@ -32,8 +32,12 @@ sobraram 0 linhas em 2023 e 2024, 1 em 2025 e 2.751 em 2026.
 - [x] Datas erradas vêm do **Senado** (não da Câmara): ~25 despesas de 2023 a 2026 com o ano digitado errado na fonte
       (0202, 1965, 2002, dezembro de 2026…). Branch `fix/datas-senado`: a carga guarda o ano informado pelo Senado em
       `ano_competencia` (e completa as linhas antigas), totais e marcação usam esse ano, a ficha avisa "Data errada na fonte".
-- [ ] Depois do merge e do deploy: rodar a carga do Senado de 2023 a 2026 (completa o ano das linhas antigas) e
-      `marcar_atipicos()` de novo.
+- [x] #65 mergeado e aplicado (06/12): carga do Senado de 2023 a 2026 completou o ano de 72.129 linhas antigas
+      (sobraram 282 sem correspondência na fonte, que ficam pelo ano da data) e trouxe 48 despesas que faltavam;
+      33 despesas com data errada na fonte (32 do Senado, 1 da Câmara); marcação refeita: 8.722. Conferido na ficha do
+      Marcos Rogério (id 516): "24/02/0202 · Data errada na fonte · conta em 2025".
+- [ ] A rotina diária só recarrega o ano corrente do Senado: despesas lançadas tarde em anos anteriores só entram
+      numa recarga manual (foram 48 nesta).
 - [ ] Indicadores por mandato filtram gastos pela data: as despesas do Senado com data errada ficam fora deles.
 
 ## 06/12/2026: reprocesso dos gastos em produção (execução #51) e correção
