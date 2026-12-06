@@ -284,3 +284,21 @@ def test_erros_guardados_inteiros_e_corte_avisado():
     cortado = sync_jobs.juntar_erros(erros, limite=500)  # cabem 3 linhas de ~144
     assert cortado.endswith("… e mais 38 erro(s) que não couberam aqui (ver o log do worker)")
     assert sync_jobs.juntar_erros([]) is None
+
+
+async def test_execucao_grava_todos_os_erros(jobs_falsos):
+    """A execução 51 tinha 41 erros e o painel mostrava só 10 (corte em 2.000 caracteres)."""
+    async def muitos(progresso, dias=None):
+        p = sync_jobs.Passos(progresso)
+        for i in range(41):
+            async def ruim(i=i):
+                raise RuntimeError(f"REVISAR lote {i} " + "x" * 100)
+            await p(f"lote {i}", ruim)
+        return p.resultado()
+
+    sync_jobs.JOBS["muitos"] = sync_jobs.Job("muitos", "Muitos", "", muitos)
+    r = await sync_jobs.disparar("muitos")
+    e = await _esperar_fim(r["execucao_id"])
+    assert e.status == "erro"
+    assert len(e.error_message) > 2000
+    assert e.error_message.count("REVISAR lote") == 41

@@ -564,7 +564,7 @@ async def executar(execucao_id: int, chave: str, dias: int | None = None, execut
         await _atualizar(
             execucao_id, status=status, records=resultado["registros"], finished_at=_agora(),
             progresso=f"{resultado['passos_ok']} passos concluídos, {len(erros)} com erro",
-            error_message=("\n".join(erros))[:2000] or None,
+            error_message=juntar_erros(erros),
         )
         return resultado
     except Exception as e:  # noqa: BLE001
