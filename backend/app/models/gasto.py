@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, Column, Date, ForeignKey, Integer, Numeric, SmallInteger, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, Column, Date, ForeignKey, Index, Integer, Numeric, SmallInteger, String, Text, UniqueConstraint
 
 from app.core.database import Base
 
@@ -13,6 +13,8 @@ class Gasto(Base):
     __tablename__ = "gastos"
     __table_args__ = (
         UniqueConstraint("politico_id", "id_lancamento", name="uq_gasto_politico_lancamento"),
+        # Busca do reprocesso: lançamentos de um parlamentar num ano de competência
+        Index("ix_gastos_politico_ano_competencia", "politico_id", "ano_competencia"),
     )
 
     id = Column(Integer, primary_key=True, index=True)
