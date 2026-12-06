@@ -15,7 +15,7 @@ from datetime import date
 from sqlalchemy import and_, case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.gasto import Gasto
+from app.models.gasto import Gasto, gasto_no_periodo
 from app.models.orientacao import OrientacaoVotacao, TetoCota
 from app.models.politico import Politico
 from app.models.presenca import Presenca
@@ -175,7 +175,7 @@ async def _uso_cota(db: AsyncSession, politico: Politico, periodo: Periodo, carg
     stmt = (
         select(Gasto.politico_id, Politico.estado, func.sum(Gasto.valor))
         .join(Politico, Politico.id == Gasto.politico_id)
-        .where(Politico.cargo_atual == cargo, Gasto.data.between(periodo.inicio, periodo.fim))
+        .where(Politico.cargo_atual == cargo, gasto_no_periodo(periodo.inicio, periodo.fim))
         .group_by(Gasto.politico_id, Politico.estado)
     )
     usos: dict[int, float] = {}
@@ -198,7 +198,7 @@ async def _gastos_atipicos(db: AsyncSession, politico: Politico, periodo: Period
         select(Gasto.politico_id, func.sum(case((Gasto.flag_atipico.is_(True), 1), else_=0)),
                func.sum(case((Gasto.flag_atipico.is_(True), Gasto.valor), else_=0.0)))
         .join(Politico, Politico.id == Gasto.politico_id)
-        .where(Politico.cargo_atual == cargo, Gasto.data.between(periodo.inicio, periodo.fim))
+        .where(Politico.cargo_atual == cargo, gasto_no_periodo(periodo.inicio, periodo.fim))
         .group_by(Gasto.politico_id)
     )
     linhas = {r[0]: (r[1] or 0, r[2] or 0.0) for r in (await db.execute(stmt)).all()}
