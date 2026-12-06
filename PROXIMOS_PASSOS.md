@@ -17,9 +17,16 @@ Atualizado em 06/12/2026 · branch `fix/banca-2026-12-06`
 Conferido: 212 testes locais, `next build`, telas de busca e ficha no navegador (desktop e 375 px) com API local e seed.
 Não conferido: migrações num Postgres de verdade (Docker parado aqui; o job novo do CI faz isso), produção.
 
+### PR #55 (06/12): migrações do zero e trava contra resposta vazia
+- As migrações nunca subiam num banco vazio (`redes_sociais` e `votacoes.id_externo` nasceram fora delas); a
+  `dded23da7ef1` cria as duas só quando faltam. CI ganhou `alembic check`.
+- O reprocesso não apaga mais lançamentos quando a Câmara devolve resposta vazia, ou deixa de trazer mais de 20%
+  do ano (com pelo menos 5 linhas): nada é apagado e o job termina com `QuedaSuspeita` ("REVISAR ...") no painel.
+- A `main` ficou vermelha no merge do #54 (job de migrações); volta ao verde com o #55.
+
 ### Antes e depois do merge
-- [ ] **Antes do merge:** conferir no Railway (serviço Backend) que `SECRET_KEY` existe e tem 32+ caracteres; sem isso
-      a API não sobe depois do deploy.
+- [x] `SECRET_KEY` de produção passou na trava (a API do #54 subiu).
+- [ ] Proteger a `main` exigindo os jobs `backend`, `migracoes` e `frontend` antes do merge.
 - [ ] Depois do deploy: rodar o job "Corrigir sinal dos gastos da Câmara" para 2023 a 2026, para as linhas antigas
       ganharem `id_lancamento` e os lançamentos juntados voltarem. Depois, `scripts/medir_producao.py` e conferir o
       Carlos Gomes (id 75, 2024 deve dar R$ 6,40).

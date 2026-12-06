@@ -25,8 +25,28 @@ def upgrade() -> None:
     op.create_index(op.f('ix_indicadores_impacto_politico_id'), 'indicadores_impacto', ['politico_id'], unique=False)
     op.create_foreign_key(None, 'indicadores_impacto', 'politicos', ['politico_id'], ['id'])
     op.create_index(op.f('ix_noticias_id'), 'noticias', ['id'], unique=False)
+    # redes_sociais nasceu em produção fora das migrações (create_all); sem isto, um banco novo
+    # parava aqui. Em produção a tabela já existe e nada muda.
+    if not sa.inspect(op.get_bind()).has_table('redes_sociais'):
+        op.create_table(
+            'redes_sociais',
+            sa.Column('id', sa.Integer(), nullable=False),
+            sa.Column('politico_id', sa.Integer(), sa.ForeignKey('politicos.id'), nullable=False),
+            sa.Column('plataforma', sa.String(length=50), nullable=False),
+            sa.Column('username', sa.String(length=255), nullable=True),
+            sa.Column('seguidores', sa.Integer(), nullable=True),
+            sa.Column('engajamento_medio', sa.Float(), nullable=True),
+            sa.Column('data_atualizacao', sa.Date(), nullable=True),
+            sa.PrimaryKeyConstraint('id'),
+        )
+        op.create_index(op.f('ix_redes_sociais_politico_id'), 'redes_sociais', ['politico_id'], unique=False)
     op.create_index(op.f('ix_redes_sociais_id'), 'redes_sociais', ['id'], unique=False)
-    op.drop_constraint(op.f('votacoes_id_externo_key'), 'votacoes', type_='unique')
+    # votacoes.id_externo também foi criada fora das migrações (com UNIQUE): em banco novo, cria aqui
+    insp = sa.inspect(op.get_bind())
+    if 'id_externo' not in {c['name'] for c in insp.get_columns('votacoes')}:
+        op.add_column('votacoes', sa.Column('id_externo', sa.String(length=100), nullable=True))
+    if 'votacoes_id_externo_key' in {u['name'] for u in insp.get_unique_constraints('votacoes')}:
+        op.drop_constraint(op.f('votacoes_id_externo_key'), 'votacoes', type_='unique')
     op.create_index(op.f('ix_votacoes_id_externo'), 'votacoes', ['id_externo'], unique=True)
     # ### end Alembic commands ###
 
@@ -37,8 +57,11 @@ def downgrade() -> None:
     op.drop_index(op.f('ix_votacoes_id_externo'), table_name='votacoes')
     op.create_unique_constraint(op.f('votacoes_id_externo_key'), 'votacoes', ['id_externo'], postgresql_nulls_not_distinct=False)
     op.drop_index(op.f('ix_redes_sociais_id'), table_name='redes_sociais')
+    # Para quem sobe do zero, redes_sociais nasce nesta revisão (ver upgrade), então sai aqui também.
+    # Em produção a tabela é anterior às migrações: descer abaixo desta revisão a apaga.
+    op.drop_table('redes_sociais')
     op.drop_index(op.f('ix_noticias_id'), table_name='noticias')
-    op.drop_constraint(None, 'indicadores_impacto', type_='foreignkey')
+    # A FK foi criada sem nome; o drop_column abaixo a remove junto
     op.drop_index(op.f('ix_indicadores_impacto_politico_id'), table_name='indicadores_impacto')
     op.drop_column('indicadores_impacto', 'politico_id')
     # ### end Alembic commands ###

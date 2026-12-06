@@ -53,8 +53,10 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Sobe todas as migrações
         run: alembic upgrade head
-      - name: Desce a última e sobe de novo
-        run: alembic downgrade -1 && alembic upgrade head
+      - name: Modelos e migrações batem
+        run: alembic check
+      - name: Desce tudo e sobe de novo
+        run: alembic downgrade base && alembic upgrade head
       - name: Seed pequeno e conferência
         run: python scripts/seed_demo.py --conferir
 

@@ -121,6 +121,50 @@ async def test_linha_antiga_e_adotada_sem_perder_marcacao(monkeypatch):
     assert adotada.id_lancamento is not None and adotada.flag_atipico is True
 
 
+def _ano_cheio(n=10):
+    return [_lanc(1000 + i, f"N{i}", f"2024-{i % 12 + 1:02d}-{i // 12 + 1:02d}", 100.0 + i, mes=i % 12 + 1)
+            for i in range(n)]
+
+
+async def test_resposta_vazia_nao_apaga_o_ano(monkeypatch):
+    dep = await _deputado()
+    _api(monkeypatch, {2024: DEZEMBRO})
+    await sg._corrigir_sinal_gastos_camara(2024, offset=0, limit=50)
+
+    _api(monkeypatch, {2024: []})
+    with pytest.raises(sg.QuedaSuspeita) as erro:
+        await sg._corrigir_sinal_gastos_camara(2024, offset=0, limit=50)
+    assert erro.value.casos == [("178962", 6, 6)]
+    assert "REVISAR" in str(erro.value)
+    assert await _total(dep) == (6, TOTAL_DEZEMBRO)  # a ficha continua inteira
+
+
+async def test_queda_grande_nao_apaga_e_pede_revisao(monkeypatch):
+    dep = await _deputado()
+    ano = _ano_cheio(20)
+    _api(monkeypatch, {2024: ano})
+    await sg._corrigir_sinal_gastos_camara(2024, offset=0, limit=50)
+
+    # paginação cortada sem erro: só 14 dos 20 voltaram (30% de queda)
+    _api(monkeypatch, {2024: ano[:14] + [_lanc(9999, "NOVO", "2024-11-25", 50.0, mes=11)]})
+    with pytest.raises(sg.QuedaSuspeita) as erro:
+        await sg._corrigir_sinal_gastos_camara(2024, offset=0, limit=50)
+    assert erro.value.casos == [("178962", 6, 20)]
+    n, _ = await _total(dep)
+    assert n == 21  # nada apagado, e o lançamento novo entrou
+
+
+async def test_queda_pequena_apaga_normalmente(monkeypatch):
+    dep = await _deputado()
+    ano = _ano_cheio(30)
+    _api(monkeypatch, {2024: ano})
+    await sg._corrigir_sinal_gastos_camara(2024, offset=0, limit=50)
+
+    _api(monkeypatch, {2024: ano[:25]})  # 5 de 30 retirados: 17%, abaixo do limite
+    assert await sg._corrigir_sinal_gastos_camara(2024, offset=0, limit=50) == 5
+    assert (await _total(dep))[0] == 25
+
+
 async def test_lancamento_que_a_camara_retirou_sai(monkeypatch):
     dep = await _deputado()
     _api(monkeypatch, {2024: DEZEMBRO})
@@ -162,10 +206,10 @@ async def test_banco_recusar_a_gravacao_faz_o_job_falhar(monkeypatch):
 
     original = sg._gravar_gastos
 
-    async def gravar(db, politico_id, ano, raws):
+    async def gravar(db, politico_id, ano, raws, suspeitas=None):
         if politico_id == dep:
             raise IntegrityError("INSERT", {}, Exception("violou"))
-        return await original(db, politico_id, ano, raws)
+        return await original(db, politico_id, ano, raws, suspeitas)
 
     monkeypatch.setattr(sg, "_gravar_gastos", gravar)
 

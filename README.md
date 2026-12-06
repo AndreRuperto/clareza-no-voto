@@ -94,7 +94,8 @@ A API da Câmara manda `codDocumento`, `codLote`, `parcela` e `numDocumento`. El
 compensação de uma passagem sai com o mesmo código do bilhete, e há lançamentos idênticos em tudo. A chave nova
 ([ADR 005](docs/adr/005-gastos-identificados-pelo-lancamento-da-camara.md)) é o hash do que a Câmara publica mais o número
 da ocorrência, com restrição única no banco; o reprocesso atualiza no lugar, numa transação por deputado e ano, sem
-a ficha zerar no meio. Os casos reais estão em `backend/tests/test_gastos_lancamento.py`. **Em produção, os anos de
+a ficha zerar no meio. Se a Câmara devolver uma resposta vazia, ou sem mais de 20% do ano já gravado, nada é apagado
+e o job termina pedindo revisão. Os casos reais estão em `backend/tests/test_gastos_lancamento.py`. **Em produção, os anos de
 2023 a 2026 precisam ser reprocessados** (job "Corrigir sinal dos gastos da Câmara") para as linhas antigas ganharem o
 identificador e os lançamentos que a chave antiga juntou voltarem.
 
@@ -143,7 +144,8 @@ cd frontend && npx tsc --noEmit -p . && npm run build
 
 O backend tem 212 testes (SQLite assíncrono em memória; as APIs externas são simuladas). O CI
 (`.github/workflows/validate-data.yml`) roda a cada PR e push na `main`: os testes, o build do frontend e as migrações
-num PostgreSQL 16 de verdade (sobe todas, desce a última, sobe de novo e roda o seed com conferência).
+num PostgreSQL 16 de verdade (sobe todas num banco vazio, confere com `alembic check` que batem com os modelos, desce
+tudo até a base, sobe de novo e roda o seed com conferência).
 
 ## Limitações conhecidas
 

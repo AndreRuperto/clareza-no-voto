@@ -118,7 +118,7 @@ async def get_gastos(
     resumo = {
         "quantidade": len(valores),
         "valor_total": round(sum(valores), 2),
-        "mediana": _mediana(valores),
+        "mediana": round(m, 2) if (m := _mediana(valores)) is not None else None,
         "meses_com_gasto": len(meses),
         "por_categoria": [
             {"categoria": c, "valor": round(v, 2)}
