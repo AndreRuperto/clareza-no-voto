@@ -6,7 +6,7 @@ from datetime import date
 
 import httpx
 from sqlalchemy import delete, func, select, update
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DBAPIError
 
 from app.core.config import settings
 
@@ -301,7 +301,8 @@ class QuedaSuspeita(RuntimeError):
 class DadosInconsistentes(RuntimeError):
     """Depois de gravar, os gastos de alguém não batem com o que a Câmara mandou.
 
-    Testes de dados da carga: total anual negativo e contagem gravada diferente da resposta.
+    Testes de dados da carga: contagem e total gravados diferentes da resposta, e total anual negativo
+    que não vem da própria Câmara (negativo igual ao da fonte é compensação lançada noutro ano: só aviso).
     """
 
     def __init__(self, ano: int, problemas: list[str]):
@@ -310,8 +311,11 @@ class DadosInconsistentes(RuntimeError):
         super().__init__(f"REVISAR gastos de {ano}: {len(problemas)} problema(s) nos dados gravados: {mostra}")
 
 
-async def conferir_gastos(db, ano: int, esperados: dict[int, tuple[str, int]]) -> list[str]:
-    """Confere o que acabou de ser gravado. `esperados`: politico_id → (id na Câmara, lançamentos da resposta)."""
+async def conferir_gastos(db, ano: int, esperados: dict[int, tuple]) -> list[str]:
+    """Confere o que acabou de ser gravado.
+
+    `esperados`: politico_id → (id na Câmara, lançamentos da resposta[, total da resposta]).
+    """
     from app.models.gasto import Gasto
 
     if not esperados:
@@ -325,12 +329,18 @@ async def conferir_gastos(db, ano: int, esperados: dict[int, tuple[str, int]]) -
     )).all()
     gravados = {pid: (int(n), float(total or 0)) for pid, n, total in linhas}
     problemas = []
-    for pid, (id_externo, esperado) in esperados.items():
+    for pid, (id_externo, esperado, *resto) in esperados.items():
+        total_fonte = resto[0] if resto else None
         n, total = gravados.get(pid, (0, 0.0))
         if n != esperado:
             problemas.append(f"{id_externo}: {n} lançamentos gravados, a Câmara mandou {esperado}")
-        if total < 0:
+        bate = total_fonte is not None and abs(total - total_fonte) < 0.01
+        if total_fonte is not None and not bate:
+            problemas.append(f"{id_externo}: total gravado R$ {total:.2f}, a Câmara soma R$ {total_fonte:.2f}")
+        elif total < 0 and not bate:
             problemas.append(f"{id_externo}: total do ano negativo (R$ {total:.2f})")
+        elif total < 0:
+            logger.warning("Gastos de %s em %d: total negativo (R$ %.2f) igual ao da Câmara", id_externo, ano, total)
     return problemas
 
 
@@ -341,7 +351,7 @@ async def _sincronizar(deputados: list[tuple[int, str]], ano: int) -> tuple[int,
     falharam: list[str] = []
     recusados: list[str] = []
     quedas: list[tuple[str, int, int]] = []
-    esperados: dict[int, tuple[str, int]] = {}
+    esperados: dict[int, tuple[str, int, float]] = {}
     async with async_session() as db:
         for politico_id, id_externo in deputados:
             try:
@@ -358,8 +368,11 @@ async def _sincronizar(deputados: list[tuple[int, str]], ano: int) -> tuple[int,
                     await db.flush()
                 quedas += [(str(id_externo), r, g) for r, g in suspeitas]
                 if not suspeitas:  # com queda suspeita, a contagem já não bate de propósito
-                    esperados[politico_id] = (str(id_externo), len(_lancamentos(raws, politico_id, ano)))
-            except IntegrityError as e:
+                    lanc = _lancamentos(raws, politico_id, ano)
+                    esperados[politico_id] = (str(id_externo), len(lanc), round(sum(x["valor"] for x in lanc), 2))
+            except DBAPIError as e:
+                # Restrição única, campo longo demais, tipo errado: qualquer recusa do banco fica
+                # neste parlamentar (o savepoint desfaz só o dele) e o job termina pedindo revisão
                 logger.error("Gastos de %s (%d) não gravados: %s", id_externo, ano, e.orig)
                 recusados.append(str(id_externo))
                 continue

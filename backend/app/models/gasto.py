@@ -29,8 +29,9 @@ class Gasto(Base):
     documento_url = Column(Text, nullable=True)
     flag_atipico = Column(Boolean, default=False)
     # Identificação do lançamento na Câmara
-    cod_documento = Column(String(30), nullable=True)
-    cod_lote = Column(String(30), nullable=True)
+    # Desde 2025 a Câmara manda codDocumento como UUID (36 caracteres); antes era número
+    cod_documento = Column(String(64), nullable=True)
+    cod_lote = Column(String(64), nullable=True)
     parcela = Column(Integer, nullable=True)
     num_documento = Column(String(100), nullable=True)
     ano_competencia = Column(SmallInteger, nullable=True)

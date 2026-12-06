@@ -1,6 +1,24 @@
 # Próximos passos
 
-Atualizado em 06/12/2026 · branch `fix/banca-rodada-3` (empilhada no #55)
+Atualizado em 06/12/2026 · branch `fix/cod-documento-uuid`
+
+## 06/12/2026: reprocesso dos gastos em produção (execução #51) e correção
+
+#55 e #56 mergeados e no ar. O reprocesso (`gastos_sinal`, disparado pelo painel às 14h22 UTC) terminou como
+"parcial": 63 lotes ok, 41 com erro.
+
+- **2023 e 2024 reprocessados.** Carlos Gomes (id 75) em 2024: R$ 6,40, 19 lançamentos (era −R$ 2.826,31).
+- **2025 e 2026 não gravaram nada:** desde 2025 a Câmara manda `codDocumento` como UUID (36 caracteres) e a coluna
+  tinha 30. O erro não era `IntegrityError` e derrubava o lote de 50 inteiro. Correção nesta branch: coluna com 64
+  (migração `a1b2c3d4e5f7`) e qualquer recusa do banco fica no parlamentar (`GravacaoFalhou`).
+- **16 totais anuais negativos (2023 e 2024) vêm da própria Câmara** (conferidos 4 na API: batem centavo por centavo;
+  são compensações de passagem lançadas num ano sem outras despesas, quase todos ex-deputados). A checagem agora
+  compara o total gravado com o da Câmara e só acusa negativo que a fonte não tem.
+
+- [ ] Merge deste PR e deploy.
+- [ ] Rodar de novo "Corrigir sinal dos gastos da Câmara" (cobre 2023 a 2026; 2023 e 2024 só atualizam o que mudou).
+- [ ] Conferir: nenhuma linha da Câmara sem `id_lancamento` desde 2023; `scripts/medir_producao.py`.
+- [ ] Recalcular `flag_atipico` depois.
 
 ## 06/12/2026: rodada 3 da banca ("Arruma tudo"), branch `fix/banca-rodada-3`
 

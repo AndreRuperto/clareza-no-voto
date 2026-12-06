@@ -233,14 +233,58 @@ async def test_valor_corrigido_pela_camara_atualiza_no_lugar(monkeypatch):
     assert await _total(dep) == (6, TOTAL_DEZEMBRO)
 
 
-async def test_total_negativo_no_ano_faz_o_job_pedir_revisao(monkeypatch):
-    """Só a compensação, sem o bilhete: o ano fica negativo e o job não pode dar sucesso."""
+async def test_total_negativo_igual_ao_da_camara_nao_e_erro(monkeypatch):
+    """Só a compensação, sem o bilhete: a Câmara também soma negativo (caso real de ex-deputados)."""
     dep = await _deputado()
     _api(monkeypatch, {2024: [DEZEMBRO[4]]})
-    with pytest.raises(sg.DadosInconsistentes) as erro:
+    await sg._corrigir_sinal_gastos_camara(2024, offset=0, limit=50)
+    assert await _total(dep) == (1, -1480.07)
+
+
+async def test_total_negativo_que_a_camara_nao_tem_pede_revisao():
+    dep = await _deputado()
+    async with TestAsyncSession() as db:
+        db.add(Gasto(politico_id=dep, data=date(2024, 5, 1), valor=-50.0, ano_competencia=2024,
+                     id_lancamento="x:0"))
+        await db.commit()
+        assert await sg.conferir_gastos(db, 2024, {dep: ("178962", 1)}) == [
+            "178962: total do ano negativo (R$ -50.00)"]
+        assert await sg.conferir_gastos(db, 2024, {dep: ("178962", 1, 100.0)}) == [
+            "178962: total gravado R$ -50.00, a Câmara soma R$ 100.00"]
+
+
+async def test_cod_documento_uuid_de_2025_grava(monkeypatch):
+    """Desde 2025 o codDocumento vem como UUID (36 caracteres); a coluna tinha 30 e o lote inteiro caía."""
+    dep = await _deputado()
+    uuid = "EE4F9012-47CD-495E-B53C-9D13639F449C"
+    _api(monkeypatch, {2025: [_lanc(uuid, "1272313408302", "2025-10-06", 933.1, mes=10, ano=2025)]})
+    await sg._corrigir_sinal_gastos_camara(2025, offset=0, limit=50)
+    async with TestAsyncSession() as db:
+        assert (await db.scalar(select(Gasto.cod_documento).where(Gasto.politico_id == dep))) == uuid
+
+
+async def test_qualquer_recusa_do_banco_fica_no_parlamentar(monkeypatch):
+    from sqlalchemy.exc import DBAPIError
+
+    dep = await _deputado()
+    async with TestAsyncSession() as db:
+        outro = Politico(nome="Outro", cargo_atual="deputado", id_externo_camara="2")
+        db.add(outro)
+        await db.commit()
+        outro_id = outro.id
+    _api(monkeypatch, {2024: DEZEMBRO})
+    original = sg._gravar_gastos
+
+    async def gravar(db, politico_id, ano, raws, suspeitas=None):
+        if politico_id == dep:
+            raise DBAPIError("UPDATE", {}, Exception("value too long for type character varying(30)"))
+        return await original(db, politico_id, ano, raws, suspeitas)
+
+    monkeypatch.setattr(sg, "_gravar_gastos", gravar)
+    with pytest.raises(sg.GravacaoFalhou) as erro:
         await sg._corrigir_sinal_gastos_camara(2024, offset=0, limit=50)
-    assert "REVISAR" in str(erro.value) and "negativo" in str(erro.value)
-    assert await _total(dep) == (1, -1480.07)  # grava o que veio; quem decide é a revisão
+    assert erro.value.ids == ["178962"]
+    assert await _total(outro_id) == (1, 1469.95)
 
 
 async def test_contagem_gravada_diferente_da_resposta_e_acusada():
