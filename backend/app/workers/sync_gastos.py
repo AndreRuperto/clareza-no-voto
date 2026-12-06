@@ -170,7 +170,13 @@ def _lancamentos(raws: list[dict], politico_id: int, ano: int) -> list[dict]:
     return lancamentos
 
 
-async def _gravar_gastos(db, politico_id: int, ano: int, raws: list[dict]) -> tuple[int, int]:
+# Quanto do ano a Câmara pode "retirar" numa rodada antes de a gente desconfiar da resposta
+LIMITE_QUEDA = 0.20
+MINIMO_PARA_LIMITE = 5  # em anos com poucas linhas, 1 ou 2 retiradas não são suspeitas
+
+
+async def _gravar_gastos(db, politico_id: int, ano: int, raws: list[dict],
+                         suspeitas: list[tuple[int, int]] | None = None) -> tuple[int, int]:
     """Deixa os gastos de um parlamentar num ano igual ao que a Câmara publica, sem apagar a ficha.
 
     Tudo acontece na transação de quem chama: quem lê a ficha vê o estado antigo ou o novo, nunca zero.
@@ -178,7 +184,9 @@ async def _gravar_gastos(db, politico_id: int, ano: int, raws: list[dict]) -> tu
     - linha antiga sem id (gravada pela chave da ADR 001): é adotada pela chave antiga, ou pela chave
       com o sinal invertido (correção da ADR 002);
     - lançamento novo: insere;
-    - lançamento gravado que a Câmara não publica mais naquele ano: apaga.
+    - lançamento gravado que a Câmara não publica mais naquele ano: apaga, a não ser que a resposta
+      pareça incompleta (vazia, ou sem mais de 20% do que já estava gravado). Aí nada é apagado e o caso
+      vai para `suspeitas` como (retirados, gravados), para o job terminar pedindo revisão.
     Só toca em linhas da Câmara; gastos do Senado do mesmo parlamentar ficam como estão.
     Devolve (novos, corrigidos), onde corrigidos inclui valores mudados e linhas apagadas.
     """
@@ -249,7 +257,15 @@ async def _gravar_gastos(db, politico_id: int, ano: int, raws: list[dict]) -> tu
             corrigidos += len(ids)
 
     sumiram = [gasto_id for id_lanc, (gasto_id, _) in com_id.items() if id_lanc not in vistos]
-    if sumiram:
+    queda_grande = len(sumiram) >= MINIMO_PARA_LIMITE and len(sumiram) > LIMITE_QUEDA * len(com_id)
+    if sumiram and (not lancamentos or queda_grande):
+        # Resposta vazia ou curta sem erro HTTP (paginação cortada, instabilidade da Câmara): apagar
+        # zeraria a ficha. Fica tudo como está até alguém conferir.
+        logger.error("Gastos %d do político %d: a Câmara deixou de trazer %d de %d lançamentos; nada apagado",
+                     ano, politico_id, len(sumiram), len(com_id))
+        if suspeitas is not None:
+            suspeitas.append((len(sumiram), len(com_id)))
+    elif sumiram:
         await db.execute(delete(Gasto).where(Gasto.id.in_(sumiram)))
         corrigidos += len(sumiram)
     return novos, corrigidos
@@ -268,12 +284,27 @@ class GravacaoFalhou(RuntimeError):
                          f"parlamentares (ids na Câmara: {mostra}).")
 
 
+class QuedaSuspeita(RuntimeError):
+    """A Câmara deixou de trazer boa parte dos gastos já gravados de alguém; nada foi apagado.
+
+    O resto foi gravado normalmente. O erro existe para a execução do job ficar marcada para revisão.
+    """
+
+    def __init__(self, ano: int, casos: list[tuple[str, int, int]], total: int):
+        self.casos = casos
+        mostra = ", ".join(f"{i} ({r} de {g})" for i, r, g in casos[:10]) + (" …" if len(casos) > 10 else "")
+        super().__init__(f"REVISAR gastos de {ano}: a Câmara deixou de trazer muitos lançamentos já gravados de "
+                         f"{len(casos)} de {total} parlamentares, e nada foi apagado (ids na Câmara, retirados de "
+                         f"gravados: {mostra}). Confira na Câmara e rode de novo.")
+
+
 async def _sincronizar(deputados: list[tuple[int, str]], ano: int) -> tuple[int, int]:
     from app.core.database import async_session
 
     novos = corrigidos = 0
     falharam: list[str] = []
     recusados: list[str] = []
+    quedas: list[tuple[str, int, int]] = []
     async with async_session() as db:
         for politico_id, id_externo in deputados:
             try:
@@ -284,9 +315,11 @@ async def _sincronizar(deputados: list[tuple[int, str]], ano: int) -> tuple[int,
                 continue
             # Um parlamentar com problema não derruba o lote inteiro, mas o job termina com falha
             try:
+                suspeitas: list[tuple[int, int]] = []
                 async with db.begin_nested():
-                    n, c = await _gravar_gastos(db, politico_id, ano, raws)
+                    n, c = await _gravar_gastos(db, politico_id, ano, raws, suspeitas)
                     await db.flush()
+                quedas += [(str(id_externo), r, g) for r, g in suspeitas]
             except IntegrityError as e:
                 logger.error("Gastos de %s (%d) não gravados: %s", id_externo, ano, e.orig)
                 recusados.append(str(id_externo))
@@ -299,6 +332,8 @@ async def _sincronizar(deputados: list[tuple[int, str]], ano: int) -> tuple[int,
         raise ConsultasFalharam(ano, falharam, len(deputados))
     if recusados:
         raise GravacaoFalhou(ano, recusados, len(deputados))
+    if quedas:
+        raise QuedaSuspeita(ano, quedas, len(deputados))
     return novos, corrigidos
 
 

@@ -94,7 +94,8 @@ A API da Câmara manda `codDocumento`, `codLote`, `parcela` e `numDocumento`. El
 compensação de uma passagem sai com o mesmo código do bilhete, e há lançamentos idênticos em tudo. A chave nova
 ([ADR 005](docs/adr/005-gastos-identificados-pelo-lancamento-da-camara.md)) é o hash do que a Câmara publica mais o número
 da ocorrência, com restrição única no banco; o reprocesso atualiza no lugar, numa transação por deputado e ano, sem
-a ficha zerar no meio. Os casos reais estão em `backend/tests/test_gastos_lancamento.py`. **Em produção, os anos de
+a ficha zerar no meio. Se a Câmara devolver uma resposta vazia, ou sem mais de 20% do ano já gravado, nada é apagado
+e o job termina pedindo revisão. Os casos reais estão em `backend/tests/test_gastos_lancamento.py`. **Em produção, os anos de
 2023 a 2026 precisam ser reprocessados** (job "Corrigir sinal dos gastos da Câmara") para as linhas antigas ganharem o
 identificador e os lançamentos que a chave antiga juntou voltarem.
 
