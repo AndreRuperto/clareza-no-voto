@@ -35,3 +35,6 @@ celerybeat-schedule
 htmlcov/
 .coverage
 coverage.xml
+
+# Configuração local de agentes (skills, comandos, launch.json)
+.claude/
