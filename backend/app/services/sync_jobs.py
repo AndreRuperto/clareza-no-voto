@@ -387,6 +387,13 @@ async def job_gastos_sinal(progresso: Progresso, dias: int | None = None) -> dic
         for off in range(0, total or 0, 50):
             await p(f"Gastos da Câmara {ano}: parlamentares {off + 1}–{min(off + 50, total)} de {total}",
                     lambda ano=ano, off=off: _corrigir_sinal_gastos_camara(ano, offset=off, limit=50))
+    # Só com todos os anos sem erro: aí o que ficou sem id_lancamento a Câmara não publica mais.
+    # Com qualquer erro, uma linha antiga pode ser de um lote que não rodou, e nada é apagado.
+    if not p.erros:
+        from app.workers.sync_gastos import retirar_legadas_orfas
+
+        await p("Retirar linhas antigas que a Câmara não publica mais",
+                lambda: retirar_legadas_orfas(INICIO_MANDATO))
     return p.resultado()
 
 

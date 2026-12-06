@@ -343,3 +343,49 @@ async def test_duplicatas_legadas_so_quando_ha_par_novo():
         linhas = (await db.execute(select(Gasto).where(Gasto.id.in_(ids)))).scalars().all()
     assert sorted((g.data.month, g.valor) for g in linhas) == [(1, 660.26), (2, 50.0)]
     assert all(g.id_lancamento is None for g in linhas)
+
+
+async def test_legadas_orfas_so_da_camara_e_sem_id():
+    dep = await _deputado()
+    async with TestAsyncSession() as db:
+        sen = Politico(nome="Ex-deputado senador", cargo_atual="senador", id_externo_camara="5", id_externo_senado="9")
+        db.add(sen)
+        await db.flush()
+        db.add_all([
+            Gasto(politico_id=dep, data=date(2026, 1, 26), valor=1852.86, cnpj_fornecedor=""),  # órfã
+            Gasto(politico_id=dep, data=date(2026, 1, 27), valor=10.0, id_lancamento="a:0"),     # publicada
+            Gasto(politico_id=dep, data=date(2022, 6, 1), valor=7.0),                             # antes do mandato
+            Gasto(politico_id=sen.id, data=date(2026, 1, 26), valor=5.0),                         # pode ser do Senado
+        ])
+        await db.commit()
+        ids = await sg.legadas_orfas(db, date(2023, 2, 1))
+        linhas = (await db.execute(select(Gasto).where(Gasto.id.in_(ids)))).scalars().all()
+    assert [(g.politico_id, g.valor) for g in linhas] == [(dep, 1852.86)]
+
+
+async def test_reprocesso_sem_erro_retira_orfas_e_com_erro_nao(monkeypatch):
+    from app.services import sync_jobs
+
+    dep = await _deputado()
+    async with TestAsyncSession() as db:
+        db.add(Gasto(politico_id=dep, data=date(2024, 1, 26), valor=1852.86, cnpj_fornecedor=""))
+        await db.commit()
+    monkeypatch.setattr(sync_jobs, "INICIO_MANDATO", date(2024, 1, 1))
+    monkeypatch.setattr(sync_jobs, "date", type("D", (), {"today": staticmethod(lambda: date(2024, 6, 1))}))
+
+    async def nada(progresso): pass
+
+    # com erro num lote: a linha antiga fica
+    async def falha(ano, offset, limit):
+        raise RuntimeError("Câmara fora do ar")
+    monkeypatch.setattr("app.workers.sync_gastos._corrigir_sinal_gastos_camara", falha)
+    monkeypatch.setattr("app.core.database.async_session", TestAsyncSession)
+    r = await sync_jobs.job_gastos_sinal(nada)
+    assert r["erros"] and await _total(dep) == (1, 1852.86)
+
+    # tudo certo: sai
+    async def ok(ano, offset, limit):
+        return 0
+    monkeypatch.setattr("app.workers.sync_gastos._corrigir_sinal_gastos_camara", ok)
+    r = await sync_jobs.job_gastos_sinal(nada)
+    assert not r["erros"] and await _total(dep) == (0, 0.0)
