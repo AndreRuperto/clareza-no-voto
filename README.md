@@ -128,8 +128,9 @@ e a falha aparece no painel `/admin/sincronizacao` como "REVISAR ...", com a exe
 
 As decisões de arquitetura, com contexto, alternativas descartadas e consequências, estão em
 [`docs/adr/`](docs/adr/README.md): valor do gasto pelo documento menos a glosa, mediana e percentil sem nota
-composta, o agendador do Celery dentro do worker e gastos identificados pelo lançamento da Câmara (que substituiu a
-chave natural da ADR 001).
+composta, o agendador do Celery dentro do worker, gastos identificados pelo lançamento da Câmara (que substituiu a
+chave natural da ADR 001) e o critério de gasto fora do padrão: entre as 1% maiores da mesma categoria, na mesma Casa
+e no mesmo ano ([ADR 006](docs/adr/006-gastos-fora-do-padrao-pelo-percentil-99.md)).
 
 ## Como rodar
 
@@ -171,8 +172,6 @@ autenticadas respondem 401.
 
 ## Limitações conhecidas
 
-- **"Gastos fora do padrão" não é calculado.** A coluna `flag_atipico` existe e o indicador da ficha a lê, mas nenhum
-  código a preenche: em produção está falsa em todos os gastos, e o indicador mostra zero para todos.
 - Alguns gastos vêm da Câmara com data impossível (anos como 202, 204 ou 1965); são poucas linhas e ficam como vieram.
 - O frontend não tem testes automatizados; as telas foram conferidas no navegador nos dois temas e a 375 px.
 - O lint do frontend tem 12 erros antigos (`react-hooks/set-state-in-effect`).
