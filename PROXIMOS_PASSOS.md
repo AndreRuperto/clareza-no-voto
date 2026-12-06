@@ -1,6 +1,21 @@
 # Próximos passos
 
-Atualizado em 06/12/2026 · branch `fix/cod-documento-uuid`
+Atualizado em 06/12/2026 · branch `fix/legadas-cnpj-vazio`
+
+## 06/12/2026: execução #52 e duplicatas de 2026
+
+#57 e #58 mergeados. Execução #52 (`gastos_sinal`): **sucesso, 104 de 104 passos, 0 erros**. Sem `id_lancamento`
+sobraram 0 linhas em 2023 e 2024, 1 em 2025 e 2.751 em 2026.
+
+- **2.592 dessas linhas são duplicatas** (R$ 2.725.898,51, 415 deputados, datas de 01/01 a 08/03/2026): a linha
+  antiga tinha CNPJ vazio, a Câmara passou a mandar o CNPJ e o reprocesso inseriu o lançamento novo ao lado.
+  Correção nesta branch: adoção também pela chave com CNPJ vazio, e `scripts/limpar_gastos_duplicados.py`
+  (sem `--aplicar` só mostra).
+- **160 linhas sem par exato** (R$ 932 mil; 118 com CNPJ, 42 sem): ainda não analisadas.
+
+- [ ] Merge deste PR.
+- [ ] Com o ok do André: `railway ssh ... -- python scripts/limpar_gastos_duplicados.py --aplicar`.
+- [ ] Analisar as 160 linhas sem par; recalcular `flag_atipico`; `scripts/medir_producao.py`.
 
 ## 06/12/2026: reprocesso dos gastos em produção (execução #51) e correção
 

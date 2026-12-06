@@ -246,6 +246,18 @@ async def _gravar_gastos(db, politico_id: int, ano: int, raws: list[dict],
             adotadas.add(chave)
             corrigidos += 1
             continue
+        # Linha antiga gravada com CNPJ vazio: a Câmara passou a mandar o CNPJ (visto em 2025 e 2026,
+        # sobretudo em passagens), e a chave com CNPJ não casava. Sem isso a linha velha ficava ao lado
+        # da nova e o gasto contava duas vezes.
+        sem_cnpj = next(
+            (k for k in (_chave(politico_id, p["data"], p["valor"], v) for v in ("", None))
+             if p["cnpj_fornecedor"] and legadas.get(k)),
+            None,
+        )
+        if sem_cnpj:
+            await db.execute(update(Gasto).where(Gasto.id == legadas[sem_cnpj].pop(0)).values(**valores))
+            adotadas.add(chave)
+            continue
         db.add(Gasto(**p))
         novos += 1
 
@@ -296,6 +308,32 @@ class QuedaSuspeita(RuntimeError):
         super().__init__(f"REVISAR gastos de {ano}: a Câmara deixou de trazer muitos lançamentos já gravados de "
                          f"{len(casos)} de {total} parlamentares, e nada foi apagado (ids na Câmara, retirados de "
                          f"gravados: {mostra}). Confira na Câmara e rode de novo.")
+
+
+async def duplicatas_legadas(db, desde: date) -> list[int]:
+    """Linhas antigas da Câmara (sem id_lancamento, CNPJ vazio) que já têm o lançamento novo ao lado.
+
+    Ficaram do reprocesso de 06/12/2026, antes da adoção por CNPJ vazio: mesmo parlamentar, data e valor
+    que uma linha com id_lancamento. Com cópias iguais, só sai quantas o lado novo tiver.
+    """
+    from sqlalchemy import text
+
+    linhas = await db.execute(text("""
+        WITH leg AS (
+            SELECT g.id, g.politico_id, g.data, g.valor,
+                   row_number() OVER (PARTITION BY g.politico_id, g.data, g.valor ORDER BY g.id) AS rn
+            FROM gastos g JOIN politicos p ON p.id = g.politico_id
+            WHERE p.id_externo_camara IS NOT NULL AND g.id_lancamento IS NULL
+              AND coalesce(g.cnpj_fornecedor, '') = '' AND g.data >= :desde
+        ), novos AS (
+            SELECT politico_id, data, valor, count(*) AS n FROM gastos
+            WHERE id_lancamento IS NOT NULL GROUP BY politico_id, data, valor
+        )
+        SELECT leg.id FROM leg JOIN novos
+          ON novos.politico_id = leg.politico_id AND novos.data = leg.data AND novos.valor = leg.valor
+        WHERE leg.rn <= novos.n ORDER BY leg.id
+    """), {"desde": desde})
+    return [r[0] for r in linhas]
 
 
 class DadosInconsistentes(RuntimeError):
