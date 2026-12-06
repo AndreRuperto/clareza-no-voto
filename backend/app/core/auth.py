@@ -27,7 +27,9 @@ def create_access_token(user_id: int) -> str:
         minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES
     )
     return jwt.encode(
-        {"sub": str(user_id), "exp": expire}, settings.SECRET_KEY, algorithm="HS256"
+        {"sub": str(user_id), "exp": expire, "type": "access"},
+        settings.SECRET_KEY,
+        algorithm="HS256",
     )
 
 
@@ -50,8 +52,11 @@ async def get_current_user(
         payload = jwt.decode(
             credentials.credentials, settings.SECRET_KEY, algorithms=["HS256"]
         )
+        # Só o access token abre rotas; o refresh (7 dias) serve apenas em /auth/refresh
+        if payload.get("type") != "access":
+            raise ValueError("tipo de token errado")
         user_id = int(payload["sub"])
-    except (JWTError, ValueError):
+    except (JWTError, ValueError, KeyError):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Token invalido"
         )
