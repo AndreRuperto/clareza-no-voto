@@ -1,6 +1,19 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from app.core.auth import get_admin_user
 from app.models.usuario import Usuario
+
+logger = logging.getLogger(__name__)
+
+
+def _erro_interno() -> HTTPException:
+    """Chamar dentro do except: grava o erro completo no log e devolve só uma mensagem genérica.
+
+    A mensagem da exceção pode trazer URL de banco, caminho de arquivo ou resposta de API externa.
+    """
+    logger.exception("Falha numa rota de sincronização")
+    return HTTPException(status_code=500, detail="Falha interna na sincronização; detalhes no log do servidor")
 
 router = APIRouter(prefix="/sync", tags=["sync"])
 
@@ -12,7 +25,7 @@ async def sync_deputados_now(admin: Usuario = Depends(get_admin_user)):
         await _sync_deputados()
         return {"message": "Deputados sincronizados com sucesso"}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise _erro_interno() from e
 
 
 @router.post("/senadores")
@@ -22,7 +35,7 @@ async def sync_senadores_now(admin: Usuario = Depends(get_admin_user)):
         await _sync_senadores()
         return {"message": "Senadores sincronizados com sucesso"}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise _erro_interno() from e
 
 
 @router.post("/gastos")
@@ -37,7 +50,7 @@ async def sync_gastos_now(
         count = await _sync_gastos_batch(offset=offset, limit=limit)
         return {"message": f"Gastos sincronizados para {count} deputados (offset={offset}, limit={limit})"}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise _erro_interno() from e
 
 
 @router.post("/votacoes")
@@ -52,7 +65,7 @@ async def sync_votacoes_now(
         count = await _sync_votacoes_chunk(data_inicio, data_fim)
         return {"message": f"Votacoes sincronizadas: {count} (de {data_inicio} a {data_fim})"}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise _erro_interno() from e
 
 
 @router.post("/orientacoes")
@@ -66,7 +79,7 @@ async def sync_orientacoes_now(
         count = await _sync_orientacoes_camara(limite=limite)
         return {"message": f"Orientacoes sincronizadas: {count}"}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise _erro_interno() from e
 
 
 @router.post("/etica")
@@ -77,7 +90,7 @@ async def sync_etica_now(admin: Usuario = Depends(get_admin_user)):
         count = await _sync_etica_camara()
         return {"message": f"Etica sincronizada: {count} novos apontamentos"}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise _erro_interno() from e
 
 
 @router.post("/presenca")
@@ -92,7 +105,7 @@ async def sync_presenca_now(
         count = await _sync_presenca_camara(data_inicio=data_inicio, data_fim=data_fim)
         return {"message": f"Presença Câmara sincronizada: {count} registros"}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise _erro_interno() from e
 
 
 @router.post("/gastos-senado")
@@ -106,7 +119,7 @@ async def sync_gastos_senado_now(
         count = await _sync_gastos_senado(ano=ano)
         return {"message": f"Gastos Senado sincronizados: {count} novos registros"}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise _erro_interno() from e
 
 
 @router.post("/votacoes-senado")
@@ -121,7 +134,7 @@ async def sync_votacoes_senado_now(
         count = await _sync_votacoes_senado(data_inicio=data_inicio, data_fim=data_fim)
         return {"message": f"Votações Senado sincronizadas: {count} novas votações (de {data_inicio} a {data_fim})"}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise _erro_interno() from e
 
 
 @router.post("/presenca-senado")
@@ -136,7 +149,7 @@ async def sync_presenca_senado_now(
         count = await _sync_presenca_senado(data_inicio=data_inicio, data_fim=data_fim)
         return {"message": f"Presença Senado sincronizada: {count} registros"}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise _erro_interno() from e
 
 
 @router.post("/indicadores")
@@ -147,7 +160,7 @@ async def sync_indicadores_now(admin: Usuario = Depends(get_admin_user)):
         count = await _sync_indicadores_ibge()
         return {"message": f"Indicadores sincronizados: {count} novos registros"}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise _erro_interno() from e
 
 
 @router.post("/redes-sociais")
@@ -158,7 +171,7 @@ async def sync_redes_sociais_now(admin: Usuario = Depends(get_admin_user)):
         await _sync_all_redes()
         return {"message": "Redes sociais atualizadas"}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise _erro_interno() from e
 
 
 @router.post("/financiamento")
@@ -169,7 +182,7 @@ async def sync_financiamento_now(admin: Usuario = Depends(get_admin_user)):
         count = await _sync_financiamento()
         return {"message": f"Financiamento sincronizado: {count} novos registros"}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise _erro_interno() from e
 
 
 @router.post("/emendas")
@@ -180,7 +193,7 @@ async def sync_emendas_now(admin: Usuario = Depends(get_admin_user)):
         count = await _sync_emendas()
         return {"message": f"Emendas sincronizadas: {count} novos registros"}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise _erro_interno() from e
 
 
 @router.post("/processos")
@@ -191,7 +204,7 @@ async def sync_processos_now(admin: Usuario = Depends(get_admin_user)):
         count = await _sync_processos()
         return {"message": f"Processos sincronizados: {count} novos registros"}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise _erro_interno() from e
 
 
 @router.post("/vereadores-tse")
@@ -202,7 +215,7 @@ async def sync_vereadores_tse_now(admin: Usuario = Depends(get_admin_user)):
         count = await _sync_vereadores_tse()
         return {"message": f"Vereadores TSE sincronizados: {count} novos registros"}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise _erro_interno() from e
 
 
 @router.post("/redes-vereadores-tse")
@@ -213,7 +226,7 @@ async def sync_redes_vereadores_tse_now(admin: Usuario = Depends(get_admin_user)
         count = await _sync_redes_vereadores_tse()
         return {"message": f"Redes vereadores TSE sincronizadas: {count} novos registros"}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise _erro_interno() from e
 
 
 @router.post("/financiamento-vereadores-tse")
@@ -229,7 +242,7 @@ async def sync_financiamento_vereadores_tse_now(
         count = await _sync_financiamento_vereadores_tse(limit=limit)
         return {"message": f"Financiamento vereadores TSE sincronizado: {count} novos registros"}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise _erro_interno() from e
 
 
 @router.post("/noticias")
@@ -244,7 +257,7 @@ async def sync_noticias_now(
         count = await _sync_noticias(offset=offset, limit=limit)
         return {"message": f"Noticias sincronizadas: {count} novas (offset={offset}, limit={limit})"}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise _erro_interno() from e
 
 
 @router.post("/eleitos-tse", status_code=202)

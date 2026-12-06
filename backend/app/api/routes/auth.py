@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -8,6 +8,7 @@ from app.core.auth import (
     hash_password,
     verify_password,
 )
+from app.core import limite_login
 from app.core.database import get_db
 from app.models.usuario import Usuario
 from app.schemas.auth import (
@@ -38,11 +39,26 @@ async def register(data: RegisterRequest, db: AsyncSession = Depends(get_db)):
 
 
 @router.post("/login", response_model=TokenResponse)
-async def login(data: LoginRequest, db: AsyncSession = Depends(get_db)):
+async def login(data: LoginRequest, request: Request, db: AsyncSession = Depends(get_db)):
+    ip = limite_login.ip_do_cliente(request)
+    chave_email = data.email.lower()
+    espera = max(
+        limite_login.por_email.bloqueado(chave_email),
+        limite_login.por_ip.bloqueado(ip),
+    )
+    if espera:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Muitas tentativas de login. Tente de novo mais tarde.",
+            headers={"Retry-After": str(espera)},
+        )
     result = await db.execute(select(Usuario).where(Usuario.email == data.email))
     user = result.scalar_one_or_none()
     if not user or not verify_password(data.senha, user.senha_hash):
+        limite_login.por_email.registrar_falha(chave_email)
+        limite_login.por_ip.registrar_falha(ip)
         raise HTTPException(status_code=401, detail="Credenciais invalidas")
+    limite_login.por_email.zerar(chave_email)
     return TokenResponse(
         access_token=create_access_token(user.id),
         refresh_token=create_refresh_token(user.id),

@@ -36,7 +36,10 @@ app.dependency_overrides[get_db] = override_get_db
 async def setup_database():
     from app.services.indicadores_mandato_service import limpar_cache
 
+    from app.core.limite_login import limpar_tudo
+
     limpar_cache()  # os ids recomeçam a cada teste, então a chave do cache poderia repetir
+    limpar_tudo()  # o limite de tentativas de login é global; cada teste começa do zero
     async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     yield
