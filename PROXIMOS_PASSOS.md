@@ -1,6 +1,6 @@
 # Próximos passos
 
-Atualizado em 06/12/2026 · branch `fix/legadas-cnpj-vazio`
+Atualizado em 06/12/2026 · branch `fix/legadas-orfas`
 
 ## 06/12/2026: execução #52 e duplicatas de 2026
 
@@ -13,9 +13,14 @@ sobraram 0 linhas em 2023 e 2024, 1 em 2025 e 2.751 em 2026.
   (sem `--aplicar` só mostra).
 - **160 linhas sem par exato** (R$ 932 mil; 118 com CNPJ, 42 sem): ainda não analisadas.
 
-- [ ] Merge deste PR.
-- [ ] Com o ok do André: `railway ssh ... -- python scripts/limpar_gastos_duplicados.py --aplicar`.
-- [ ] Analisar as 160 linhas sem par; recalcular `flag_atipico`; `scripts/medir_producao.py`.
+- [x] #59 mergeado; as 2.592 duplicatas já foram apagadas em produção.
+- [x] **As 160 linhas sem par (R$ 932.659,43, 82 deputados, 16/12/2025 a 29/10/2026) não existem mais na Câmara**
+      (conferidas uma a uma na API: 56 com valor corrigido em centavos, cujo lançamento corrigido já está gravado;
+      97 sem nada igual; 7 com o mesmo valor noutro dia e outro `codDocumento`). Caso visível: Julia Zanatta 2026
+      tem R$ 10.693,50 a mais que a Câmara. Branch `fix/legadas-orfas`: reprocesso sem erro retira as linhas
+      antigas que sobraram; `limpar_gastos_duplicados.py --orfas --copia <arquivo> --aplicar` para a limpeza de agora.
+- [ ] Com o ok do André: merge e limpeza das 160 (com cópia em JSON antes).
+- [ ] Recalcular `flag_atipico`; `scripts/medir_producao.py`.
 
 ## 06/12/2026: reprocesso dos gastos em produção (execução #51) e correção
 

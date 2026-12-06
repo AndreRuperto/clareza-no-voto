@@ -336,6 +336,39 @@ async def duplicatas_legadas(db, desde: date) -> list[int]:
     return [r[0] for r in linhas]
 
 
+async def legadas_orfas(db, desde: date) -> list[int]:
+    """Linhas antigas da Câmara (sem id_lancamento) que nenhum lançamento publicado adotou.
+
+    Depois de um reprocesso completo e sem erro, todo lançamento que a Câmara publica tem id_lancamento;
+    o que sobra sem id é algo que ela não publica mais (cancelado ou com valor corrigido, caso das 160 de
+    06/12/2026). Fica de fora quem também tem id do Senado, para nunca tocar em gasto do Senado.
+    """
+    from app.models.gasto import Gasto
+    from app.models.politico import Politico
+
+    return list((await db.execute(
+        select(Gasto.id).join(Politico, Politico.id == Gasto.politico_id).where(
+            Politico.id_externo_camara.isnot(None),
+            Politico.id_externo_senado.is_(None),
+            Gasto.id_lancamento.is_(None),
+            Gasto.data >= desde,
+        ).order_by(Gasto.id)
+    )).scalars().all())
+
+
+async def retirar_legadas_orfas(desde: date) -> int:
+    from app.core.database import async_session
+    from app.models.gasto import Gasto
+
+    async with async_session() as db:
+        ids = await legadas_orfas(db, desde)
+        if ids:
+            logger.warning("Retirando %d linhas antigas da Câmara sem lançamento publicado (desde %s)", len(ids), desde)
+            await db.execute(delete(Gasto).where(Gasto.id.in_(ids)))
+            await db.commit()
+    return len(ids)
+
+
 class DadosInconsistentes(RuntimeError):
     """Depois de gravar, os gastos de alguém não batem com o que a Câmara mandou.
 
