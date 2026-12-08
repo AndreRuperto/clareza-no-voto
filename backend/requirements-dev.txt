@@ -1,0 +1,7 @@
+# Só para testes e CI; a imagem de produção instala apenas requirements.txt.
+-r requirements.txt
+pytest==8.3.0
+pytest-asyncio==0.24.0
+pytest-httpx==0.32.0
+aiosqlite==0.20.0
+pip-audit==2.10.1

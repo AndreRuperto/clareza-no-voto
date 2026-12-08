@@ -302,3 +302,18 @@ async def test_execucao_grava_todos_os_erros(jobs_falsos):
     assert e.status == "erro"
     assert len(e.error_message) > 2000
     assert e.error_message.count("REVISAR lote") == 41
+
+
+async def test_sync_gastos_vai_para_a_fila_com_trava(client, admin_headers, jobs_falsos, monkeypatch):
+    """Banca 08/12/2026 (r134): /sync/gastos usa a fila e a trava do painel, como as rotas vizinhas."""
+    jobs = dict(sync_jobs.JOBS)
+    jobs["gastos"] = sync_jobs.Job("gastos", "Gastos", "", jobs["lento"].executar)
+    monkeypatch.setattr(sync_jobs, "JOBS", jobs)
+
+    jobs_falsos.clear()
+    primeiro = await client.post("/sync/gastos", headers=admin_headers)
+    segundo = await client.post("/sync/gastos", headers=admin_headers)
+    assert primeiro.status_code == 202
+    assert segundo.status_code == 409
+    jobs_falsos.set()
+    await _esperar_fim(primeiro.json()["execucao_id"])

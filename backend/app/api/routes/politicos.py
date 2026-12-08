@@ -1,7 +1,7 @@
 from datetime import date
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from fastapi.dependencies.utils import get_flat_dependant
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
@@ -39,7 +39,13 @@ from app.services.politico_service import (
     search_politicos,
 )
 
-router = APIRouter(tags=["politicos"])
+
+def _parametros_de_query(dependant) -> set[str]:
+    """Nomes de query aceitos pela rota, incluindo os das dependências (sem depender de API interna do FastAPI)."""
+    nomes = {p.alias for p in dependant.query_params}
+    for sub in dependant.dependencies:
+        nomes |= _parametros_de_query(sub)
+    return nomes
 
 
 def _so_parametros_conhecidos(request: Request) -> None:
@@ -47,7 +53,7 @@ def _so_parametros_conhecidos(request: Request) -> None:
     rota = request.scope.get("route")
     if rota is None:
         return
-    conhecidos = {p.alias for p in get_flat_dependant(rota.dependant).query_params}
+    conhecidos = _parametros_de_query(rota.dependant)
     sobrando = sorted(set(request.query_params) - conhecidos)
     if sobrando:
         raise HTTPException(
@@ -56,11 +62,25 @@ def _so_parametros_conhecidos(request: Request) -> None:
         )
 
 
-@router.get("/politicos", response_model=list[PoliticoResponse], dependencies=[Depends(_so_parametros_conhecidos)])
+# Toda rota deste router recusa parâmetro desconhecido (banca 08/12/2026, r135): antes só /politicos e a ficha.
+router = APIRouter(tags=["politicos"], dependencies=[Depends(_so_parametros_conhecidos)])
+
+# Valores que existem em cargo_atual (workers de Câmara, Senado e TSE) e as 27 UFs: outro valor dá 422.
+Cargo = Literal[
+    "deputado", "senador", "ex-deputado", "ex-senador", "vereador", "prefeito",
+    "governador", "deputado_estadual", "deputado_distrital",
+]
+UF = Literal[
+    "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA",
+    "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO",
+]
+
+
+@router.get("/politicos", response_model=list[PoliticoResponse])
 async def get_politicos(
-    cargo: str | None = None,
+    cargo: Cargo | None = None,
     partido: str | None = None,
-    estado: str | None = None,
+    estado: UF | None = None,
     municipio: str | None = None,
     nome: str | None = None,
     page: int = Query(1, ge=1),
@@ -73,9 +93,9 @@ async def get_politicos(
 # Antes de /politicos/{politico_id}, para "total" e "opcoes" não virarem um id
 @router.get("/politicos/total")
 async def get_politicos_total(
-    cargo: str | None = None,
+    cargo: Cargo | None = None,
     partido: str | None = None,
-    estado: str | None = None,
+    estado: UF | None = None,
     municipio: str | None = None,
     nome: str | None = None,
     db: AsyncSession = Depends(get_db),
@@ -127,8 +147,8 @@ async def _politico_ou_404(politico_id: int, db: AsyncSession = Depends(get_db))
 
 
 # Toda rota da ficha (/politicos/{id}/...) devolve 404 se o político não existe
-# e 422 se receber parâmetro que não conhece.
-FICHA = [Depends(_politico_ou_404), Depends(_so_parametros_conhecidos)]
+# (o 422 de parâmetro desconhecido vem do próprio router).
+FICHA = [Depends(_politico_ou_404)]
 
 
 @router.get("/politicos/{politico_id}/votacoes", response_model=PaginaVotacoes, dependencies=FICHA)

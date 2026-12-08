@@ -156,7 +156,7 @@ dados reais, há scripts em `scripts/` (por exemplo `python scripts/sync_deputad
 ## Testes
 
 ```bash
-cd backend && pip install -r requirements.txt && python -m pytest -q
+cd backend && pip install -r requirements-dev.txt && python -m pytest -q
 cd backend && pip install ruff==0.17.6 && ruff check .          # lint do back-end (regras no pyproject.toml)
 cd frontend && npx tsc --noEmit -p . && npm test && npm run build
 cd frontend && npm run lint                                     # ESLint
