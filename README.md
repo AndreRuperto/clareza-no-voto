@@ -5,6 +5,8 @@ parlamentar, presença, votações, fidelidade ao partido, emendas, financiament
 
 **No ar:** https://clareza-no-voto.up.railway.app · API: https://clareza-no-voto-api.up.railway.app/docs
 
+Desenvolvido com apoio de assistentes de IA (Claude Code). A arquitetura, as decisões registradas nos [ADRs](docs/adr/), a revisão do código e os testes são meus.
+
 Hoje são **66.354 políticos** no banco: os 513 deputados federais, os 81 senadores e cerca de 65 mil
 vereadores eleitos em 2024 (importados do TSE).
 
