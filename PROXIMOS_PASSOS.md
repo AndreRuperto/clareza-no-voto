@@ -1,6 +1,14 @@
 # Próximos passos
 
-Atualizado em 06/12/2026 · branch `fix/senado-anos-e-indicadores`
+Atualizado em 08/12/2026 · branch `fix/p3-banca`
+
+## 08/12/2026: recomendações P3 da banca (r109, r110, r118)
+
+- Lint de verdade: ruff no back-end (regras em `backend/pyproject.toml`) e ESLint no front-end, os dois limpos, num
+  job `lint` novo do CI. Falta pôr o job `lint` entre os obrigatórios do ruleset da `main` (configuração do GitHub).
+- README com a contagem real dos testes (277 no back-end, 21 Vitest, 4 Playwright) e como contar.
+- Limite de tentativas de login no Redis da fila do Celery, com reserva na memória se o Redis cair. Conferir no
+  Railway, sem mudar nada, se o serviço da API tem `REDIS_URL` (sem ela o limite continua só na memória).
 
 ## 06/12/2026: execução #52 e duplicatas de 2026
 
@@ -142,7 +150,7 @@ Repaginação visual a partir da prancha **Identidade e sistema de design**
   `/feed`, `/admin`, `/admin/dados`, `/admin/sincronizacao`, nos dois temas e a 375 px, sem falha de contraste.
 - Contraste medido texto a texto nos dois temas (script em `C:\tmp\clareza-design\contraste.js`):
   nenhuma falha nas telas medidas.
-- O lint tem 13 erros antigos (`react-hooks/set-state-in-effect`) em várias páginas; não foram mexidos.
+- O lint passa limpo desde 08/12 (os erros de `react-hooks/set-state-in-effect` foram corrigidos).
 
 ## Próximos passos
 
@@ -162,7 +170,8 @@ Repaginação visual a partir da prancha **Identidade e sistema de design**
 - [ ] Recalcular `flag_atipico` dos gastos depois da correção de sinal, se o cálculo usa o valor.
 - [ ] Remover `leaflet`, `react-leaflet` e `@types/leaflet` do `package.json` (o mapa Leaflet saiu no #37).
 - [ ] Imagem de compartilhamento com a fonte Archivo (hoje usa a fonte padrão do gerador).
-- [ ] Corrigir os 13 erros antigos de lint (`set-state-in-effect`).
+- [x] Corrigir os erros antigos de lint (`set-state-in-effect`) (08/12, `fix/p3-banca`).
+- [ ] Pôr o job `lint` entre os obrigatórios do ruleset da `main`.
 - [x] CI do GitHub voltou a rodar (verde desde 01/12).
 
 ## Decisões tomadas

@@ -11,6 +11,8 @@ from app.main import app
 # Padrão: SQLite em memória (rápido). O CI roda a suíte também num Postgres 16 de verdade,
 # com TEST_DATABASE_URL=postgresql+asyncpg://..., para pegar o que o SQLite deixa passar.
 TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL", "sqlite+aiosqlite://")
+# Opcional: Redis só de teste para o limite de login (as chaves login:falhas:* são apagadas a cada teste)
+TEST_REDIS_URL_LIMITE = os.getenv("TEST_REDIS_URL")
 
 if TEST_DATABASE_URL.startswith("sqlite"):
     test_engine = create_async_engine(TEST_DATABASE_URL, echo=False)
@@ -39,11 +41,35 @@ async def setup_database():
 
     limpar_cache()  # os ids recomeçam a cada teste, então a chave do cache poderia repetir
     limpar_tudo()  # o limite de tentativas de login é global; cada teste começa do zero
+    redis_teste = await _redis_do_limite()
     async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     yield
     async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
+    if redis_teste is not None:
+        await redis_teste.aclose()
+
+
+async def _redis_do_limite():
+    """Sem TEST_REDIS_URL, o limite de login fica só na memória (nada tenta conectar no Redis).
+
+    Com TEST_REDIS_URL (o CI usa um Redis de serviço), os testes de login rodam no Redis de verdade.
+    O cliente é criado a cada teste porque cada teste tem o próprio event loop.
+    """
+    from app.core import limite_login
+
+    if not TEST_REDIS_URL_LIMITE:
+        limite_login.usar_cliente(None)
+        return None
+    import redis.asyncio as redis_async
+
+    cliente = redis_async.from_url(TEST_REDIS_URL_LIMITE)
+    chaves = [k async for k in cliente.scan_iter(match="login:falhas:*")]
+    if chaves:
+        await cliente.delete(*chaves)
+    limite_login.usar_cliente(cliente)
+    return cliente
 
 
 @pytest.fixture
