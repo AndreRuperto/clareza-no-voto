@@ -322,7 +322,7 @@ async def _importar_redes_camara(offset: int = 0, limit: int = 50) -> int:
 
         novos = 0
         falhas = 0
-        for (politico_id, _), dados in zip(deputados, respostas):
+        for (politico_id, _), dados in zip(deputados, respostas, strict=False):
             if isinstance(dados, BaseException) or not isinstance(dados, dict):
                 falhas += 1
                 continue

@@ -5,7 +5,6 @@ from datetime import date
 from app.core.database import async_session
 from app.models.promessa import Promessa
 
-
 PROMESSAS = [
     # Nikolas Ferreira (370) - PL/MG
     {"politico_id": 370, "texto": "Reduzir impostos sobre combustíveis e energia elétrica", "categoria": "Economia", "status": "parcialmente_cumprida", "data_promessa": date(2022, 8, 15), "fonte_url": "https://divulgacandcontas.tse.jus.br/", "verificado_por": "Equipe Clareza no Voto", "data_verificacao": date(2025, 12, 1)},

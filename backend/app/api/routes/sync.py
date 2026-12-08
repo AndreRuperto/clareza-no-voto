@@ -2,6 +2,7 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
+
 from app.core.auth import get_admin_user
 from app.models.usuario import Usuario
 
@@ -29,7 +30,7 @@ async def _enfileirar(chave: str) -> JSONResponse:
     try:
         r = await sync_jobs.disparar(chave, origem="manual")
     except sync_jobs.JaEmAndamento as e:
-        raise HTTPException(status_code=409, detail=f"Já há uma execução de '{chave}' na fila ou rodando (id {e.execucao.id})")
+        raise HTTPException(status_code=409, detail=f"Já há uma execução de '{chave}' na fila ou rodando (id {e.execucao.id})") from e
     return JSONResponse(status_code=202, content={
         "message": "Sincronização enfileirada; acompanhe no painel de sincronização",
         **r,
@@ -261,7 +262,7 @@ async def sync_eleitos_tse_now(
             "app.workers.sync_eleitos_tse.sync_eleitos_tse", kwargs={"ano": ano}
         )
     except Exception:
-        raise HTTPException(status_code=503, detail="Fila Celery/Redis indisponível")
+        raise HTTPException(status_code=503, detail="Fila Celery/Redis indisponível") from None
     return {"message": "Importação enfileirada", "ano": ano, "task_id": tarefa.id}
 
 

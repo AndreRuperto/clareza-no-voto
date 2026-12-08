@@ -99,7 +99,7 @@ async def _sync_emendas(anos: list[int] | None = None) -> int:
         existing_ids = {r[0] for r in existing_result.all()}
 
         count = 0
-        for politico_id, nome, cargo_atual in politicos:
+        for politico_id, nome, _cargo_atual in politicos:
             for ano in anos:
                 try:
                     raw_emendas = await fetch_all_emendas_autor(nome, ano)

@@ -1,5 +1,6 @@
-import pytest
 from datetime import date
+
+import pytest
 
 from app.models.etica import ApontamentoEtico
 from app.models.gasto import Gasto
@@ -301,7 +302,7 @@ async def test_votacoes_paginadas_com_contagem_de_todos(async_client, db_session
     vs = [Votacao(data=date(2024, 1, d), descricao=f"PL {d}", casa="camara") for d in range(1, 4)]
     db_session.add_all(vs)
     await db_session.commit()
-    for v, voto in zip(vs, ["Sim", "Não", "Obstrução"]):
+    for v, voto in zip(vs, ["Sim", "Não", "Obstrução"], strict=False):
         db_session.add(VotoPolitico(politico_id=p.id, votacao_id=v.id, voto=voto))
     await db_session.commit()
 

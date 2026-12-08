@@ -14,7 +14,6 @@ from app.services.indicadores_mandato_service import (
 )
 from app.workers.sync_orientacoes import parse_orientacao
 
-
 # ---------- funções puras ----------
 
 def test_comparar_percentil_e_mediana():

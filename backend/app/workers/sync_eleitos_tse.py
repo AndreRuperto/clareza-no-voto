@@ -11,7 +11,7 @@ import io
 import logging
 import tempfile
 import zipfile
-from datetime import datetime, date
+from datetime import date, datetime
 
 import httpx
 from sqlalchemy import select
@@ -195,6 +195,6 @@ try:
                 ))
             except Exception as exc:
                 logger.exception("Falha importação TSE %s", ano)
-                raise self.retry(exc=exc, countdown=120)
+                raise self.retry(exc=exc, countdown=120) from exc
 except ImportError:
     pass

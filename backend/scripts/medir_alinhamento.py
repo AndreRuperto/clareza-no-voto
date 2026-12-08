@@ -10,18 +10,22 @@ Monta 513 deputados × 1.000 votações × 6 orientações (513 mil votos) e com
 
 APAGA E RECRIA as tabelas do banco "bench": só roda em localhost.
 """
-import asyncio, sys, time
-from datetime import date, timedelta
+import asyncio
+import sys
+import time
+from datetime import date
 from pathlib import Path
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, sys.argv[1])
+import indicadores_antigo as antigo
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
 import app.models  # noqa
+import app.services.indicadores_mandato_service as novo
 from app.core.database import Base
 from app.models.politico import Politico
-import indicadores_antigo as antigo
-import app.services.indicadores_mandato_service as novo
 
 URL = "postgresql+asyncpg://postgres:postgres@localhost:55433/bench"
 assert "@localhost:" in URL, "só em banco local descartável"
@@ -54,7 +58,7 @@ async def main():
                 r1 = await mod._alinhamento(db, politico, periodo, "deputado", governo=False)
                 r2 = await mod._alinhamento(db, politico, periodo, "deputado", governo=True)
                 tempos.append(time.perf_counter() - t)
-            print(nome, " ".join("%.2fs" % t for t in tempos), r1["detalhe"], r1.get("percentil"), r2["detalhe"])
+            print(nome, " ".join(f"{t:.2f}s" for t in tempos), r1["detalhe"], r1.get("percentil"), r2["detalhe"])
     await eng.dispose()
 
 asyncio.run(main())

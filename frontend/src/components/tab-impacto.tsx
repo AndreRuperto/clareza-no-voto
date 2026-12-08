@@ -189,21 +189,25 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
   const [data, setData] = useState<Indicador[]>([]);
   const [redes, setRedes] = useState<RedeSocial[]>([]);
   const [emendas, setEmendas] = useState<Emenda[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Carregando enquanto a última resposta não for a deste político
+  const [carregado, setCarregado] = useState<number | null>(null);
+  const loading = carregado !== politicoId;
 
   useEffect(() => {
-    setLoading(true);
+    let ativo = true;
     Promise.all([
       fetchIndicadores(politicoId).catch(() => []),
       fetchRedesSociais(politicoId).catch(() => []),
       fetchEmendas(politicoId).catch(() => []),
     ])
       .then(([ind, rs, em]) => {
+        if (!ativo) return;
         setData(ind);
         setRedes(rs);
         setEmendas(em);
       })
-      .finally(() => setLoading(false));
+      .finally(() => { if (ativo) setCarregado(politicoId); });
+    return () => { ativo = false; };
   }, [politicoId]);
 
   if (loading)

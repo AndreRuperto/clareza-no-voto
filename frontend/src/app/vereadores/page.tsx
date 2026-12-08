@@ -73,42 +73,57 @@ export default function VereadoresPage() {
       .catch(() => setStateData({}));
   }, []);
 
-  // Load municipios when UF changes
-  useEffect(() => {
+  // Trocar o estado limpa o município e a lista; a busca dos municípios fica no efeito abaixo
+  const trocarUf = useCallback((nova: string) => {
+    if (nova === uf) return;
+    setUf(nova);
     setMunicipios([]);
     setMunicipio("");
     setVereadores([]);
-    if (!uf) return;
+    setPartido("");
+    setLoading(false);
+    setLoadingMunicipios(Boolean(nova));
+  }, [uf]);
 
-    setLoadingMunicipios(true);
+  const trocarMunicipio = useCallback((novo: string) => {
+    if (novo === municipio) return;
+    setMunicipio(novo);
+    setVereadores([]);
+    setPartido("");
+    setLoading(Boolean(uf && novo));
+  }, [uf, municipio]);
+
+  // Load municipios when UF changes
+  useEffect(() => {
+    if (!uf) return;
+    let ativo = true;
     fetchMunicipios(uf)
-      .then((data: string[]) => setMunicipios(data))
-      .catch(() => setMunicipios([]))
-      .finally(() => setLoadingMunicipios(false));
+      .then((data: string[]) => { if (ativo) setMunicipios(data); })
+      .catch(() => { if (ativo) setMunicipios([]); })
+      .finally(() => { if (ativo) setLoadingMunicipios(false); });
+    return () => { ativo = false; };
   }, [uf]);
 
   // Load vereadores when municipio changes
   useEffect(() => {
-    setVereadores([]);
-    setPartido("");
     if (!uf || !municipio) return;
-
-    setLoading(true);
+    let ativo = true;
     const params = `cargo=vereador&estado=${encodeURIComponent(uf)}&municipio=${encodeURIComponent(municipio)}&per_page=100`;
     fetchPoliticos(params)
-      .then((data: Politico[]) => setVereadores(data))
-      .catch(() => setVereadores([]))
-      .finally(() => setLoading(false));
+      .then((data: Politico[]) => { if (ativo) setVereadores(data); })
+      .catch(() => { if (ativo) setVereadores([]); })
+      .finally(() => { if (ativo) setLoading(false); });
+    return () => { ativo = false; };
   }, [uf, municipio]);
 
   // Handle map state click
   const handleMapSelectUf = useCallback((selectedUf: string) => {
-    setUf(selectedUf);
+    trocarUf(selectedUf);
     // Scroll to the selector area
     setTimeout(() => {
       selectorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 100);
-  }, []);
+  }, [trocarUf]);
 
   // Unique partidos for filter
   const partidos = useMemo(() => {
@@ -161,7 +176,7 @@ export default function VereadoresPage() {
                 label="Estado"
                 placeholder="Selecione o estado"
                 value={uf}
-                onValueChange={setUf}
+                onValueChange={trocarUf}
                 options={ESTADOS.filter(estado => stateData[estado.uf] > 0).map(estado => ({
                   value: estado.uf,
                   label: estado.nome,
@@ -176,7 +191,7 @@ export default function VereadoresPage() {
                 label="Município"
                 placeholder={!uf ? "Escolha o estado primeiro" : loadingMunicipios ? "Carregando municípios…" : "Selecione o município"}
                 value={municipio}
-                onValueChange={setMunicipio}
+                onValueChange={trocarMunicipio}
                 disabled={!uf || loadingMunicipios}
                 options={municipios.map(nome => ({ value: nome, label: nome }))}
               />

@@ -12,7 +12,7 @@ import logging
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import or_, select, update
 
@@ -39,7 +39,7 @@ class Job:
 
 
 def _agora() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def meses(inicio: date, fim: date):
@@ -658,7 +658,7 @@ async def disparar(chave: str, origem: str = "painel", dias: int | None = None) 
     motivo_fallback = None
     try:  # o ping do Celery pode demorar para conectar; o clique não espera mais que isso
         worker_ok = await asyncio.wait_for(asyncio.to_thread(_worker_celery_disponivel), timeout=3)
-    except asyncio.TimeoutError:
+    except TimeoutError:
         worker_ok = False
     if worker_ok:
         try:
@@ -696,7 +696,7 @@ async def rotina_devida() -> bool:
     if ultima is None:
         return True
     if ultima.tzinfo is None:
-        ultima = ultima.replace(tzinfo=timezone.utc)
+        ultima = ultima.replace(tzinfo=UTC)
     return _agora() - ultima >= INTERVALO_ROTINA
 
 

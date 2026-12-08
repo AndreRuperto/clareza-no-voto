@@ -182,13 +182,13 @@ async def _sync_processos(offset: int = 0, limit: int | None = None) -> int:
         batch_count = 0
 
         async with async_session() as db:
-            for politico_id, nome, cargo_atual in batch:
+            for politico_id, nome, _cargo_atual in batch:
                 # Os 4 tribunais ao mesmo tempo: cada busca no DataJud leva vários segundos
                 respostas = await asyncio.gather(
                     *(buscar_processos(t, nome, size=10) for t in TRIBUNAIS_PRIORITARIOS),
                     return_exceptions=True,
                 )
-                for tribunal, resultados in zip(TRIBUNAIS_PRIORITARIOS, respostas):
+                for tribunal, resultados in zip(TRIBUNAIS_PRIORITARIOS, respostas, strict=False):
                     if isinstance(resultados, Exception):
                         logger.warning(
                             "Failed to search processos for %s @ %s: %s",

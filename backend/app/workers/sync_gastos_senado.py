@@ -5,8 +5,6 @@ from datetime import date, datetime
 import httpx
 from sqlalchemy import select, update
 
-from app.core.config import settings
-
 logger = logging.getLogger(__name__)
 
 CEAPS_API_URL = "https://adm.senado.gov.br/adm-dadosabertos/api/v1/senadores/despesas_ceaps/{year}"

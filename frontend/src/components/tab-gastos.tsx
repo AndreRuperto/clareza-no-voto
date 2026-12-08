@@ -60,16 +60,23 @@ function DataGasto({ g, vazio }: { g: Gasto; vazio: string }) {
 export function TabGastos({ politicoId }: { politicoId: number }) {
   const [pagina, setPagina] = useState(1);
   const [data, setData] = useState<Pagina<Gasto, ResumoGastos> | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [erro, setErro] = useState(false);
+  // Carregando enquanto a última resposta não for desta página; o erro vale só para ela
+  const chave = `${politicoId}:${pagina}`;
+  const [carregado, setCarregado] = useState<{ chave: string; erro: boolean } | null>(null);
+  const loading = carregado?.chave !== chave;
+  const erro = !loading && carregado?.erro === true;
 
   useEffect(() => {
-    setLoading(true);
-    setErro(false);
+    let ativo = true;
+    const atual = `${politicoId}:${pagina}`;
     fetchGastos(politicoId, pagina, POR_PAGINA)
-      .then(setData)
-      .catch(() => setErro(true))
-      .finally(() => setLoading(false));
+      .then((d) => {
+        if (!ativo) return;
+        setData(d);
+        setCarregado({ chave: atual, erro: false });
+      })
+      .catch(() => { if (ativo) setCarregado({ chave: atual, erro: true }); });
+    return () => { ativo = false; };
   }, [politicoId, pagina]);
 
   if (loading && !data)

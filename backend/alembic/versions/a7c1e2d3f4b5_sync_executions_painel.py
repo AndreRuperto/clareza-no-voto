@@ -4,6 +4,7 @@ Revision ID: a7c1e2d3f4b5
 Revises: 9c26e11f00aa
 """
 import sqlalchemy as sa
+
 from alembic import op
 
 revision = "a7c1e2d3f4b5"

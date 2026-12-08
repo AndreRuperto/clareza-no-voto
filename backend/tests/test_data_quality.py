@@ -85,8 +85,10 @@ def test_import_does_not_assign_ordinary_mandates_to_supplementary_elections():
 @pytest.mark.asyncio
 async def test_elected_import_scope_preview_limit_and_rerun(db_session, monkeypatch, httpx_mock):
     import csv
+
     from sqlalchemy import func, select
     from sqlalchemy.ext.asyncio import async_sessionmaker
+
     from app.workers import sync_eleitos_tse as importer
 
     rows = [_candidato(2024, "11") for _ in range(3)]

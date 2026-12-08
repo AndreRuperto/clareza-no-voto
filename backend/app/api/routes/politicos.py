@@ -7,10 +7,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.schemas.emenda import EmendaParlamentarResponse
 from app.schemas.etica import ApontamentoEticoResponse
-from app.schemas.noticia import NoticiaResponse
 from app.schemas.financiamento import FinanciamentoCampanhaResponse
 from app.schemas.gasto import PaginaGastos
 from app.schemas.indicador import IndicadorImpactoResponse
+from app.schemas.noticia import NoticiaResponse
 from app.schemas.politico import PoliticoDetail, PoliticoResponse
 from app.schemas.presenca import PaginaPresenca
 from app.schemas.processo import ProcessoJudicialResponse
@@ -234,7 +234,7 @@ async def get_politico_indicadores_mandato(
     try:
         p = parse_periodo(periodo, politico)
     except PeriodoInvalido:
-        raise HTTPException(status_code=422, detail="Periodo invalido. Use 'mandato' ou 'ano:AAAA'.")
+        raise HTTPException(status_code=422, detail="Periodo invalido. Use 'mandato' ou 'ano:AAAA'.") from None
     return {
         "politico_id": politico.id,
         "casa": "senado" if politico.cargo_atual == "senador" else "camara",
@@ -285,6 +285,7 @@ async def get_politico_redes_sociais(
     politico_id: int, db: AsyncSession = Depends(get_db)
 ):
     from sqlalchemy import select
+
     from app.models.rede_social import RedeSocial
 
     result = await db.execute(

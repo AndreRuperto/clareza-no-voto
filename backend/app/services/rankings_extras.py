@@ -1,5 +1,5 @@
 """Rankings das abas extras do painel: fidelidade partidária, emendas, processos e financiamento."""
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import and_, case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -54,7 +54,7 @@ async def recalcular_fidelidade(db: AsyncSession) -> int:
 
     stmt = _consulta_fidelidade(Politico.id).group_by(Politico.id)
     linhas = (await db.execute(stmt)).all()
-    agora = datetime.now(timezone.utc)
+    agora = datetime.now(UTC)
     await db.execute(delete(FidelidadePartidaria))
     db.add_all(
         FidelidadePartidaria(politico_id=r.id, votos_iguais=int(r.iguais or 0),

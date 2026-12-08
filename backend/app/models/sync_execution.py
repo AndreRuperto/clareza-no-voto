@@ -1,10 +1,9 @@
 """Histórico observável de execuções de importadores."""
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import Column, DateTime, Index, Integer, String, Text, text
 
 from app.core.database import Base
-
 
 # Só uma execução ativa por job do painel. A conferência em registrar() sozinha deixava passar dois agendadores
 # no mesmo instante (ADR 004); o índice faz o banco recusar o segundo. As linhas de auditoria das tarefas do
@@ -25,7 +24,7 @@ class SyncExecution(Base):
     task_id = Column(String(155), nullable=True, index=True)
     status = Column(String(20), nullable=False, index=True)
     records = Column(Integer, nullable=True)
-    started_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
+    started_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC))
     finished_at = Column(DateTime(timezone=True), nullable=True)
     error_message = Column(Text, nullable=True)
     # Campos dos jobs do painel: quem executou, passo atual e último sinal de vida

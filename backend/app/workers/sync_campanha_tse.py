@@ -18,8 +18,8 @@ import unicodedata
 import zipfile
 from collections.abc import Awaitable, Callable, Iterable, Iterator
 from dataclasses import dataclass, field
-from types import SimpleNamespace
 from datetime import date, datetime
+from types import SimpleNamespace
 
 import httpx
 from sqlalchemy import select

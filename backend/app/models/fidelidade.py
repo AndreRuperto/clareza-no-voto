@@ -1,5 +1,5 @@
 """Fidelidade partidária pré-calculada (uma linha por deputado), recalculada na rotina diária."""
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import Column, DateTime, ForeignKey, Integer
 
@@ -12,4 +12,4 @@ class FidelidadePartidaria(Base):
     politico_id = Column(Integer, ForeignKey("politicos.id", ondelete="CASCADE"), primary_key=True)
     votos_iguais = Column(Integer, nullable=False)
     votos_comparaveis = Column(Integer, nullable=False)
-    atualizado_em = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
+    atualizado_em = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC))

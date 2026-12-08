@@ -7,7 +7,6 @@ import pytest
 from app.core.database import get_db
 from app.main import app
 from app.services import sync_jobs
-from tests.conftest import TestAsyncSession
 
 pytestmark = pytest.mark.asyncio
 

@@ -2,13 +2,13 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import limite_login
 from app.core.auth import (
     create_access_token,
     create_refresh_token,
     hash_password,
     verify_password,
 )
-from app.core import limite_login
 from app.core.database import get_db
 from app.models.usuario import Usuario
 from app.schemas.auth import (
@@ -79,7 +79,7 @@ async def refresh_token(data: RefreshRequest):
             raise HTTPException(status_code=401, detail="Token invalido")
         user_id = int(payload["sub"])
     except (JWTError, ValueError):
-        raise HTTPException(status_code=401, detail="Token invalido")
+        raise HTTPException(status_code=401, detail="Token invalido") from None
     return TokenResponse(
         access_token=create_access_token(user_id),
         refresh_token=create_refresh_token(user_id),

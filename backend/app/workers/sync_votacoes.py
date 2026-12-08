@@ -206,7 +206,7 @@ async def _sync_votacoes_chunk(
                 baixados = await asyncio.gather(*(baixar(str(r.get("id", ""))) for r in lote))
 
                 prontos = []
-                for raw, (detalhe, votos) in zip(lote, baixados):
+                for raw, (detalhe, votos) in zip(lote, baixados, strict=False):
                     parsed = parse_votacao_camara(raw, detalhe)
                     if not parsed["data"]:
                         continue

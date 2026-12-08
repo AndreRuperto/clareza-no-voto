@@ -1,11 +1,11 @@
-from app.models.politico import Politico
-from app.models.votacao import Votacao, VotoPolitico
+from app.models.etica import ApontamentoEtico
 from app.models.gasto import Gasto
+from app.models.indicador import IndicadorImpacto
+from app.models.politico import Politico
 from app.models.presenca import Presenca
 from app.models.promessa import Promessa
-from app.models.indicador import IndicadorImpacto
-from app.models.etica import ApontamentoEtico
 from app.models.usuario import Usuario
+from app.models.votacao import Votacao, VotoPolitico
 
 
 def test_politico_model_exists():
@@ -56,15 +56,15 @@ def test_apontamento_etico_model_exists():
 
 def test_models_init_exports():
     from app.models import (
-        Politico,
-        Votacao,
-        VotoPolitico,
+        ApontamentoEtico,
         Gasto,
+        IndicadorImpacto,
+        Politico,
         Presenca,
         Promessa,
-        IndicadorImpacto,
-        ApontamentoEtico,
         Usuario,
+        Votacao,
+        VotoPolitico,
         usuario_politico_seguido,
     )
     assert Politico is not None

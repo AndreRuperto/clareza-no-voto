@@ -125,14 +125,17 @@ function RevenueBar({ data }: { data: FinanciamentoCampanha }) {
 
 export function TabFinanciamento({ politicoId }: { politicoId: number }) {
   const [data, setData] = useState<FinanciamentoCampanha[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Carregando enquanto a última resposta não for a deste político
+  const [carregado, setCarregado] = useState<number | null>(null);
+  const loading = carregado !== politicoId;
 
   useEffect(() => {
-    setLoading(true);
+    let ativo = true;
     fetchFinanciamento(politicoId)
-      .then(setData)
+      .then((d) => { if (ativo) setData(d); })
       .catch(() => {})
-      .finally(() => setLoading(false));
+      .finally(() => { if (ativo) setCarregado(politicoId); });
+    return () => { ativo = false; };
   }, [politicoId]);
 
   if (loading)

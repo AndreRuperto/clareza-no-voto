@@ -1,10 +1,8 @@
 import asyncio
 import logging
-import xml.etree.ElementTree as ET
-from datetime import date, datetime
-from email.utils import parsedate_to_datetime
-
 import re
+import xml.etree.ElementTree as ET
+from email.utils import parsedate_to_datetime
 
 import httpx
 from sqlalchemy import select

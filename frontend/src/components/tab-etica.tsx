@@ -99,19 +99,23 @@ function capitalize(s: string) {
 export function TabEtica({ politicoId }: { politicoId: number }) {
   const [data, setData] = useState<Etica[]>([]);
   const [processos, setProcessos] = useState<Processo[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Carregando enquanto a última resposta não for a deste político
+  const [carregado, setCarregado] = useState<number | null>(null);
+  const loading = carregado !== politicoId;
 
   useEffect(() => {
-    setLoading(true);
+    let ativo = true;
     Promise.all([
       fetchEtica(politicoId).catch(() => [] as Etica[]),
       fetchProcessos(politicoId).catch(() => [] as Processo[]),
     ])
       .then(([eticaData, processosData]) => {
+        if (!ativo) return;
         setData(eticaData);
         setProcessos(processosData);
       })
-      .finally(() => setLoading(false));
+      .finally(() => { if (ativo) setCarregado(politicoId); });
+    return () => { ativo = false; };
   }, [politicoId]);
 
   if (loading)
@@ -165,7 +169,7 @@ export function TabEtica({ politicoId }: { politicoId: number }) {
           <div className="absolute left-5 top-0 bottom-0 w-px bg-muted/40" />
 
           <div className="space-y-4">
-            {data.map((a, i) => {
+            {data.map((a) => {
               const statusCfg = STATUS_CONFIG[a.status];
               const Icon = getTipoIcon(a.tipo);
 
@@ -248,7 +252,7 @@ export function TabEtica({ politicoId }: { politicoId: number }) {
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {processos.map((p, i) => {
+            {processos.map((p) => {
               const isReu = p.polo === "passivo";
               return (
                 <div

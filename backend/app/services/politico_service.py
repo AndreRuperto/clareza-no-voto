@@ -82,7 +82,6 @@ async def opcoes_filtro(db: AsyncSession) -> dict[str, list[dict]]:
 
 
 async def list_municipios(db: AsyncSession, uf: str) -> list[str]:
-    from sqlalchemy import func
     stmt = (
         select(Politico.municipio)
         .where(Politico.cargo_atual == "vereador", Politico.estado == uf, Politico.municipio.isnot(None))

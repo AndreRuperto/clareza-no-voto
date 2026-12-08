@@ -34,24 +34,19 @@ const POLO_CONFIG: Record<string, { label: string; badge: string; icon: typeof S
   },
 };
 
-const TRIBUNAL_LABELS: Record<string, string> = {
-  STJ: "Superior Tribunal de Justiça",
-  STF: "Supremo Tribunal Federal",
-  TSE: "Tribunal Superior Eleitoral",
-  TRF1: "Tribunal Regional Federal - 1ª Região",
-  TRF3: "Tribunal Regional Federal - 3ª Região",
-};
-
 export function TabProcessos({ politicoId }: { politicoId: number }) {
   const [data, setData] = useState<Processo[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Carregando enquanto a última resposta não for a deste político
+  const [carregado, setCarregado] = useState<number | null>(null);
+  const loading = carregado !== politicoId;
 
   useEffect(() => {
-    setLoading(true);
+    let ativo = true;
     fetchProcessos(politicoId)
-      .then(setData)
+      .then((d) => { if (ativo) setData(d); })
       .catch(() => {})
-      .finally(() => setLoading(false));
+      .finally(() => { if (ativo) setCarregado(politicoId); });
+    return () => { ativo = false; };
   }, [politicoId]);
 
   if (loading)
@@ -90,7 +85,7 @@ export function TabProcessos({ politicoId }: { politicoId: number }) {
         <div className="absolute left-5 top-0 bottom-0 w-px bg-muted/40" />
 
         <div className="space-y-4">
-          {data.map((p, i) => {
+          {data.map((p) => {
             const poloCfg = POLO_CONFIG[p.polo || ""] || {
               label: p.polo || "—",
               badge: "bg-muted/50 text-muted-foreground",

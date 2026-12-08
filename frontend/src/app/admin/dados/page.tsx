@@ -96,9 +96,13 @@ export default function PainelDados() {
   const router = useRouter();
   const [uf, setUf] = useState("");
   const [dados, setDados] = useState<Cobertura | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [erro, setErro] = useState("");
   const [versao, setVersao] = useState(0);
+  // Carregando enquanto a última resposta não for deste pedido (token, UF e clique em Atualizar);
+  // o erro vale só para o pedido que falhou
+  const chave = `${token}|${uf}|${versao}`;
+  const [carregado, setCarregado] = useState<{ chave: string; erro: string } | null>(null);
+  const loading = carregado?.chave !== chave;
+  const erro = loading ? "" : (carregado?.erro ?? "");
 
   useEffect(() => {
     if (pronto && !isAuthenticated) router.push("/login");
@@ -107,19 +111,21 @@ export default function PainelDados() {
   useEffect(() => {
     if (!token || !isAuthenticated) return;
     let ativo = true;
-    setLoading(true);
-    setErro("");
+    const atual = `${token}|${uf}|${versao}`;
     fetchCoberturaDados(token, uf || undefined)
       .then((res: Cobertura) => {
-        if (ativo) setDados(res);
+        if (!ativo) return;
+        setDados(res);
+        setCarregado({ chave: atual, erro: "" });
       })
       .catch((e: unknown) => {
-        if (ativo) {
-          setDados(null);
-          setErro(e instanceof Error ? e.message : "Não foi possível carregar a auditoria.");
-        }
-      })
-      .finally(() => { if (ativo) setLoading(false); });
+        if (!ativo) return;
+        setDados(null);
+        setCarregado({
+          chave: atual,
+          erro: e instanceof Error ? e.message : "Não foi possível carregar a auditoria.",
+        });
+      });
     return () => { ativo = false; };
   }, [token, isAuthenticated, uf, versao]);
 

@@ -1,10 +1,10 @@
 from sqlalchemy import String, cast, delete, insert, literal, select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.etica import ApontamentoEtico
 from app.models.gasto import Gasto
 from app.models.politico import Politico
 from app.models.usuario import usuario_politico_seguido
-from app.models.etica import ApontamentoEtico
 from app.models.votacao import Votacao, VotoPolitico
 
 

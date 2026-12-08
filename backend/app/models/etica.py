@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Date, ForeignKey, Text
+from sqlalchemy import Column, Date, ForeignKey, Integer, String, Text
 
 from app.core.database import Base
 

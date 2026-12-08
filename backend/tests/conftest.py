@@ -4,8 +4,8 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from app.core.database import Base, get_db
 import app.models  # noqa: F401  — ensure all models are registered in metadata
+from app.core.database import Base, get_db
 from app.main import app
 
 # Padrão: SQLite em memória (rápido). O CI roda a suíte também num Postgres 16 de verdade,
@@ -34,9 +34,8 @@ app.dependency_overrides[get_db] = override_get_db
 
 @pytest.fixture(autouse=True)
 async def setup_database():
-    from app.services.indicadores_mandato_service import limpar_cache
-
     from app.core.limite_login import limpar_tudo
+    from app.services.indicadores_mandato_service import limpar_cache
 
     limpar_cache()  # os ids recomeçam a cada teste, então a chave do cache poderia repetir
     limpar_tudo()  # o limite de tentativas de login é global; cada teste começa do zero

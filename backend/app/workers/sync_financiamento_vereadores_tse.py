@@ -75,8 +75,8 @@ async def _fetch_zip(client: httpx.AsyncClient, url: str):
 
 async def _sync_financiamento_vereadores_tse(limit: int | None = None) -> int:
     from app.core.database import async_session
-    from app.models.politico import Politico
     from app.models.financiamento import FinanciamentoCampanha
+    from app.models.politico import Politico
 
     async with async_session() as db:
         data = (await db.execute(select(Politico.id, Politico.id_externo_tse).where(

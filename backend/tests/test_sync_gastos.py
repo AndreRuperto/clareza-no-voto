@@ -1,6 +1,7 @@
-import pytest
 from datetime import date
 from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
 
 from app.workers.sync_gastos import fetch_gastos_deputado, parse_gasto
 

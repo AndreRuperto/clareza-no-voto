@@ -1,4 +1,3 @@
-import { ThumbsUp, ThumbsDown, MinusCircle } from "lucide-react";
 import type { ParsedVotos } from "@/lib/votacao-utils";
 
 export function VotosBar({ votos }: { votos: ParsedVotos }) {
