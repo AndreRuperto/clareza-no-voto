@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, Column, Integer, String, Table, ForeignKey
+from sqlalchemy import Boolean, Column, ForeignKey, Index, Integer, String, Table, func
 
 from app.core.database import Base
 
@@ -19,3 +19,7 @@ class Usuario(Base):
     nome = Column(String(255), nullable=True)
     provider_social = Column(String(50), nullable=True)
     is_admin = Column(Boolean, default=False)
+
+
+# O e-mail é gravado em minúsculas (schemas de auth); o índice garante a unicidade sem diferenciar caixa.
+Index("uq_usuarios_email_lower", func.lower(Usuario.email), unique=True)

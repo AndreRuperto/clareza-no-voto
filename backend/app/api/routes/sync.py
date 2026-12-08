@@ -1,6 +1,7 @@
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import JSONResponse
 from app.core.auth import get_admin_user
 from app.models.usuario import Usuario
 
@@ -18,24 +19,33 @@ def _erro_interno() -> HTTPException:
 router = APIRouter(prefix="/sync", tags=["sync"])
 
 
-@router.post("/deputados")
+async def _enfileirar(chave: str) -> JSONResponse:
+    """Passa a sincronização para a fila do painel (Celery, ou tarefa na própria API) e responde 202 na hora.
+
+    Assim a requisição não fica aberta enquanto a coleta roda, e a execução aparece no painel de sincronização.
+    """
+    from app.services import sync_jobs
+
+    try:
+        r = await sync_jobs.disparar(chave, origem="manual")
+    except sync_jobs.JaEmAndamento as e:
+        raise HTTPException(status_code=409, detail=f"Já há uma execução de '{chave}' na fila ou rodando (id {e.execucao.id})")
+    return JSONResponse(status_code=202, content={
+        "message": "Sincronização enfileirada; acompanhe no painel de sincronização",
+        **r,
+    })
+
+
+@router.post("/deputados", status_code=202)
 async def sync_deputados_now(admin: Usuario = Depends(get_admin_user)):
-    from app.workers.sync_camara import _sync_deputados
-    try:
-        await _sync_deputados()
-        return {"message": "Deputados sincronizados com sucesso"}
-    except Exception as e:
-        raise _erro_interno() from e
+    """Enfileira o cadastro de parlamentares (deputados e senadores, o mesmo job do painel)."""
+    return await _enfileirar("cadastro")
 
 
-@router.post("/senadores")
+@router.post("/senadores", status_code=202)
 async def sync_senadores_now(admin: Usuario = Depends(get_admin_user)):
-    from app.workers.sync_senado import _sync_senadores
-    try:
-        await _sync_senadores()
-        return {"message": "Senadores sincronizados com sucesso"}
-    except Exception as e:
-        raise _erro_interno() from e
+    """Enfileira o cadastro de parlamentares (deputados e senadores, o mesmo job do painel)."""
+    return await _enfileirar("cadastro")
 
 
 @router.post("/gastos")
@@ -82,15 +92,10 @@ async def sync_orientacoes_now(
         raise _erro_interno() from e
 
 
-@router.post("/etica")
+@router.post("/etica", status_code=202)
 async def sync_etica_now(admin: Usuario = Depends(get_admin_user)):
-    """Sync ethical issues from Camara REP propositions."""
-    from app.workers.sync_etica import _sync_etica_camara
-    try:
-        count = await _sync_etica_camara()
-        return {"message": f"Etica sincronizada: {count} novos apontamentos"}
-    except Exception as e:
-        raise _erro_interno() from e
+    """Enfileira a busca de representações no Conselho de Ética da Câmara."""
+    return await _enfileirar("etica")
 
 
 @router.post("/presenca")
@@ -152,26 +157,16 @@ async def sync_presenca_senado_now(
         raise _erro_interno() from e
 
 
-@router.post("/indicadores")
+@router.post("/indicadores", status_code=202)
 async def sync_indicadores_now(admin: Usuario = Depends(get_admin_user)):
-    """Sync socioeconomic indicators (PIB, IDEB, etc.) from IBGE."""
-    from app.workers.sync_indicadores import _sync_indicadores_ibge
-    try:
-        count = await _sync_indicadores_ibge()
-        return {"message": f"Indicadores sincronizados: {count} novos registros"}
-    except Exception as e:
-        raise _erro_interno() from e
+    """Enfileira os indicadores do IBGE."""
+    return await _enfileirar("indicadores")
 
 
-@router.post("/redes-sociais")
+@router.post("/redes-sociais", status_code=202)
 async def sync_redes_sociais_now(admin: Usuario = Depends(get_admin_user)):
-    """Scrape follower counts from TikTok, Instagram, YouTube."""
-    from app.workers.sync_redes_sociais import _sync_all_redes
-    try:
-        await _sync_all_redes()
-        return {"message": "Redes sociais atualizadas"}
-    except Exception as e:
-        raise _erro_interno() from e
+    """Enfileira a atualização das redes sociais."""
+    return await _enfileirar("redes")
 
 
 @router.post("/financiamento")
@@ -185,26 +180,16 @@ async def sync_financiamento_now(admin: Usuario = Depends(get_admin_user)):
         raise _erro_interno() from e
 
 
-@router.post("/emendas")
+@router.post("/emendas", status_code=202)
 async def sync_emendas_now(admin: Usuario = Depends(get_admin_user)):
-    """Sync parliamentary amendments from TransfereGov."""
-    from app.workers.sync_emendas import _sync_emendas
-    try:
-        count = await _sync_emendas()
-        return {"message": f"Emendas sincronizadas: {count} novos registros"}
-    except Exception as e:
-        raise _erro_interno() from e
+    """Enfileira as emendas parlamentares."""
+    return await _enfileirar("emendas")
 
 
-@router.post("/processos")
+@router.post("/processos", status_code=202)
 async def sync_processos_now(admin: Usuario = Depends(get_admin_user)):
-    """Sync judicial processes from DataJud/CNJ."""
-    from app.workers.sync_processos import _sync_processos
-    try:
-        count = await _sync_processos()
-        return {"message": f"Processos sincronizados: {count} novos registros"}
-    except Exception as e:
-        raise _erro_interno() from e
+    """Enfileira os processos judiciais (DataJud); demora horas."""
+    return await _enfileirar("processos")
 
 
 @router.post("/vereadores-tse")
@@ -280,91 +265,7 @@ async def sync_eleitos_tse_now(
     return {"message": "Importação enfileirada", "ano": ano, "task_id": tarefa.id}
 
 
-@router.post("/all")
+@router.post("/all", status_code=202)
 async def sync_all_now(admin: Usuario = Depends(get_admin_user)):
-    from app.workers.sync_camara import _sync_deputados
-    from app.workers.sync_senado import _sync_senadores
-    from app.workers.sync_gastos import _sync_gastos_camara
-    from app.workers.sync_votacoes import _sync_votacoes_camara
-    from app.workers.sync_etica import _sync_etica_camara
-    from app.workers.sync_presenca import _sync_presenca_camara
-    from app.workers.sync_presenca_senado import _sync_presenca_senado
-    from app.workers.sync_indicadores import _sync_indicadores_ibge
-    results = {}
-    try:
-        await _sync_deputados()
-        results["deputados"] = "ok"
-    except Exception as e:
-        results["deputados"] = f"erro: {e}"
-    try:
-        await _sync_senadores()
-        results["senadores"] = "ok"
-    except Exception as e:
-        results["senadores"] = f"erro: {e}"
-    try:
-        await _sync_gastos_camara()
-        results["gastos"] = "ok"
-    except Exception as e:
-        results["gastos"] = f"erro: {e}"
-    try:
-        await _sync_votacoes_camara()
-        results["votacoes"] = "ok"
-    except Exception as e:
-        results["votacoes"] = f"erro: {e}"
-    try:
-        await _sync_etica_camara()
-        results["etica"] = "ok"
-    except Exception as e:
-        results["etica"] = f"erro: {e}"
-    try:
-        await _sync_presenca_camara()
-        results["presenca_camara"] = "ok"
-    except Exception as e:
-        results["presenca_camara"] = f"erro: {e}"
-    try:
-        await _sync_presenca_senado()
-        results["presenca_senado"] = "ok"
-    except Exception as e:
-        results["presenca_senado"] = f"erro: {e}"
-    try:
-        await _sync_indicadores_ibge()
-        results["indicadores"] = "ok"
-    except Exception as e:
-        results["indicadores"] = f"erro: {e}"
-    try:
-        from app.workers.sync_gastos_senado import _sync_gastos_senado
-        await _sync_gastos_senado()
-        results["gastos_senado"] = "ok"
-    except Exception as e:
-        results["gastos_senado"] = f"erro: {e}"
-    try:
-        from app.workers.sync_votacoes_senado import _sync_votacoes_senado
-        await _sync_votacoes_senado()
-        results["votacoes_senado"] = "ok"
-    except Exception as e:
-        results["votacoes_senado"] = f"erro: {e}"
-    try:
-        from app.workers.sync_redes_sociais import _sync_all_redes
-        await _sync_all_redes()
-        results["redes_sociais"] = "ok"
-    except Exception as e:
-        results["redes_sociais"] = f"erro: {e}"
-    try:
-        from app.workers.sync_financiamento import _sync_financiamento
-        await _sync_financiamento()
-        results["financiamento"] = "ok"
-    except Exception as e:
-        results["financiamento"] = f"erro: {e}"
-    try:
-        from app.workers.sync_emendas import _sync_emendas
-        await _sync_emendas()
-        results["emendas"] = "ok"
-    except Exception as e:
-        results["emendas"] = f"erro: {e}"
-    try:
-        from app.workers.sync_processos import _sync_processos
-        await _sync_processos()
-        results["processos"] = "ok"
-    except Exception as e:
-        results["processos"] = f"erro: {e}"
-    return {"message": "Sync completo", "results": results}
+    """Enfileira o job "Rodar tudo" do painel."""
+    return await _enfileirar("tudo")
