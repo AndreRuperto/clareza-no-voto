@@ -134,7 +134,7 @@ e no mesmo ano ([ADR 006](docs/adr/006-gastos-fora-do-padrao-pelo-percentil-99.m
 
 ## Como rodar
 
-Precisa de Docker, Node 20 e Python 3.12.
+Precisa de Docker, Node 22 e Python 3.12.
 
 ```bash
 cp .env.example .env          # os valores do exemplo já servem para o docker compose

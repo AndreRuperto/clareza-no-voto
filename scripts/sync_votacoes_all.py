@@ -1,96 +1,30 @@
-"""Script to sync all votacoes in 7-day chunks. Auto-refreshes JWT token."""
-import os
-import requests
-import time
-from datetime import date, timedelta
+"""Enfileira a recarga das votações e da presença da Câmara para os últimos N dias.
 
-API_URL = "https://clareza-no-voto-api.up.railway.app"
+Antes este script chamava /sync/votacoes em blocos de 7 dias, com a requisição aberta durante a coleta.
+Desde 08/12/2026 a rota só enfileira o job "camara" do painel (que já percorre o período mês a mês)
+e responde 202; o andamento fica no painel de sincronização. Se já houver uma execução, a API responde 409.
+
+Uso: SYNC_ADMIN_EMAIL=... SYNC_ADMIN_PASSWORD=... python scripts/sync_votacoes_all.py [dias]
+"""
+import os
+import sys
+
+import requests
+
+API_URL = os.environ.get("API_URL", "https://clareza-no-voto-api.up.railway.app")
 EMAIL = os.environ["SYNC_ADMIN_EMAIL"]
 SENHA = os.environ["SYNC_ADMIN_PASSWORD"]
+DIAS = int(sys.argv[1]) if len(sys.argv) > 1 else 365
 
+login = requests.post(f"{API_URL}/auth/login", json={"email": EMAIL, "senha": SENHA}, timeout=30)
+login.raise_for_status()
+cabecalho = {"Authorization": f"Bearer {login.json()['access_token']}"}
 
-def get_token():
-    resp = requests.post(f"{API_URL}/auth/login", json={"email": EMAIL, "senha": SENHA})
-    resp.raise_for_status()
-    return resp.json()["access_token"]
-
-
-token = get_token()
-token_time = time.time()
-
-# Failed ranges from previous run + remaining
-start = date(2025, 7, 8)
-end = date(2026, 3, 16)
-chunk_days = 7
-
-current = start
-total_ok = 0
-total_fail = 0
-failed_ranges = []
-
-while current < end:
-    chunk_end = min(current + timedelta(days=chunk_days), end)
-
-    # Refresh token every 20 minutes
-    if time.time() - token_time > 1200:
-        print("Refreshing token...", end=" ", flush=True)
-        token = get_token()
-        token_time = time.time()
-        print("OK")
-
-    headers = {"Authorization": f"Bearer {token}"}
-    print(f"Syncing {current.isoformat()} to {chunk_end.isoformat()}...", end=" ", flush=True)
-
-    retries = 0
-    success = False
-    while retries < 3 and not success:
-        try:
-            resp = requests.post(
-                f"{API_URL}/sync/votacoes",
-                params={"data_inicio": current.isoformat(), "data_fim": chunk_end.isoformat()},
-                headers=headers,
-                timeout=180,
-            )
-            if resp.status_code == 200:
-                data = resp.json()
-                print(f"OK - {data.get('message', '')}")
-                total_ok += 1
-                success = True
-            elif resp.status_code == 401:
-                print("Token expired, refreshing...", end=" ", flush=True)
-                token = get_token()
-                token_time = time.time()
-                headers = {"Authorization": f"Bearer {token}"}
-                retries += 1
-            else:
-                retries += 1
-                if retries < 3:
-                    print(f"ERROR {resp.status_code}, retrying...", end=" ", flush=True)
-                    time.sleep(5)
-                else:
-                    print(f"ERROR {resp.status_code} - SKIPPED")
-                    total_fail += 1
-                    failed_ranges.append(f"{current.isoformat()} to {chunk_end.isoformat()}")
-        except requests.exceptions.Timeout:
-            retries += 1
-            if retries < 3:
-                print("TIMEOUT, retrying...", end=" ", flush=True)
-                time.sleep(5)
-            else:
-                print("TIMEOUT - SKIPPED")
-                total_fail += 1
-                failed_ranges.append(f"{current.isoformat()} to {chunk_end.isoformat()}")
-        except Exception as e:
-            print(f"FAILED - {e}")
-            total_fail += 1
-            failed_ranges.append(f"{current.isoformat()} to {chunk_end.isoformat()}")
-            break
-
-    current = chunk_end + timedelta(days=1)
-    time.sleep(3)
-
-print(f"\nDone! OK: {total_ok}, Failed: {total_fail}")
-if failed_ranges:
-    print("Failed ranges:")
-    for r in failed_ranges:
-        print(f"  - {r}")
+resp = requests.post(f"{API_URL}/sync/votacoes", params={"dias": DIAS}, headers=cabecalho, timeout=30)
+if resp.status_code == 202:
+    print(f"Enfileirado (últimos {DIAS} dias): {resp.json()}")
+elif resp.status_code == 409:
+    print(f"Já há uma execução em andamento: {resp.json()['detail']}")
+else:
+    print(f"Erro {resp.status_code}: {resp.text}")
+    sys.exit(1)

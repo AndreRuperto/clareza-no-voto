@@ -24,26 +24,39 @@ def verify_password(plain: str, hashed: str) -> bool:
     return bcrypt.checkpw(plain.encode("utf-8"), hashed.encode("utf-8"))
 
 
-def create_access_token(user_id: int) -> str:
+def create_access_token(user_id: int, versao: int = 0) -> str:
     expire = datetime.now(UTC) + timedelta(
         minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES
     )
     return jwt.encode(
-        {"sub": str(user_id), "exp": expire, "type": "access"},
+        {"sub": str(user_id), "exp": expire, "type": "access", "ver": versao},
         settings.SECRET_KEY,
         algorithm="HS256",
     )
 
 
-def create_refresh_token(user_id: int) -> str:
+def create_refresh_token(user_id: int, versao: int = 0) -> str:
     expire = datetime.now(UTC) + timedelta(
         days=settings.REFRESH_TOKEN_EXPIRE_DAYS
     )
     return jwt.encode(
-        {"sub": str(user_id), "exp": expire, "type": "refresh"},
+        {"sub": str(user_id), "exp": expire, "type": "refresh", "ver": versao},
         settings.SECRET_KEY,
         algorithm="HS256",
     )
+
+
+def versao_do_token(payload: dict) -> int:
+    """Versão gravada no token. Tokens emitidos antes do campo existir valem como versão 0."""
+    versao = payload.get("ver", 0)
+    if not isinstance(versao, int):
+        raise ValueError("versão do token inválida")
+    return versao
+
+
+def token_revogado(user: Usuario, versao: int) -> bool:
+    """Ao trocar a senha ou sair de todos os aparelhos, a versão do usuário sobe e os tokens antigos param de valer."""
+    return versao != (user.token_versao or 0)
 
 
 async def get_current_user(
@@ -64,7 +77,8 @@ async def get_current_user(
         if payload.get("type") != "access":
             raise ValueError("tipo de token errado")
         user_id = int(payload["sub"])
-    except (InvalidTokenError, ValueError, KeyError):
+        versao = versao_do_token(payload)
+    except (InvalidTokenError, ValueError, KeyError, TypeError):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Token invalido"
         ) from None
@@ -73,6 +87,10 @@ async def get_current_user(
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuario nao encontrado"
+        )
+    if token_revogado(user, versao):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Token revogado"
         )
     return user
 
