@@ -1,4 +1,5 @@
 import logging
+from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
@@ -18,6 +19,11 @@ def _erro_interno() -> HTTPException:
     return HTTPException(status_code=500, detail="Falha interna na sincronização; detalhes no log do servidor")
 
 router = APIRouter(prefix="/sync", tags=["sync"])
+
+
+def _iso(d: date | None) -> str | None:
+    """Os workers recebem a data como texto YYYY-MM-DD; a rota já validou o formato."""
+    return d.isoformat() if d else None
 
 
 async def _enfileirar(chave: str) -> JSONResponse:
@@ -49,31 +55,26 @@ async def sync_senadores_now(admin: Usuario = Depends(get_admin_user)):
     return await _enfileirar("cadastro")
 
 
-@router.post("/gastos")
-async def sync_gastos_now(
-    offset: int = Query(0, ge=0),
-    limit: int = Query(50, ge=1, le=100),
-    admin: Usuario = Depends(get_admin_user),
-):
-    """Sync gastos in batches. Use offset/limit to paginate through deputados."""
-    from app.workers.sync_gastos import _sync_gastos_batch
-    try:
-        count = await _sync_gastos_batch(offset=offset, limit=limit)
-        return {"message": f"Gastos sincronizados para {count} deputados (offset={offset}, limit={limit})"}
-    except Exception as e:
-        raise _erro_interno() from e
+@router.post("/gastos", status_code=202)
+async def sync_gastos_now(admin: Usuario = Depends(get_admin_user)):
+    """Enfileira os gastos da cota (deputados e senadores), o mesmo job do painel, com a trava de execução única.
+
+    Antes rodava um lote (offset/limit) dentro da requisição, fora da fila: duas chamadas seguidas disputavam
+    os mesmos deputados e a execução não aparecia no painel.
+    """
+    return await _enfileirar("gastos")
 
 
 @router.post("/votacoes")
 async def sync_votacoes_now(
-    data_inicio: str = Query("2025-02-01", description="YYYY-MM-DD"),
-    data_fim: str = Query("2025-03-31", description="YYYY-MM-DD"),
+    data_inicio: date = Query(date(2025, 2, 1), description="YYYY-MM-DD"),
+    data_fim: date = Query(date(2025, 3, 31), description="YYYY-MM-DD"),
     admin: Usuario = Depends(get_admin_user),
 ):
     """Sync votacoes for a single date range. Keep range small (e.g. 60 days) to avoid timeout."""
     from app.workers.sync_votacoes import _sync_votacoes_chunk
     try:
-        count = await _sync_votacoes_chunk(data_inicio, data_fim)
+        count = await _sync_votacoes_chunk(data_inicio.isoformat(), data_fim.isoformat())
         return {"message": f"Votacoes sincronizadas: {count} (de {data_inicio} a {data_fim})"}
     except Exception as e:
         raise _erro_interno() from e
@@ -101,14 +102,14 @@ async def sync_etica_now(admin: Usuario = Depends(get_admin_user)):
 
 @router.post("/presenca")
 async def sync_presenca_now(
-    data_inicio: str = Query(None, description="YYYY-MM-DD (default: 90 days ago)"),
-    data_fim: str = Query(None, description="YYYY-MM-DD (default: today)"),
+    data_inicio: date | None = Query(None, description="YYYY-MM-DD (default: 90 days ago)"),
+    data_fim: date | None = Query(None, description="YYYY-MM-DD (default: today)"),
     admin: Usuario = Depends(get_admin_user),
 ):
     """Sync plenary attendance for deputados from Câmara eventos API."""
     from app.workers.sync_presenca import _sync_presenca_camara
     try:
-        count = await _sync_presenca_camara(data_inicio=data_inicio, data_fim=data_fim)
+        count = await _sync_presenca_camara(data_inicio=_iso(data_inicio), data_fim=_iso(data_fim))
         return {"message": f"Presença Câmara sincronizada: {count} registros"}
     except Exception as e:
         raise _erro_interno() from e
@@ -130,14 +131,14 @@ async def sync_gastos_senado_now(
 
 @router.post("/votacoes-senado")
 async def sync_votacoes_senado_now(
-    data_inicio: str = Query(None, description="YYYY-MM-DD (default: 60 days ago)"),
-    data_fim: str = Query(None, description="YYYY-MM-DD (default: today)"),
+    data_inicio: date | None = Query(None, description="YYYY-MM-DD (default: 60 days ago)"),
+    data_fim: date | None = Query(None, description="YYYY-MM-DD (default: today)"),
     admin: Usuario = Depends(get_admin_user),
 ):
     """Sync votacoes from Senado API with individual senator votes."""
     from app.workers.sync_votacoes_senado import _sync_votacoes_senado
     try:
-        count = await _sync_votacoes_senado(data_inicio=data_inicio, data_fim=data_fim)
+        count = await _sync_votacoes_senado(data_inicio=_iso(data_inicio), data_fim=_iso(data_fim))
         return {"message": f"Votações Senado sincronizadas: {count} novas votações (de {data_inicio} a {data_fim})"}
     except Exception as e:
         raise _erro_interno() from e
@@ -145,14 +146,14 @@ async def sync_votacoes_senado_now(
 
 @router.post("/presenca-senado")
 async def sync_presenca_senado_now(
-    data_inicio: str = Query(None, description="YYYY-MM-DD (default: 60 days ago)"),
-    data_fim: str = Query(None, description="YYYY-MM-DD (default: today)"),
+    data_inicio: date | None = Query(None, description="YYYY-MM-DD (default: 60 days ago)"),
+    data_fim: date | None = Query(None, description="YYYY-MM-DD (default: today)"),
     admin: Usuario = Depends(get_admin_user),
 ):
     """Sync plenary attendance for senators from Senado voting records."""
     from app.workers.sync_presenca_senado import _sync_presenca_senado
     try:
-        count = await _sync_presenca_senado(data_inicio=data_inicio, data_fim=data_fim)
+        count = await _sync_presenca_senado(data_inicio=_iso(data_inicio), data_fim=_iso(data_fim))
         return {"message": f"Presença Senado sincronizada: {count} registros"}
     except Exception as e:
         raise _erro_interno() from e

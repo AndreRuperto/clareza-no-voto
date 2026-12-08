@@ -67,7 +67,8 @@ async def login(data: LoginRequest, request: Request, db: AsyncSession = Depends
 
 @router.post("/refresh", response_model=TokenResponse)
 async def refresh_token(data: RefreshRequest):
-    from jose import JWTError, jwt
+    import jwt
+    from jwt import InvalidTokenError
 
     from app.core.config import settings
 
@@ -78,7 +79,7 @@ async def refresh_token(data: RefreshRequest):
         if payload.get("type") != "refresh":
             raise HTTPException(status_code=401, detail="Token invalido")
         user_id = int(payload["sub"])
-    except (JWTError, ValueError):
+    except (InvalidTokenError, ValueError):
         raise HTTPException(status_code=401, detail="Token invalido") from None
     return TokenResponse(
         access_token=create_access_token(user_id),

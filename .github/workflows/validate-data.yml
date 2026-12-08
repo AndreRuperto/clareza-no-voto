@@ -49,12 +49,14 @@ jobs:
         with:
           python-version: "3.12"
       - name: Dependências
-        run: pip install -r backend/requirements.txt
+        run: pip install -r backend/requirements-dev.txt
+      - name: Dependências de produção sem vulnerabilidade conhecida
+        run: pip-audit -r backend/requirements.txt --progress-spinner off
       - name: Testes backend
         env:
           PYTHONPATH: backend
           DATABASE_URL: sqlite+aiosqlite://
-          SECRET_KEY: chave-apenas-para-testes
+          SECRET_KEY: chave-apenas-para-testes-com-32-bytes-ou-mais
           TEST_REDIS_URL: redis://localhost:6379/0
         run: pytest -q backend/tests
 
@@ -82,7 +84,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -r requirements.txt
+      - run: pip install -r requirements-dev.txt
       - name: Sobe todas as migrações
         run: alembic upgrade head
       - name: Modelos e migrações batem
@@ -94,7 +96,7 @@ jobs:
       - name: Testes no Postgres (o job backend roda os mesmos no SQLite)
         env:
           PGPASSWORD: postgres
-          SECRET_KEY: chave-apenas-para-testes
+          SECRET_KEY: chave-apenas-para-testes-com-32-bytes-ou-mais
           TEST_DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/testes
         run: |
           psql -h localhost -U postgres -c "CREATE DATABASE testes"

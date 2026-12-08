@@ -82,6 +82,13 @@ def ids_lancamento(raws: list[dict]) -> list[str]:
 
 
 TENTATIVAS = 3
+# 100 itens por página: 200 páginas são 20 mil despesas de um deputado num ano, muito acima do real.
+# Se a Câmara mandar "next" para sempre (link em loop), o job para com erro em vez de girar sem fim.
+MAX_PAGINAS = 200
+
+
+class PaginacaoSemFim(RuntimeError):
+    """A Câmara continuou mandando "next" depois de MAX_PAGINAS páginas."""
 
 
 class ConsultasFalharam(RuntimeError):
@@ -122,6 +129,8 @@ async def fetch_gastos_deputado(id_externo: str, ano: int) -> list[dict]:
 
     async with httpx.AsyncClient(timeout=30.0) as client:
         while True:
+            if params["pagina"] > MAX_PAGINAS:
+                raise PaginacaoSemFim(f"Gastos do deputado {id_externo} em {ano}: mais de {MAX_PAGINAS} páginas")
             response = await _get_com_tentativas(client, url, params)
             data = response.json()
             all_gastos.extend(data["dados"])
@@ -525,6 +534,15 @@ async def _sync_gastos_camara():
     logger.info("Gastos sync complete: %d new records, %d corrected", novos, corrigidos)
 
 
+def deve_repetir(exc: BaseException) -> bool:
+    """Só vale repetir a tarefa inteira quando o erro é passageiro (consulta à Câmara que falhou, rede).
+
+    QuedaSuspeita pede revisão humana e erro de banco ou de dados repete igual: repetir só gasta horas
+    de coleta e esconde o motivo no meio de quatro execuções iguais (banca 08/12/2026, r137).
+    """
+    return isinstance(exc, (ConsultasFalharam, httpx.TransportError))
+
+
 try:
     from app.workers.celery_app import celery_app
 
@@ -537,6 +555,8 @@ try:
                 asyncio.run(_sync_gastos_camara())
             except Exception as exc:
                 logger.error("Failed to sync gastos: %s", exc)
+                if not deve_repetir(exc):
+                    raise
                 self.retry(countdown=60 * (self.request.retries + 1), exc=exc)
 
 except ImportError:

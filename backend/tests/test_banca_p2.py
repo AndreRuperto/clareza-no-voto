@@ -114,5 +114,5 @@ async def test_politicos_recusa_parametro_desconhecido(client):
 
 
 async def test_politicos_aceita_os_filtros_conhecidos(client):
-    r = await client.get("/politicos?cargo=deputado_federal&estado=SP&page=1&per_page=5")
+    r = await client.get("/politicos?cargo=deputado&estado=SP&page=1&per_page=5")
     assert r.status_code == 200

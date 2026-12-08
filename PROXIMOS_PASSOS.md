@@ -1,6 +1,23 @@
 # Próximos passos
 
-Atualizado em 08/12/2026 · branch `fix/p3-banca`
+Atualizado em 08/12/2026 · branch `fix/banca-0812-backend`
+
+## 08/12/2026: banca 2.1.1 do portfólio (r134 a r138)
+
+- r134: `POST /sync/gastos` enfileira o job `gastos` do painel (202, e 409 se já houver um na fila ou rodando).
+  Saíram os parâmetros `offset`/`limit`: o job do painel cobre deputados e senadores do ano.
+- r135: todo o router de políticos recusa parâmetro desconhecido (422); `cargo` e `estado` aceitam só os valores
+  gravados e as 27 UFs; as datas das rotas de sync são validadas como `date`.
+- r136: `requirements-dev.txt` com pytest, aiosqlite e pip-audit; a imagem instala só o runtime. `python-jose`
+  e `passlib` saíram (PyJWT e bcrypt direto; os tokens já emitidos continuam valendo, é o mesmo HS256).
+  FastAPI 0.115 → 0.165.2 (Starlette 1.10) e python-multipart 0.0.34, porque o pip-audit apontava falhas
+  conhecidas nas versões antigas. O CI roda `pip-audit` no runtime.
+- r137: a tarefa Celery de gastos só repete erro passageiro (`ConsultasFalharam`, rede); `QuedaSuspeita` e erro de
+  dados vão direto para revisão. A paginação de despesas para com erro em 200 páginas.
+- r138: `tests/test_banca_0812.py` percorre todas as rotas `/admin` e `/sync`: exige `get_admin_user`, 401 sem
+  token e 403 para usuário comum.
+- [ ] Depois do deploy: conferir `/ready`, um login e uma sync do painel em produção (mudou a versão do FastAPI).
+- [ ] Conferir no Railway, sem ler o valor, se a `SECRET_KEY` tem 32 bytes ou mais (o PyJWT avisa quando é menor).
 
 ## 08/12/2026: recomendações P3 da banca (r109, r110, r118)
 
