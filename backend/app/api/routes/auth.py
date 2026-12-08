@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import (
@@ -26,7 +26,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
     "/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED
 )
 async def register(data: RegisterRequest, db: AsyncSession = Depends(get_db)):
-    existing = await db.execute(select(Usuario).where(Usuario.email == data.email))
+    existing = await db.execute(select(Usuario).where(func.lower(Usuario.email) == data.email))
     if existing.scalar_one_or_none():
         raise HTTPException(status_code=400, detail="Email ja cadastrado")
     user = Usuario(
@@ -41,7 +41,7 @@ async def register(data: RegisterRequest, db: AsyncSession = Depends(get_db)):
 @router.post("/login", response_model=TokenResponse)
 async def login(data: LoginRequest, request: Request, db: AsyncSession = Depends(get_db)):
     ip = limite_login.ip_do_cliente(request)
-    chave_email = data.email.lower()
+    chave_email = data.email  # já normalizado no schema
     espera = max(
         limite_login.por_email.bloqueado(chave_email),
         limite_login.por_ip.bloqueado(ip),
@@ -52,7 +52,7 @@ async def login(data: LoginRequest, request: Request, db: AsyncSession = Depends
             detail="Muitas tentativas de login. Tente de novo mais tarde.",
             headers={"Retry-After": str(espera)},
         )
-    result = await db.execute(select(Usuario).where(Usuario.email == data.email))
+    result = await db.execute(select(Usuario).where(func.lower(Usuario.email) == data.email))
     user = result.scalar_one_or_none()
     if not user or not verify_password(data.senha, user.senha_hash):
         limite_login.por_email.registrar_falha(chave_email)

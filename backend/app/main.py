@@ -1,7 +1,7 @@
 import asyncio
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes.admin import router as admin_router
@@ -13,6 +13,8 @@ from app.api.routes.rankings import router as rankings_router
 from app.api.routes.sincronizacao import router as sincronizacao_router
 from app.api.routes.sync import router as sync_router
 from app.core.config import settings
+from app.core.database import get_db
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 @asynccontextmanager
@@ -67,7 +69,8 @@ async def registrar_sincronizacao_manual(request, call_next):
 
     inicio = datetime.now(timezone.utc)
     response = await call_next(request)
-    if response.status_code not in (401, 403):
+    # 202: a rota enfileirou no painel, que já registra a execução; 409: já havia uma rodando
+    if response.status_code not in (202, 401, 403, 409):
         try:
             await registrar_execucao(
                 source=request.url.path.removeprefix("/sync/"),
@@ -83,6 +86,24 @@ async def registrar_sincronizacao_manual(request, call_next):
 
 @app.get("/health")
 async def health_check():
+    """Liveness: o processo responde. Não toca no banco, para o deploy não reiniciar a API por causa dele."""
     return {"status": "healthy"}
+
+
+@app.get("/ready")
+async def readiness_check(db: AsyncSession = Depends(get_db)):
+    """Readiness: confere o banco com SELECT 1 e prazo curto; 503 se ele não responder."""
+    import asyncio
+    import logging
+
+    from fastapi.responses import JSONResponse
+    from sqlalchemy import text
+
+    try:
+        await asyncio.wait_for(db.execute(text("SELECT 1")), timeout=2)
+    except Exception:  # noqa: BLE001 — banco fora do ar, prazo estourado, credencial errada
+        logging.getLogger(__name__).exception("Readiness: banco indisponível")
+        return JSONResponse(status_code=503, content={"status": "indisponivel", "banco": "erro"})
+    return {"status": "pronto", "banco": "ok"}
 
 

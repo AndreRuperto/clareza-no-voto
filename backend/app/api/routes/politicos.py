@@ -42,7 +42,21 @@ from app.services.politico_service import (
 router = APIRouter(tags=["politicos"])
 
 
-@router.get("/politicos", response_model=list[PoliticoResponse])
+def _so_parametros_conhecidos(request: Request) -> None:
+    """422 para parâmetro que a rota não conhece (ex.: ?ano= numa rota sem ano), em vez de ignorar."""
+    rota = request.scope.get("route")
+    if rota is None:
+        return
+    conhecidos = {p.alias for p in get_flat_dependant(rota.dependant).query_params}
+    sobrando = sorted(set(request.query_params) - conhecidos)
+    if sobrando:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Parâmetro desconhecido: {', '.join(sobrando)}. Aceitos: {', '.join(sorted(conhecidos)) or 'nenhum'}.",
+        )
+
+
+@router.get("/politicos", response_model=list[PoliticoResponse], dependencies=[Depends(_so_parametros_conhecidos)])
 async def get_politicos(
     cargo: str | None = None,
     partido: str | None = None,
@@ -110,20 +124,6 @@ async def busca_publica(
 async def _politico_ou_404(politico_id: int, db: AsyncSession = Depends(get_db)) -> None:
     if not await politico_existe(db, politico_id):
         raise HTTPException(status_code=404, detail="Político não encontrado")
-
-
-def _so_parametros_conhecidos(request: Request) -> None:
-    """422 para parâmetro que a rota não conhece (ex.: ?ano= numa rota sem ano), em vez de ignorar."""
-    rota = request.scope.get("route")
-    if rota is None:
-        return
-    conhecidos = {p.alias for p in get_flat_dependant(rota.dependant).query_params}
-    sobrando = sorted(set(request.query_params) - conhecidos)
-    if sobrando:
-        raise HTTPException(
-            status_code=422,
-            detail=f"Parâmetro desconhecido: {', '.join(sobrando)}. Aceitos: {', '.join(sorted(conhecidos)) or 'nenhum'}.",
-        )
 
 
 # Toda rota da ficha (/politicos/{id}/...) devolve 404 se o político não existe
