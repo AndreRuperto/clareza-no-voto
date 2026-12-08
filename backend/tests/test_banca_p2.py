@@ -19,7 +19,7 @@ async def test_mesmo_email_com_outra_caixa_nao_cria_segunda_conta(client):
     assert r1.status_code == 201
     assert r1.json()["email"] == "ana@exemplo.com"
     r2 = await client.post("/auth/register", json={**dados, "email": "ana@exemplo.com"})
-    assert r2.status_code == 400
+    assert r2.status_code == 409
 
 
 async def test_login_funciona_com_qualquer_caixa_e_espacos(client):

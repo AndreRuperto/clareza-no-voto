@@ -27,7 +27,7 @@ async def test_register_duplicate_email(client: AsyncClient):
         "senha": "securepassword123",
         "nome": "Dup User 2"
     })
-    assert response.status_code == 400
+    assert response.status_code == 409
 
 
 @pytest.mark.asyncio

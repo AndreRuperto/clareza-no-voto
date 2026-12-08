@@ -317,3 +317,36 @@ async def test_sync_gastos_vai_para_a_fila_com_trava(client, admin_headers, jobs
     assert segundo.status_code == 409
     jobs_falsos.set()
     await _esperar_fim(primeiro.json()["execucao_id"])
+
+
+@pytest.mark.parametrize("rota,chave", [
+    ("/sync/votacoes", "camara"),
+    ("/sync/presenca", "camara"),
+    ("/sync/votacoes-senado", "senado"),
+    ("/sync/presenca-senado", "senado"),
+    ("/sync/orientacoes", "orientacoes"),
+])
+async def test_rotas_de_periodo_vao_para_a_fila(client, admin_headers, jobs_falsos, monkeypatch, rota, chave):
+    """Banca 08/12/2026 rodada 2 (r155): votações, presença e orientações passam pela fila, com 202 e 409."""
+    jobs = dict(sync_jobs.JOBS)
+    jobs[chave] = sync_jobs.Job(chave, chave, "", jobs["lento"].executar, aceita_periodo=True, periodo_padrao=30)
+    monkeypatch.setattr(sync_jobs, "JOBS", jobs)
+
+    jobs_falsos.clear()
+    primeiro = await client.post(f"{rota}?dias=15", headers=admin_headers)
+    segundo = await client.post(rota, headers=admin_headers)
+    assert primeiro.status_code == 202
+    assert segundo.status_code == 409
+    execucao = await _esperar_fim_depois_de(jobs_falsos, primeiro.json()["execucao_id"])
+    assert execucao.source == chave  # aparece no painel com a chave do job
+
+
+async def _esperar_fim_depois_de(liberar, execucao_id):
+    liberar.set()
+    return await _esperar_fim(execucao_id)
+
+
+async def test_rota_de_fila_recusa_o_periodo_antigo(client, admin_headers, jobs_falsos):
+    r = await client.post("/sync/votacoes?data_inicio=2025-02-01&data_fim=2025-03-31", headers=admin_headers)
+    assert r.status_code == 422
+    assert "data_inicio" in r.json()["detail"]
