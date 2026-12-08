@@ -2,13 +2,13 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import limite_login
 from app.core.auth import (
     create_access_token,
     create_refresh_token,
     hash_password,
     verify_password,
 )
-from app.core import limite_login
 from app.core.database import get_db
 from app.models.usuario import Usuario
 from app.schemas.auth import (
@@ -43,8 +43,8 @@ async def login(data: LoginRequest, request: Request, db: AsyncSession = Depends
     ip = limite_login.ip_do_cliente(request)
     chave_email = data.email  # já normalizado no schema
     espera = max(
-        limite_login.por_email.bloqueado(chave_email),
-        limite_login.por_ip.bloqueado(ip),
+        await limite_login.por_email.bloqueado(chave_email),
+        await limite_login.por_ip.bloqueado(ip),
     )
     if espera:
         raise HTTPException(
@@ -55,10 +55,10 @@ async def login(data: LoginRequest, request: Request, db: AsyncSession = Depends
     result = await db.execute(select(Usuario).where(func.lower(Usuario.email) == data.email))
     user = result.scalar_one_or_none()
     if not user or not verify_password(data.senha, user.senha_hash):
-        limite_login.por_email.registrar_falha(chave_email)
-        limite_login.por_ip.registrar_falha(ip)
+        await limite_login.por_email.registrar_falha(chave_email)
+        await limite_login.por_ip.registrar_falha(ip)
         raise HTTPException(status_code=401, detail="Credenciais invalidas")
-    limite_login.por_email.zerar(chave_email)
+    await limite_login.por_email.zerar(chave_email)
     return TokenResponse(
         access_token=create_access_token(user.id),
         refresh_token=create_refresh_token(user.id),
@@ -79,7 +79,7 @@ async def refresh_token(data: RefreshRequest):
             raise HTTPException(status_code=401, detail="Token invalido")
         user_id = int(payload["sub"])
     except (JWTError, ValueError):
-        raise HTTPException(status_code=401, detail="Token invalido")
+        raise HTTPException(status_code=401, detail="Token invalido") from None
     return TokenResponse(
         access_token=create_access_token(user_id),
         refresh_token=create_refresh_token(user_id),

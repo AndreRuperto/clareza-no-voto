@@ -55,14 +55,17 @@ interface Promessa {
 
 export function TabPromessas({ politicoId }: { politicoId: number }) {
   const [data, setData] = useState<Promessa[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Carregando enquanto a última resposta não for a deste político
+  const [carregado, setCarregado] = useState<number | null>(null);
+  const loading = carregado !== politicoId;
 
   useEffect(() => {
-    setLoading(true);
+    let ativo = true;
     fetchPromessas(politicoId)
-      .then(setData)
+      .then((d) => { if (ativo) setData(d); })
       .catch(() => {})
-      .finally(() => setLoading(false));
+      .finally(() => { if (ativo) setCarregado(politicoId); });
+    return () => { ativo = false; };
   }, [politicoId]);
 
   if (loading)
@@ -90,7 +93,7 @@ export function TabPromessas({ politicoId }: { politicoId: number }) {
 
   return (
     <div className="space-y-3">
-      {sorted.map((p, i) => {
+      {sorted.map((p) => {
         const cfg = STATUS_CONFIG[p.status];
         return (
           <div

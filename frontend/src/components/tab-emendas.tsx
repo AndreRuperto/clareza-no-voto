@@ -104,7 +104,7 @@ export function TabEmendas({ politicoId }: { politicoId: number }) {
             </div>
 
             <div className="space-y-3">
-              {emendas.map((e, i) => (
+              {emendas.map((e) => (
                 <div
                   key={e.id}
                   className="border border-filete  rounded-xl p-4 bg-card card-hover"

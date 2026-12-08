@@ -1,5 +1,5 @@
 """Painel de sincronização: lista os jobs, dispara sob demanda e mostra o histórico."""
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
@@ -17,7 +17,7 @@ router = APIRouter(prefix="/admin/sincronizacao", tags=["admin", "sincronizacao"
 def _iso(d: datetime | None) -> str | None:
     if d is None:
         return None
-    return (d if d.tzinfo else d.replace(tzinfo=timezone.utc)).isoformat()
+    return (d if d.tzinfo else d.replace(tzinfo=UTC)).isoformat()
 
 
 def _execucao(e: SyncExecution) -> dict:
@@ -80,4 +80,4 @@ async def rodar(
     except sync_jobs.JaEmAndamento as e:
         raise HTTPException(status_code=409, detail={
             "mensagem": f"{job.titulo} já está rodando", "execucao": _execucao(e.execucao),
-        })
+        }) from e

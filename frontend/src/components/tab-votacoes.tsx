@@ -26,15 +26,20 @@ interface ResumoVotos {
 
 export function TabVotacoes({ politicoId }: { politicoId: number }) {
   const [pagina, setPagina] = useState<Pagina<Votacao, ResumoVotos> | null>(null);
-  const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
+  // Carregando enquanto a última resposta não for desta página
+  const chave = `${politicoId}:${page}`;
+  const [carregado, setCarregado] = useState<string | null>(null);
+  const loading = carregado !== chave;
 
   useEffect(() => {
-    setLoading(true);
+    let ativo = true;
+    const atual = `${politicoId}:${page}`;
     fetchVotacoes(politicoId, page, PER_PAGE)
-      .then(setPagina)
+      .then((d) => { if (ativo) setPagina(d); })
       .catch(() => {})
-      .finally(() => setLoading(false));
+      .finally(() => { if (ativo) setCarregado(atual); });
+    return () => { ativo = false; };
   }, [politicoId, page]);
 
   if (loading && !pagina)

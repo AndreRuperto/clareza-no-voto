@@ -8,12 +8,12 @@ from app.models.etica import ApontamentoEtico
 from app.models.financiamento import FinanciamentoCampanha
 from app.models.gasto import Gasto, ano_do_gasto
 from app.models.indicador import IndicadorImpacto
+from app.models.noticia import Noticia
 from app.models.politico import Politico
 from app.models.presenca import Presenca
-from app.models.noticia import Noticia
 from app.models.processo import ProcessoJudicial
 from app.models.promessa import Promessa
-from app.models.votacao import VotoPolitico, Votacao
+from app.models.votacao import Votacao, VotoPolitico
 
 
 def _mediana(valores: list[float]) -> float | None:
@@ -200,7 +200,6 @@ async def get_etica(db: AsyncSession, politico_id: int) -> list[ApontamentoEtico
 async def get_indicadores(
     db: AsyncSession, politico_id: int | None = None, uf: str | None = None
 ) -> list[IndicadorImpacto]:
-    from sqlalchemy import or_
 
     stmt = select(IndicadorImpacto)
     if politico_id:

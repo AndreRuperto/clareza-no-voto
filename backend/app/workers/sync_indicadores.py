@@ -1,6 +1,5 @@
 import asyncio
 import logging
-from datetime import date
 
 import httpx
 from sqlalchemy import select
@@ -75,7 +74,7 @@ async def fetch_ibge_indicator(
     """
     # URL pattern: /agregados/{id}/periodos/{p}/variaveis/{v}?localidades={nivel}
     url = f"{IBGE_BASE_URL}/agregados/{agregado}/periodos/{periodos}/variaveis/{variavel}"
-    params = {f"localidades": nivel}
+    params = {"localidades": nivel}
 
     async with httpx.AsyncClient(timeout=60.0) as client:
         response = await client.get(url, params=params)

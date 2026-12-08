@@ -114,7 +114,7 @@ async def _sync_orientacoes_camara(
             for inicio in range(0, len(pendentes), LOTE):
                 lote = pendentes[inicio:inicio + LOTE]
                 baixados = await asyncio.gather(*(baixar(ext) for _, ext in lote))
-                for (votacao_id, _), itens in zip(lote, baixados):
+                for (votacao_id, _), itens in zip(lote, baixados, strict=False):
                     vistas: set[str] = set()
                     for raw in itens:
                         parsed = parse_orientacao(raw)

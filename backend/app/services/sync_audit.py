@@ -1,7 +1,7 @@
 """Registra resultado das execuções manuais e agendadas, sem segredos."""
 import asyncio
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 
@@ -21,8 +21,8 @@ async def registrar_execucao(
         record = SyncExecution(
             source=source[:100], origin=origin, task_id=task_id,
             status=status, records=records,
-            started_at=started_at or datetime.now(timezone.utc),
-            finished_at=datetime.now(timezone.utc),
+            started_at=started_at or datetime.now(UTC),
+            finished_at=datetime.now(UTC),
             error_message=(error_message or "")[:500] or None,
         )
         db.add(record)
@@ -33,7 +33,7 @@ async def iniciar_tarefa(source: str, task_id: str):
     async with async_session() as db:
         db.add(SyncExecution(
             source=source[:100], origin="celery", task_id=task_id,
-            status="executando", started_at=datetime.now(timezone.utc),
+            status="executando", started_at=datetime.now(UTC),
         ))
         await db.commit()
 
@@ -47,7 +47,7 @@ async def finalizar_tarefa(task_id: str, status: str, error: str | None = None, 
         )).scalar_one_or_none()
         if record:
             record.status = status
-            record.finished_at = datetime.now(timezone.utc)
+            record.finished_at = datetime.now(UTC)
             record.error_message = (error or "")[:500] or record.error_message
             record.records = records
             await db.commit()

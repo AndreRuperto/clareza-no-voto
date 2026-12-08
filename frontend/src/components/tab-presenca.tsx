@@ -50,7 +50,7 @@ function formatDate(dateStr: string): string {
   return `${day}/${month}/${year}`;
 }
 
-function PresencaDot({ item, delay }: { item: PresencaItem; delay: number }) {
+function PresencaDot({ item }: { item: PresencaItem }) {
   const [show, setShow] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -80,14 +80,17 @@ function PresencaDot({ item, delay }: { item: PresencaItem; delay: number }) {
 
 export function TabPresenca({ politicoId }: { politicoId: number }) {
   const [data, setData] = useState<PresencaItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Carregando enquanto a última resposta não for a deste político
+  const [carregado, setCarregado] = useState<number | null>(null);
+  const loading = carregado !== politicoId;
 
   useEffect(() => {
-    setLoading(true);
+    let ativo = true;
     buscarTodasPresencas(politicoId)
-      .then(setData)
+      .then((d) => { if (ativo) setData(d); })
       .catch(() => {})
-      .finally(() => setLoading(false));
+      .finally(() => { if (ativo) setCarregado(politicoId); });
+    return () => { ativo = false; };
   }, [politicoId]);
 
   if (loading)
@@ -143,8 +146,8 @@ export function TabPresenca({ politicoId }: { politicoId: number }) {
                 {formatMonth(month)}
               </span>
               <div className="flex flex-wrap gap-1">
-                {byMonth[month].map((p, i) => (
-                  <PresencaDot key={p.id} item={p} delay={i} />
+                {byMonth[month].map((p) => (
+                  <PresencaDot key={p.id} item={p} />
                 ))}
               </div>
             </div>

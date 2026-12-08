@@ -68,7 +68,8 @@ async def test_grava_e_regrava_sem_inventar_despesa(monkeypatch):
 
     def falso(ano, sqs_de, avisar):
         sqs_de_orig = sqs_de
-        sqs_de = lambda c: sqs_de_orig(c, None)
+        def sqs_de(c):
+            return sqs_de_orig(c, None)
         cands = tse.ler_candidatos([_cand("1", "SP", "JOAO DA SILVA")])
         sqs = sqs_de(cands)
         contas = {}

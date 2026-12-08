@@ -1,8 +1,9 @@
-import pytest
+from datetime import date
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import pytest
+
 from app.workers.sync_camara import fetch_deputados, parse_deputado
-from datetime import date
 
 
 def test_parse_deputado():
@@ -88,8 +89,9 @@ async def test_sync_refuses_incomplete_current_roll_before_writes(ids):
 
 @pytest.mark.asyncio
 async def test_sync_demotes_absent_deputy_preserving_history(db_session):
-    from app.models.politico import Politico
     from sqlalchemy import select
+
+    from app.models.politico import Politico
     from app.workers.sync_camara import _sync_deputados
     from tests.conftest import TestAsyncSession
     former = Politico(nome="Licenciado", cargo_atual="deputado", id_externo_camara="99999")

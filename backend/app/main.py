@@ -1,12 +1,15 @@
 import asyncio
 from contextlib import asynccontextmanager
+from datetime import UTC
 
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.routes.admin import router as admin_router
-from app.api.routes.data_quality import router as data_quality_router, public_router
 from app.api.routes.auth import router as auth_router
+from app.api.routes.data_quality import public_router
+from app.api.routes.data_quality import router as data_quality_router
 from app.api.routes.feed import router as feed_router
 from app.api.routes.politicos import router as politicos_router
 from app.api.routes.rankings import router as rankings_router
@@ -14,7 +17,6 @@ from app.api.routes.sincronizacao import router as sincronizacao_router
 from app.api.routes.sync import router as sync_router
 from app.core.config import settings
 from app.core.database import get_db
-from sqlalchemy.ext.asyncio import AsyncSession
 
 
 @asynccontextmanager
@@ -63,11 +65,12 @@ async def registrar_sincronizacao_manual(request, call_next):
     """Registra execuções de /sync sem registrar tentativas sem permissão."""
     if request.method != "POST" or not request.url.path.startswith("/sync/"):
         return await call_next(request)
-    from datetime import datetime, timezone
-    from app.services.sync_audit import registrar_execucao
     import logging
+    from datetime import datetime
 
-    inicio = datetime.now(timezone.utc)
+    from app.services.sync_audit import registrar_execucao
+
+    inicio = datetime.now(UTC)
     response = await call_next(request)
     # 202: a rota enfileirou no painel, que já registra a execução; 409: já havia uma rodando
     if response.status_code not in (202, 401, 403, 409):

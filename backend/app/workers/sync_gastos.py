@@ -155,7 +155,7 @@ def _igual(a, b) -> bool:
 
 def _lancamentos(raws: list[dict], politico_id: int, ano: int) -> list[dict]:
     lancamentos = []
-    for raw, id_lanc in zip(raws, ids_lancamento(raws)):
+    for raw, id_lanc in zip(raws, ids_lancamento(raws), strict=False):
         p = parse_gasto(raw, politico_id)
         if not p["valor"]:
             continue

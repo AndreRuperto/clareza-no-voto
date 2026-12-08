@@ -124,7 +124,6 @@ async def _sync_presenca_camara(
             )
         )
         politico_map = {row.id_externo_camara: row.id for row in result.all()}
-        all_politico_ids = set(politico_map.values())
 
         # Load existing presença records to avoid duplicates
         existing_result = await db.execute(

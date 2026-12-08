@@ -25,8 +25,9 @@ public_router = APIRouter(tags=["dados"])
 @public_router.get("/dados/resumo")
 async def resumo_publico(db: AsyncSession = Depends(get_db)):
     from sqlalchemy import func, select
-    from app.models.politico import Politico
+
     from app.models.gasto import Gasto
+    from app.models.politico import Politico
 
     rows = (await db.execute(
         select(Politico.cargo_atual, func.count(Politico.id))

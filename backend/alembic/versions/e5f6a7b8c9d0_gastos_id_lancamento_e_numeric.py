@@ -8,6 +8,7 @@ Revision ID: e5f6a7b8c9d0
 Revises: d4e9a1c7b2f0
 """
 import sqlalchemy as sa
+
 from alembic import op
 
 revision = "e5f6a7b8c9d0"

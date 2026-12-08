@@ -28,6 +28,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [pronto, setPronto] = useState(false);
 
+  // O token só existe no localStorage, que o servidor não enxerga: ler na montagem, num efeito,
+  // evita diferença de hidratação. Por isso o setState síncrono aqui é intencional.
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     const stored = getStoredToken();
     if (stored && !isTokenExpired(stored)) {
@@ -69,6 +72,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setPronto(true);
     }
   }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   // Listen for token refresh events from api.ts
   useEffect(() => {

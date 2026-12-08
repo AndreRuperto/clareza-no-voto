@@ -1,6 +1,6 @@
 """Jobs do painel de sincronização: disparo, fallback para a API, trava, interrupção e rotas."""
 import asyncio
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from sqlalchemy import select
@@ -136,7 +136,7 @@ async def test_trava_vale_so_para_execucoes_ativas_do_painel(jobs_falsos):
 
 
 async def test_execucao_sem_sinal_de_vida_vira_interrompida(jobs_falsos):
-    velho = datetime.now(timezone.utc) - timedelta(minutes=30)
+    velho = datetime.now(UTC) - timedelta(minutes=30)
     async with TestAsyncSession() as db:
         db.add(SyncExecution(source="ok", origin="painel", status="executando",
                              started_at=velho, heartbeat_at=velho))
