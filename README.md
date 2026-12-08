@@ -165,11 +165,11 @@ cd frontend && npm run lint                                     # ESLint
 cd frontend && NEXT_PUBLIC_API_URL=http://api.teste npm run build && npx playwright test   # smoke da busca
 ```
 
-Quantos testes existem hoje (contagem de 08/12/2026, tirada dos próprios comandos):
+Quantos testes existem hoje (contagem de 08/12/2026 no CI da main, tirada dos próprios comandos):
 
 | Parte | Testes | Como contar |
 | --- | --- | --- |
-| Back-end (pytest) | 277, em 36 arquivos | `cd backend && python -m pytest --collect-only -q` |
+| Back-end (pytest) | 306, em 38 arquivos | `cd backend && python -m pytest --collect-only -q` |
 | Front-end (Vitest) | 21, em 6 arquivos | `cd frontend && npx vitest list` |
 | Smoke (Playwright) | 4 (2 cenários, no desktop e no celular) | `cd frontend && npx playwright test --list` |
 
