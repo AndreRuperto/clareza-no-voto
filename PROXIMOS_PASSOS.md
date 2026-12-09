@@ -1,6 +1,24 @@
 # Próximos passos
 
-Atualizado em 08/12/2026 · branch `fix/banca-0812-backend`
+Atualizado em 09/12/2026 · branch `fix/erro-nao-e-ausencia`
+
+## 09/12/2026: pesquisa de melhorias, PR 1 (erro não é ausência)
+
+Relatório "Clareza no Voto: pesquisa de melhorias" (09/12/2026) propôs seis PRs. Este é o primeiro.
+- Ética e processos, votações e "Emendas e atuação" agora separam três casos: a fonte respondeu com dados,
+  respondeu vazia, ou falhou. Falha total mostra "Não foi possível consultar agora" com "Tentar novamente";
+  falha parcial mantém o que veio e avisa qual fonte ficou pendente. Ausência só é afirmada para a fonte que
+  respondeu. Componentes: `falha-consulta.tsx` e `lib/consulta.ts`.
+- Votações: erro na página 2 não mostra os votos da página 1 sob "2 de N"; trocar de parlamentar não mostra os
+  votos do anterior enquanto carrega (e volta para a página 1).
+- Testes: as nove combinações ética × processos, troca de parlamentar, erro de paginação e as falhas do impacto.
+- [ ] PR 3 + 4 (baixo esforço): mesmo nome para o valor das emendas no README, ficha e ranking ("Valor dos planos
+  de transferências especiais", "O pagamento não é apurado neste indicador", rateio estimado entre áreas) e
+  `min-w-0` no contêiner do campo da busca (320 e 360 px sem rolagem horizontal).
+- [ ] PR 2 (alto): vínculo judicial só com identidade confirmada (coletor aceita trecho de nome e resultado sem
+  polo); "Réu" vira o papel que a fonte descreve; revisar o acervo.
+- [ ] PR 5: objeto votado e link da deliberação oficial; filtros do ranking na URL; mediana separando ausente de zero.
+- [ ] PR 6: pilotos de execução financeira e cobertura municipal.
 
 ## 08/12/2026: banca 2.1.1 do portfólio (r134 a r138)
 
