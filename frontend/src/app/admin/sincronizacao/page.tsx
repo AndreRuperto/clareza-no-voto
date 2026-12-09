@@ -343,7 +343,7 @@ export default function PainelSincronizacao() {
 
 const ESTILO_BOTAO = {
   primario: "bg-tinta text-folha hover:bg-tinta/90",
-  tudo: "bg-marca-texto text-[#14213D] hover:brightness-95",
+  tudo: "bg-marca-texto text-tinta hover:brightness-95",
   parte: "border-[1.5px] border-tinta bg-folha text-tinta hover:bg-grafite-claro",
 };
 

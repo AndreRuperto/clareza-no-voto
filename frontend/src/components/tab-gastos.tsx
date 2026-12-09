@@ -185,7 +185,7 @@ export function TabGastos({ politicoId }: { politicoId: number }) {
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
               <span className="tabular-nums"><DataGasto g={g} vazio="Sem data" /></span>
               {g.flag_atipico && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-marca-texto px-1.5 py-0.5 font-semibold text-[#14213D]">
+                <span className="inline-flex items-center gap-1 rounded-full bg-marca-texto px-1.5 py-0.5 font-semibold text-tinta">
                   <AlertTriangle aria-hidden className="size-3" />
                   Fora do padrão
                 </span>
@@ -233,7 +233,7 @@ export function TabGastos({ politicoId }: { politicoId: number }) {
                   <td className="py-2.5 px-4 text-muted-foreground">{g.fornecedor || "-"}</td>
                   <td className={`py-2.5 px-4 text-right tabular-nums whitespace-nowrap ${g.flag_atipico ? "font-semibold" : ""}`}>
                     {g.flag_atipico && (
-                      <span className="mr-1.5 inline-flex items-center gap-1 rounded-full bg-marca-texto px-1.5 py-0.5 align-middle text-[11px] font-semibold text-[#14213D]">
+                      <span className="mr-1.5 inline-flex items-center gap-1 rounded-full bg-marca-texto px-1.5 py-0.5 align-middle text-[11px] font-semibold text-tinta">
                         <AlertTriangle aria-hidden className="size-3" />
                         Fora do padrão
                       </span>
