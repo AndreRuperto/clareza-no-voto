@@ -1,0 +1,61 @@
+{
+  "nome": "Clareza no Voto",
+  "arquivos": [
+    "apple-touch-icon.png",
+    "favicon-data-uri.txt",
+    "favicon.ico",
+    "folha-de-teste.png",
+    "head.html",
+    "icon-192.png",
+    "icon-512.png",
+    "icon-maskable-512.png",
+    "icon-monochrome-512.png",
+    "manifest-icons.json",
+    "og-1200x630.png",
+    "png/simbolo-128.png",
+    "png/simbolo-16.png",
+    "png/simbolo-16@2x.png",
+    "png/simbolo-16@3x.png",
+    "png/simbolo-180.png",
+    "png/simbolo-192.png",
+    "png/simbolo-24.png",
+    "png/simbolo-256.png",
+    "png/simbolo-32.png",
+    "png/simbolo-48.png",
+    "png/simbolo-512.png",
+    "png/simbolo-64.png",
+    "relatorio.json"
+  ],
+  "medidas": {
+    "maskable_escala": 0.64,
+    "og_kb": 21,
+    "cobertura_16px": 0.953,
+    "massas_16px": 1,
+    "massas_64px_versao_pequena": 1,
+    "contraste_3_1_aba_escura": 0.398,
+    "contraste_3_1_aba_clara": 0.602,
+    "contraste_3_1_fundo_app": 0.443,
+    "contraste_3_1_any_sobre_branco": 0.848,
+    "borrao_iou_64px": 0.994,
+    "complexidade_pequeno": {
+      "formas": 3,
+      "cores": 4,
+      "bytes": 790
+    },
+    "cores_principais": [
+      [
+        "#14213d",
+        0.839
+      ]
+    ]
+  },
+  "erros": [
+    "o símbolo quase não aparece sobre o fundo do app #0F1626"
+  ],
+  "avisos": [
+    "a 16 px o símbolo cobre 95% da área: tende a virar um borrão",
+    "a 16 px só 40% do símbolo tem 3:1 contra aba escura (#35363a); a régua é metade. Sem depender do modo escuro: placa de cor ou contorno",
+    "a 16 px só 44% do símbolo tem 3:1 contra fundo app (#0F1626); a régua é metade. Sem depender do modo escuro: placa de cor ou contorno"
+  ],
+  "olhar": "C:\\projetos\\clareza-no-voto\\.claude\\worktrees\\intelligent-knuth-325ff8\\docs\\marca\\exportados\\folha-de-teste.png"
+}

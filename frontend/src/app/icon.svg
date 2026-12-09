@@ -1,1 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 180 180"><rect width="180" height="180" rx="40" fill="#14213D"/><rect x="30" y="76" width="120" height="34" rx="4" fill="#FFD84D" transform="rotate(-4 90 93)"/><path d="M56 92 L80 116 L126 64" fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<!-- Clareza no Voto · versão pequena (16–32 px). Grade 64, 1 px a 16 px = 4 unidades.
+     Placa 2–62 raio 13, contorno 4 em #8FA3C8 (4,7:1 na aba escura, 7,1:1 no fundo do app).
+     ✓ branco traço 8 de (16,28) a (26,38) a (48,16), todo sobre a placa (16:1).
+     Faixa marca-texto 40×10 em (12,44), girada -4°, abaixo do ✓: o branco nunca fica sobre o amarelo. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="13" fill="#14213D" stroke="#8FA3C8" stroke-width="4"/><rect x="12" y="44" width="40" height="10" rx="2" fill="#FFD84D" transform="rotate(-4 32 49)"/><path d="M16 28 L26 38 L48 16" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>
