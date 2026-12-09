@@ -316,7 +316,7 @@ function BuscaContent() {
   return (
     <>
       <Navbar />
-      <main className="mx-auto max-w-4xl px-4 pb-16 pt-8">
+      <main className="mx-auto max-w-5xl px-4 pb-16 pt-8">
         <h1 className="text-[32px] font-extrabold leading-tight tracking-tight text-tinta sm:text-[40px]">
           Buscar parlamentar
         </h1>
@@ -495,7 +495,7 @@ export default function BuscaPage() {
   return (
     <Suspense
       fallback={
-        <main className="mx-auto max-w-4xl px-4 pt-8">
+        <main className="mx-auto max-w-5xl px-4 pt-8">
           <ListaCarregando />
         </main>
       }

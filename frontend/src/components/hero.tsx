@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -79,8 +80,15 @@ export function Hero() {
                   href={`/busca?estado=${e.uf}&de_estado=1`}
                   title={e.nome}
                   aria-label={e.nome}
-                  className="num inline-flex min-h-10 min-w-11 items-center justify-center rounded-md border border-filete bg-folha px-2 text-sm font-semibold text-tinta hover:border-tinta hover:bg-marca-texto-claro"
+                  className="num inline-flex min-h-10 w-[72px] items-center justify-center gap-1.5 rounded-md border border-filete bg-folha px-2 text-sm font-semibold text-tinta hover:border-tinta hover:bg-marca-texto-claro"
                 >
+                  <Image
+                    src={`/flags/${e.uf.toLowerCase()}.svg`}
+                    alt=""
+                    width={20}
+                    height={14}
+                    className="h-3.5 w-5 shrink-0 object-contain"
+                  />
                   {e.uf}
                 </Link>
               </li>
