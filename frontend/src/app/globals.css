@@ -98,7 +98,7 @@
   --folha: #FFFFFF;          /* cartões, tabelas, campos */
   --filete: #DAD7CE;         /* bordas, decorativo */
   --filete-campo: #B9B5A9;   /* borda de select e campo */
-  --marca-texto: #FFD84D;    /* só fundo: destaque, foco, "fora do padrão". Tinta sobre ele 11,5:1 */
+  --marca-texto: #FFD84D;    /* só fundo: destaque, foco, "fora do padrão". Sempre text-tinta por cima (11,5:1; no escuro 4,7:1) */
   --marca-texto-claro: #FFF6D1;
   --azul-doc: #1F4FB8;       /* links, "acima dos colegas", segue o partido · 7,2:1 */
   --azul-doc-claro: #E6EDFB;
@@ -121,7 +121,7 @@
   --folha: #18223A;
   --filete: #2A3654;
   --filete-campo: #3B4A6B;
-  --marca-texto: #FFD84D;
+  --marca-texto: #846612;    /* faixa âmbar: no escuro o amarelo forte vibrava e o texto claro sobre ele dava 1,2:1. Tinta sobre ela 4,7:1 */
   --marca-texto-claro: #3A3214;
   --azul-doc: #8EB1FF;       /* 7,5:1 */
   --azul-doc-claro: #1E2C4D;

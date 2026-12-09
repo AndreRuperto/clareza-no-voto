@@ -45,7 +45,7 @@ const ESTADOS: Record<TipoEstado, { Icone: LucideIcon; rotulo: string; classe: s
   abaixo: { Icone: ArrowDown, rotulo: "Abaixo dos colegas", classe: "bg-tijolo-claro text-tijolo" },
   segue: { Icone: Check, rotulo: "Segue o partido", classe: "bg-azul-doc-claro text-azul-doc" },
   diverge: { Icone: Split, rotulo: "Diverge do partido", classe: "bg-tijolo-claro text-tijolo" },
-  "fora-padrao": { Icone: TriangleAlert, rotulo: "Fora do padrão", classe: "bg-marca-texto text-[#14213D]" },
+  "fora-padrao": { Icone: TriangleAlert, rotulo: "Fora do padrão", classe: "bg-marca-texto text-tinta" },
   "dentro-padrao": { Icone: Equal, rotulo: "Dentro do padrão", classe: "bg-grafite-claro text-tinta" },
   processos: { Icone: Scale, rotulo: "Com processos", classe: "bg-ameixa-claro text-ameixa" },
   "sem-processos": { Icone: Scale, rotulo: "Nenhum confirmado", classe: "bg-grafite-claro text-tinta" },
@@ -58,7 +58,7 @@ const ESTADOS: Record<TipoEstado, { Icone: LucideIcon; rotulo: string; classe: s
   atualizando: { Icone: Clock, rotulo: "Em atualização", classe: "bg-grafite-claro text-grafite" },
   concluido: { Icone: CheckCircle2, rotulo: "Concluído", classe: "bg-ok-claro text-ok" },
   rodando: { Icone: Loader2, rotulo: "Rodando", classe: "bg-azul-doc-claro text-azul-doc" },
-  "com-erros": { Icone: TriangleAlert, rotulo: "Concluído com erros", classe: "bg-marca-texto text-[#14213D]" },
+  "com-erros": { Icone: TriangleAlert, rotulo: "Concluído com erros", classe: "bg-marca-texto text-tinta" },
   falhou: { Icone: XCircle, rotulo: "Falhou", classe: "bg-falha-claro text-falha" },
 };
 
