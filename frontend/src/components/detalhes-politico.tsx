@@ -39,7 +39,7 @@ const SECOES: Secao[] = [
   { chave: "presenca", titulo: "Presença dia a dia", descricao: "Sessões do plenário em que esteve ou faltou.", Icone: Calendar, Conteudo: TabPresenca },
   { chave: "impacto", titulo: "Emendas e atuação", descricao: "Emendas indicadas, projetos e números do mandato.", Icone: Landmark, Conteudo: TabImpacto, vereador: true },
   { chave: "financiamento", titulo: "Campanha", descricao: "Receitas e despesas declaradas ao TSE.", Icone: Banknote, Conteudo: TabFinanciamento, vereador: true },
-  { chave: "etica", titulo: "Ética e processos", descricao: "Conselho de Ética e processos encontrados no DataJud. Processo não é condenação.", Icone: Scale, Conteudo: TabEtica, vereador: true },
+  { chave: "etica", titulo: "Ética e processos", descricao: "Conselho de Ética e processos com identidade confirmada no DataJud. Processo não é condenação.", Icone: Scale, Conteudo: TabEtica, vereador: true },
   { chave: "noticias", titulo: "Notícias", descricao: "O que saiu na imprensa recentemente.", Icone: Newspaper, Conteudo: TabNoticias },
   { chave: "promessas", titulo: "Promessas", descricao: "Promessas de campanha e como estão.", Icone: ScrollText, Conteudo: TabPromessas },
 ];

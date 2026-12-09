@@ -1,6 +1,24 @@
 # Próximos passos
 
-Atualizado em 09/12/2026 · branch `fix/erro-nao-e-ausencia`
+Atualizado em 09/12/2026 · branch `fix/vinculo-judicial-confirmado`
+
+## 09/12/2026: PRs 2, 3+4 e contraste (abertos; o André faz os merges)
+
+- **#80** `fix/emendas-e-busca-celular`: o valor das emendas passa a se chamar "valor dos planos" de emendas Pix, e a busca deixa de rolar a 320 px (também na página inicial).
+- **#81** `fix/contraste-marca-texto-escuro`:
+  - o marca-texto do tema escuro vira âmbar `#846612`; o texto claro sobre o amarelo dava 1,2:1;
+  - a versão pequena da marca vai para o favicon (`docs/marca/`, `MARCA.md`);
+  - o board Main da prancha também foi atualizado.
+- **#82** `fix/vinculo-judicial-confirmado`, empilhado sobre o #79:
+  - processo só aparece se uma parte tiver o CPF do parlamentar; migração `a7c1e9d3f5b2` (`vinculo_status`, `papel`);
+  - em produção eram 6.658 processos, 0 com polo e 0 parlamentares com CPF, então a seção de processos fica vazia, com explicação (decisão: "ocultar e explicar").
+
+- [ ] Depois do merge do #79: conferir se o #82 passou a apontar para a `main`.
+- [ ] Depois dos merges: atualizar no README a contagem do Playwright (8: 4 cenários, no desktop e no celular).
+- [ ] Decidir se apaga o acervo de processos `sem_partes` (com cópia antes) ou se só deixa oculto.
+- [ ] Processos: achar uma fonte com as partes (o CPF dos parlamentares também está vazio, então `politicos.cpf` precisa ser preenchido).
+- [ ] PR 5: objeto votado e link oficial; filtros do ranking na URL; mediana separando ausente de zero.
+- [ ] PR 6: pilotos de execução financeira e de cobertura municipal.
 
 ## 09/12/2026: pesquisa de melhorias, PR 1 (erro não é ausência)
 

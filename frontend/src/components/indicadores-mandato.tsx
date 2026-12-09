@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
 import { fetchIndicadoresMandato } from "@/lib/api";
+import { EXPLICACAO_VINCULO } from "@/lib/processos";
 import { Estado, estadoPorPercentil } from "@/components/ui/estado";
 import { Numero } from "@/components/ui/numero";
 
@@ -125,7 +126,7 @@ const COMO_CALCULAMOS: Record<string, string> = {
   alinhamento_governo:
     "Mesmo cálculo da fidelidade, usando a orientação do líder do governo. Votar com o governo não é bom nem ruim: é uma posição.",
   processos:
-    "Processos encontrados na base pública do CNJ (DataJud). A base não informa condenação de forma confiável, então não comparamos.",
+    "Processos da base pública do CNJ (DataJud) em que a parte é este parlamentar, confirmado pelo documento. A base não informa condenação de forma confiável, então não comparamos.",
 };
 
 function textoDetalhe(ind: Indicador): string[] {
@@ -140,8 +141,11 @@ function textoDetalhe(ind: Indicador): string[] {
       return [`Obstruções: ${d(ind, "obstrucoes")}`, `Abstenções: ${d(ind, "abstencoes")}`];
     case "processos": {
       const porPolo = (ind.detalhe.por_polo ?? {}) as Record<string, number>;
-      const nomes: Record<string, string> = { passivo: "Como réu", ativo: "Como autor", nao_informado: "Polo não informado" };
-      return Object.entries(porPolo).map(([polo, n]) => `${nomes[polo] ?? polo}: ${n}`);
+      const nomes: Record<string, string> = { passivo: "No polo passivo", ativo: "No polo ativo", nao_informado: "Polo não informado" };
+      const linhas = Object.entries(porPolo).map(([polo, n]) => `${nomes[polo] ?? polo}: ${n}`);
+      const fora = Number(ind.detalhe.nao_confirmados ?? 0);
+      if (fora > 0) linhas.push(`Com o mesmo nome, sem documento para confirmar (fora da conta): ${fora}`);
+      return linhas;
     }
     default:
       return [];
@@ -163,7 +167,7 @@ function EstadoIndicador({ ind }: { ind: Indicador }) {
   switch (ind.chave) {
     case "processos":
       return n > 0 ? (
-        <Estado tipo="processos">{n === 1 ? "1 encontrado" : `${num.format(n)} encontrados`}</Estado>
+        <Estado tipo="processos">{n === 1 ? "1 confirmado" : `${num.format(n)} confirmados`}</Estado>
       ) : (
         <Estado tipo="sem-processos" />
       );
@@ -305,8 +309,8 @@ function LinhaIndicador({
     corpo = (
       <p className="mt-2 text-base text-tinta-2">
         {ind.valor
-          ? "Encontrados no DataJud pela busca do nome. Ter processo não significa condenação, e pode haver homônimos."
-          : "Nenhum processo encontrado no DataJud pela busca do nome."}
+          ? "Processos em que a fonte confirma, pelo documento, que a parte é este parlamentar. Ter processo não significa condenação."
+          : `Nenhum processo com identidade confirmada. ${EXPLICACAO_VINCULO}`}
       </p>
     );
   } else {

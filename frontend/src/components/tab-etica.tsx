@@ -6,6 +6,7 @@ import { fetchEtica, fetchProcessos } from "@/lib/api";
 import { consultar } from "@/lib/consulta";
 import { FalhaConsulta, AvisoFontePendente } from "@/components/falha-consulta";
 import { formatDate } from "@/lib/votacao-utils";
+import { EXPLICACAO_VINCULO, rotuloPapel } from "@/lib/processos";
 import {
   Scale,
   Gavel,
@@ -36,6 +37,7 @@ interface Processo {
   data_ultima_atualizacao: string | null;
   grau: string | null;
   polo: string | null;
+  papel?: string | null;
   descricao_movimentacao: string | null;
 }
 
@@ -150,7 +152,7 @@ export function TabEtica({ politicoId }: { politicoId: number }) {
       <EmptyState
         icon={Scale}
         title="Nenhum registro encontrado nesta consulta"
-        description={`Sem registros de ética e sem processos no DataJud, nos tribunais consultados (${TRIBUNAIS_CONSULTADOS}).`}
+        description={`Sem registros de ética e sem processo com identidade confirmada nos tribunais consultados (${TRIBUNAIS_CONSULTADOS}). ${EXPLICACAO_VINCULO}`}
       />
     );
 
@@ -190,8 +192,8 @@ export function TabEtica({ politicoId }: { politicoId: number }) {
             {processosOk && (
               <p>
                 {processos.length > 0
-                  ? `${plural(processos.length, "processo encontrado", "processos encontrados")} no DataJud, listados abaixo.`
-                  : `Nenhum processo encontrado no DataJud, nos tribunais consultados (${TRIBUNAIS_CONSULTADOS}).`}
+                  ? `${plural(processos.length, "processo com identidade confirmada", "processos com identidade confirmada")} no DataJud, listados abaixo.`
+                  : `Nenhum processo com identidade confirmada nos tribunais consultados (${TRIBUNAIS_CONSULTADOS}). ${EXPLICACAO_VINCULO}`}
               </p>
             )}
           </div>
@@ -289,7 +291,7 @@ export function TabEtica({ politicoId }: { politicoId: number }) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {processos.map((p) => {
-              const isReu = p.polo === "passivo";
+              const papel = rotuloPapel(p);
               return (
                 <div
                   key={p.id}
@@ -300,15 +302,9 @@ export function TabEtica({ politicoId }: { politicoId: number }) {
                     <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-foreground/10 text-foreground">
                       {p.tribunal}
                     </span>
-                    {p.polo && (
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                          isReu
-                            ? "bg-ameixa-claro text-ameixa"
-                            : "bg-azul-doc-claro text-tinta"
-                        }`}
-                      >
-                        {isReu ? "Réu" : "Autor"}
+                    {papel && (
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-grafite-claro text-tinta">
+                        {papel}
                       </span>
                     )}
                     {p.grau && (
