@@ -14,7 +14,7 @@ vereadores eleitos em 2024 (importados do TSE).
 
 - **Buscar** qualquer parlamentar ou vereador por nome, partido, estado ou município, com filtro enquanto digita.
 - **Ler a ficha**: gastos por categoria e fornecedor, presença em plenário, votações nominais, quanto segue a
-  orientação do partido, emendas pagas, quem financiou a campanha, processos e casos no Conselho de Ética.
+  orientação do partido, planos de emendas Pix (transferências especiais), quem financiou a campanha, processos e casos no Conselho de Ética.
 - **Comparar nos rankings** (`/rankings`), sempre com a mediana e a faixa dos colegas (percentil 25 a 75) ao lado.
 - **Acompanhar** parlamentares com uma conta e ver o que mudou num feed.
 - **Administrar a sincronização** (`/admin/sincronizacao`): cada fonte com última execução, erros e botão para rodar de novo.

@@ -76,12 +76,13 @@ const ABAS: Record<Aba, {
   },
   emendas: {
     rotulo: "Emendas",
-    titulo: "Emendas indicadas",
-    nota: "Valor das emendas parlamentares indicadas desde 2023 (custeio e investimento). "
+    titulo: "Emendas Pix (transferências especiais)",
+    nota: "Valor dos planos de transferências especiais (as emendas Pix) cadastrados desde 2023, custeio e investimento. "
+      + "É o valor planejado: o pagamento não é apurado neste indicador, e as outras modalidades de emenda não entram. "
       + "Indicar emendas faz parte do mandato: o valor mostra o volume, não uma irregularidade.",
     fonte: "TransfereGov",
     valueKey: "total_emendas",
-    valueLabel: "Valor indicado",
+    valueLabel: "Valor dos planos",
     formatValue: reais,
     formatDetail: (i) => `${inteiro(i.qtd_emendas)} ${Number(i.qtd_emendas) === 1 ? "emenda" : "emendas"}`,
   },
