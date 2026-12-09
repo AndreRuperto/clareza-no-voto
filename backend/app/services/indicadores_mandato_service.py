@@ -19,7 +19,7 @@ from app.models.gasto import Gasto, gasto_no_periodo
 from app.models.orientacao import OrientacaoVotacao, TetoCota
 from app.models.politico import Politico
 from app.models.presenca import Presenca
-from app.models.processo import ProcessoJudicial
+from app.models.processo import VINCULO_CONFIRMADO, ProcessoJudicial
 from app.models.votacao import Votacao, VotoPolitico
 
 MIN_SESSOES = 10
@@ -306,16 +306,27 @@ async def _alinhamento(
 
 
 async def _processos(db: AsyncSession, politico: Politico) -> dict:
-    """Só exibição: DataJud não informa condenação de forma confiável, então não há comparação."""
+    """Só exibição: DataJud não informa condenação de forma confiável, então não há comparação.
+
+    Conta só os processos com identidade confirmada; os com nome igual sem documento vão à parte.
+    """
     stmt = (
-        select(ProcessoJudicial.polo, func.count(ProcessoJudicial.id))
+        select(ProcessoJudicial.polo, ProcessoJudicial.vinculo_status, func.count(ProcessoJudicial.id))
         .where(ProcessoJudicial.politico_id == politico.id)
-        .group_by(ProcessoJudicial.polo)
+        .group_by(ProcessoJudicial.polo, ProcessoJudicial.vinculo_status)
     )
-    por_polo = {(polo or "nao_informado"): n for polo, n in (await db.execute(stmt)).all()}
+    por_polo: dict[str, int] = {}
+    nao_confirmados = 0
+    for polo, status, n in (await db.execute(stmt)).all():
+        if status == VINCULO_CONFIRMADO:
+            por_polo[polo or "nao_informado"] = por_polo.get(polo or "nao_informado", 0) + n
+        elif status == "nome_apenas":
+            # Nome completo igual numa parte, sem documento: pode ser homônimo. Os antigos
+            # ("sem_partes", ligados por trecho de nome) não entram nem nesta conta.
+            nao_confirmados += n
     total = sum(por_polo.values())
     return _indicador("processos", "Processos judiciais", "processos", FONTE_DATAJUD,
-                      valor=float(total), detalhe={"por_polo": por_polo})
+                      valor=float(total), detalhe={"por_polo": por_polo, "nao_confirmados": nao_confirmados})
 
 
 async def calcular_indicadores(db: AsyncSession, politico: Politico, periodo: Periodo) -> list[dict]:

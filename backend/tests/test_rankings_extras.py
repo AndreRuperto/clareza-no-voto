@@ -121,10 +121,13 @@ async def test_emendas_somam_custeio_e_investimento(async_client: AsyncClient, d
 async def test_processos_contam_e_tribunais(async_client: AsyncClient, db_session):
     a, b = await _politicos(db_session, ("A", "deputado", "PT"), ("B", "deputado", "PL"))
     db_session.add_all([
-        ProcessoJudicial(politico_id=a.id, numero_processo="1", tribunal="stj"),
-        ProcessoJudicial(politico_id=a.id, numero_processo="2", tribunal="tse"),
-        ProcessoJudicial(politico_id=a.id, numero_processo="3", tribunal="tse"),
-        ProcessoJudicial(politico_id=b.id, numero_processo="4", tribunal="trf1"),
+        ProcessoJudicial(politico_id=a.id, numero_processo="1", tribunal="stj", vinculo_status="confirmado"),
+        ProcessoJudicial(politico_id=a.id, numero_processo="2", tribunal="tse", vinculo_status="confirmado"),
+        ProcessoJudicial(politico_id=a.id, numero_processo="3", tribunal="tse", vinculo_status="confirmado"),
+        ProcessoJudicial(politico_id=b.id, numero_processo="4", tribunal="trf1", vinculo_status="confirmado"),
+        # Sem identidade confirmada: não entram no ranking
+        ProcessoJudicial(politico_id=b.id, numero_processo="5", tribunal="stj", vinculo_status="nome_apenas"),
+        ProcessoJudicial(politico_id=b.id, numero_processo="6", tribunal="stj"),
     ])
     await db_session.commit()
 

@@ -11,7 +11,7 @@ from app.models.indicador import IndicadorImpacto
 from app.models.noticia import Noticia
 from app.models.politico import Politico
 from app.models.presenca import Presenca
-from app.models.processo import ProcessoJudicial
+from app.models.processo import VINCULO_CONFIRMADO, ProcessoJudicial
 from app.models.promessa import Promessa
 from app.models.votacao import Votacao, VotoPolitico
 
@@ -248,7 +248,10 @@ async def get_processos(
 ) -> list[ProcessoJudicial]:
     stmt = (
         select(ProcessoJudicial)
-        .where(ProcessoJudicial.politico_id == politico_id)
+        .where(
+            ProcessoJudicial.politico_id == politico_id,
+            ProcessoJudicial.vinculo_status == VINCULO_CONFIRMADO,
+        )
         .order_by(ProcessoJudicial.data_ultima_atualizacao.desc())
     )
     result = await db.execute(stmt)

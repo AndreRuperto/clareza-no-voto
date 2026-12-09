@@ -65,10 +65,10 @@ describe("TabEtica: as nove combinações de ética × processos", () => {
 
         if (p === "erro") {
           expect(texto).toMatch(/Não foi possível consultar o DataJud agora/);
-          expect(texto).not.toMatch(/Nenhum processo encontrado/);
+          expect(texto).not.toMatch(/Nenhum processo com identidade confirmada/);
         }
         if (p === "dados") expect(screen.getByText("Inquérito")).toBeInTheDocument();
-        if (p === "vazio") expect(texto).toMatch(/Nenhum processo encontrado no DataJud/);
+        if (p === "vazio") expect(texto).toMatch(/Nenhum processo com identidade confirmada/);
 
         // Falha parcial oferece tentar de novo só a parte que falhou
         expect(screen.queryAllByRole("button", { name: "Tentar novamente" })).toHaveLength(
@@ -109,5 +109,14 @@ describe("TabEtica: tentar de novo e troca de parlamentar", () => {
 
     expect(screen.queryByText("Representação no Conselho de Ética.")).not.toBeInTheDocument();
     expect(screen.getByText("Nenhum registro encontrado nesta consulta")).toBeInTheDocument();
+  });
+
+  it("mostra o papel da fonte ou o polo, nunca \"Réu\" presumido", async () => {
+    etica.mockResolvedValue([] as never);
+    processos.mockResolvedValue([PROCESSO, { ...PROCESSO, id: 8, papel: "Impetrado" }] as never);
+    render(<TabEtica politicoId={1} />);
+    expect(await screen.findByText("Polo passivo")).toBeInTheDocument();
+    expect(screen.getByText("Impetrado")).toBeInTheDocument();
+    expect(screen.queryByText(/réu/i)).not.toBeInTheDocument();
   });
 });

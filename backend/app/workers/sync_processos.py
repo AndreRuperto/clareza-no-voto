@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import re
+import unicodedata
 from datetime import date
 
 import httpx
@@ -27,7 +28,11 @@ def _clean_numero(numero: str) -> str:
 async def buscar_processos(
     tribunal: str, termo: str, size: int = 10
 ) -> list[dict]:
-    """Search judicial processes in DataJud by free-text term."""
+    """Search judicial processes in DataJud by free-text term.
+
+    A busca não acha por parte (o índice público não guarda partes): ela só traz candidatos,
+    e `classificar_vinculo` decide se algum é do parlamentar.
+    """
     if not settings.DATAJUD_API_KEY:
         logger.warning("DATAJUD_API_KEY not configured, skipping processos sync")
         return []
@@ -63,21 +68,54 @@ async def buscar_processos(
     return [h["_source"] for h in hits]
 
 
-def parse_processo(raw: dict, politico_id: int, tribunal: str, nome: str) -> dict:
-    """Parse DataJud Elasticsearch response into our ProcessoJudicial model fields."""
-    # Determine polo (ativo/passivo) by checking party names
-    polo = None
-    nome_upper = nome.strip().upper()
+def normalizar_nome(nome: str | None) -> str:
+    """Maiúsculas, sem acento, sem pontuação e com um espaço entre as palavras."""
+    sem_acento = unicodedata.normalize("NFKD", nome or "").encode("ascii", "ignore").decode()
+    return " ".join(re.sub(r"[^A-Z0-9 ]", " ", sem_acento.upper()).split())
 
-    for parte in raw.get("poloAtivo", []):
-        if nome_upper in (parte.get("nome") or "").upper():
-            polo = "ativo"
-            break
-    if not polo:
-        for parte in raw.get("poloPassivo", []):
-            if nome_upper in (parte.get("nome") or "").upper():
-                polo = "passivo"
-                break
+
+def _digitos(valor) -> str:
+    return re.sub(r"\D", "", str(valor or ""))
+
+
+# Campos em que a fonte pode trazer o documento e o papel da parte
+_CAMPOS_DOCUMENTO = ("documento", "cpf", "numeroDocumentoPrincipal", "cpfCnpj")
+_CAMPOS_PAPEL = ("tipoParte", "papel", "tipo", "descricao")
+_POLOS = (("poloAtivo", "ativo"), ("poloPassivo", "passivo"))
+
+
+def classificar_vinculo(raw: dict, nome: str, cpf: str | None) -> dict | None:
+    """Diz se o processo é mesmo deste parlamentar, olhando as partes que a fonte devolve.
+
+    - "confirmado": uma parte tem o CPF do parlamentar. Só esse aparece no site.
+    - "nome_apenas": uma parte tem o nome completo igual (sem acento e caixa), mas sem documento
+      para confirmar. Pode ser homônimo: fica guardado e oculto.
+    - None: descartar. A fonte não trouxe partes (o DataJud público não traz), nenhuma parte tem
+      o nome igual (trecho de nome não conta), ou a parte com o nome tem outro documento.
+    """
+    alvo = normalizar_nome(nome)
+    cpf_alvo = _digitos(cpf)
+    if not alvo:
+        return None
+
+    candidato = None
+    for chave, polo in _POLOS:
+        for parte in raw.get(chave) or []:
+            if not isinstance(parte, dict):
+                continue
+            doc = next((_digitos(parte[c]) for c in _CAMPOS_DOCUMENTO if parte.get(c)), "")
+            papel = next((str(parte[c]).strip() for c in _CAMPOS_PAPEL if parte.get(c)), None)
+            if cpf_alvo and doc == cpf_alvo:
+                return {"vinculo_status": "confirmado", "polo": polo, "papel": papel}
+            if doc and cpf_alvo:
+                continue  # outra pessoa, mesmo que o nome seja igual
+            if candidato is None and normalizar_nome(parte.get("nome")) == alvo:
+                candidato = {"vinculo_status": "nome_apenas", "polo": polo, "papel": papel}
+    return candidato
+
+
+def parse_processo(raw: dict, politico_id: int, tribunal: str, vinculo: dict) -> dict:
+    """Parse DataJud Elasticsearch response into our ProcessoJudicial model fields."""
 
     assuntos = raw.get("assuntos", [])
     assunto_str = None
@@ -124,22 +162,11 @@ def parse_processo(raw: dict, politico_id: int, tribunal: str, nome: str) -> dic
         "data_ajuizamento": data_ajuiz,
         "data_ultima_atualizacao": data_atualizacao,
         "grau": raw.get("grau"),
-        "polo": polo,
+        "polo": vinculo["polo"],
+        "papel": vinculo["papel"],
+        "vinculo_status": vinculo["vinculo_status"],
         "descricao_movimentacao": ultima_mov,
     }
-
-
-def _nome_presente_no_processo(nome: str, raw: dict) -> bool:
-    """Check if the politician's name appears in any party of the process."""
-    nome_upper = nome.strip().upper()
-
-    for polo_key in ("poloAtivo", "poloPassivo"):
-        for parte in raw.get(polo_key, []):
-            parte_nome = (parte.get("nome") or "").upper()
-            if nome_upper in parte_nome or parte_nome in nome_upper:
-                return True
-
-    return False
 
 
 async def _sync_processos(offset: int = 0, limit: int | None = None) -> int:
@@ -160,7 +187,7 @@ async def _sync_processos(offset: int = 0, limit: int | None = None) -> int:
 
     async with async_session() as db:
         result = await db.execute(
-            select(Politico.id, Politico.nome, Politico.cargo_atual).where(
+            select(Politico.id, Politico.nome, Politico.cpf).where(
                 Politico.cargo_atual.in_(["deputado", "senador"]),
             ).order_by(Politico.id).offset(offset).limit(limit)
         )
@@ -182,7 +209,7 @@ async def _sync_processos(offset: int = 0, limit: int | None = None) -> int:
         batch_count = 0
 
         async with async_session() as db:
-            for politico_id, nome, _cargo_atual in batch:
+            for politico_id, nome, cpf in batch:
                 # Os 4 tribunais ao mesmo tempo: cada busca no DataJud leva vários segundos
                 respostas = await asyncio.gather(
                     *(buscar_processos(t, nome, size=10) for t in TRIBUNAIS_PRIORITARIOS),
@@ -204,14 +231,13 @@ async def _sync_processos(offset: int = 0, limit: int | None = None) -> int:
                         if (politico_id, numero) in existing:
                             continue
 
-                        has_polo_data = any(
-                            raw.get(k) for k in ("poloAtivo", "poloPassivo")
-                        )
-                        if has_polo_data and not _nome_presente_no_processo(nome, raw):
+                        # A busca é por texto livre: o resultado só entra se as partes confirmarem quem é
+                        vinculo = classificar_vinculo(raw, nome, cpf)
+                        if vinculo is None:
                             continue
 
                         try:
-                            parsed = parse_processo(raw, politico_id, tribunal, nome)
+                            parsed = parse_processo(raw, politico_id, tribunal, vinculo)
                             db.add(ProcessoJudicial(**parsed))
                             existing.add((politico_id, numero))
                             batch_count += 1

@@ -17,5 +17,6 @@ class ProcessoJudicialResponse(BaseModel):
     grau: str | None = None
     polo: str | None = None
     descricao_movimentacao: str | None = None
+    papel: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
