@@ -48,7 +48,7 @@ export function Hero() {
           </label>
           <div className="mt-1.5 flex gap-2">
             {/* O foco aparece na caixa inteira (contorno tinta + halo marca-texto), já que o campo não tem borda própria */}
-            <div className="flex min-h-12 flex-1 items-center gap-2 rounded-lg border-[1.5px] border-tinta bg-folha px-3 focus-within:shadow-[0_0_0_2px_var(--folha),0_0_0_4px_var(--tinta),0_0_0_8px_var(--marca-texto)]">
+            <div className="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-lg border-[1.5px] border-tinta bg-folha px-3 focus-within:shadow-[0_0_0_2px_var(--folha),0_0_0_4px_var(--tinta),0_0_0_8px_var(--marca-texto)]">
               <Search aria-hidden className="size-5 shrink-0 text-tinta-2" strokeWidth={1.75} />
               <input
                 id="busca-hero"

@@ -37,7 +37,7 @@ const SECOES: Secao[] = [
   { chave: "votacoes", titulo: "Votações", descricao: "Como votou em cada votação nominal do plenário.", Icone: Vote, Conteudo: TabVotacoes },
   { chave: "gastos", titulo: "Despesas da cota", descricao: "Cada nota paga com a cota parlamentar, com as fora do padrão marcadas.", Icone: Receipt, Conteudo: TabGastos },
   { chave: "presenca", titulo: "Presença dia a dia", descricao: "Sessões do plenário em que esteve ou faltou.", Icone: Calendar, Conteudo: TabPresenca },
-  { chave: "impacto", titulo: "Emendas e atuação", descricao: "Emendas indicadas, projetos e números do mandato.", Icone: Landmark, Conteudo: TabImpacto, vereador: true },
+  { chave: "impacto", titulo: "Emendas e atuação", descricao: "Planos de emendas Pix, projetos e números do mandato.", Icone: Landmark, Conteudo: TabImpacto, vereador: true },
   { chave: "financiamento", titulo: "Campanha", descricao: "Receitas e despesas declaradas ao TSE.", Icone: Banknote, Conteudo: TabFinanciamento, vereador: true },
   { chave: "etica", titulo: "Ética e processos", descricao: "Conselho de Ética e processos encontrados no DataJud. Processo não é condenação.", Icone: Scale, Conteudo: TabEtica, vereador: true },
   { chave: "noticias", titulo: "Notícias", descricao: "O que saiu na imprensa recentemente.", Icone: Newspaper, Conteudo: TabNoticias },
