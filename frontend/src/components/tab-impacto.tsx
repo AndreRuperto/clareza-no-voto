@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { fetchIndicadores, fetchRedesSociais, fetchEmendas } from "@/lib/api";
+import { consultar } from "@/lib/consulta";
+import { FalhaConsulta, AvisoFontePendente } from "@/components/falha-consulta";
 import { TrendingUp, TrendingDown, Minus, ArrowUpRight, ArrowDownRight, Landmark, Ban, Check } from "lucide-react";
 import { FaInstagram, FaXTwitter, FaYoutube, FaTiktok } from "react-icons/fa6";
 import type { IconType } from "react-icons";
@@ -22,6 +24,11 @@ const PLATFORM_CONFIG: Record<string, { label: string; color: string; bg: string
   youtube: { label: "YouTube", color: "#fff", bg: "#FF0000", Icon: FaYoutube },
   tiktok: { label: "TikTok", color: "#fff", bg: "#010101", Icon: FaTiktok },
 };
+
+/** "a", "a e b", "a, b e c" */
+function juntar(itens: string[]): string {
+  return itens.length <= 1 ? itens.join("") : `${itens.slice(0, -1).join(", ")} e ${itens[itens.length - 1]}`;
+}
 
 function formatFollowers(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(".", ",")}M`;
@@ -189,26 +196,32 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
   const [data, setData] = useState<Indicador[]>([]);
   const [redes, setRedes] = useState<RedeSocial[]>([]);
   const [emendas, setEmendas] = useState<Emenda[]>([]);
-  // Carregando enquanto a última resposta não for a deste político
-  const [carregado, setCarregado] = useState<number | null>(null);
-  const loading = carregado !== politicoId;
+  // Fontes que não responderam (falha não é ausência)
+  const [falhas, setFalhas] = useState<string[]>([]);
+  const [tentativa, setTentativa] = useState(0);
+  // Carregando enquanto a última resposta não for a deste político (e desta tentativa)
+  const chave = `${politicoId}:${tentativa}`;
+  const [carregado, setCarregado] = useState<string | null>(null);
+  const loading = carregado !== chave;
+  const tentarDeNovo = () => setTentativa((t) => t + 1);
 
   useEffect(() => {
     let ativo = true;
+    const atual = `${politicoId}:${tentativa}`;
     Promise.all([
-      fetchIndicadores(politicoId).catch(() => []),
-      fetchRedesSociais(politicoId).catch(() => []),
-      fetchEmendas(politicoId).catch(() => []),
-    ])
-      .then(([ind, rs, em]) => {
-        if (!ativo) return;
-        setData(ind);
-        setRedes(rs);
-        setEmendas(em);
-      })
-      .finally(() => { if (ativo) setCarregado(politicoId); });
+      consultar<Indicador[]>(fetchIndicadores(politicoId)),
+      consultar<RedeSocial[]>(fetchRedesSociais(politicoId)),
+      consultar<Emenda[]>(fetchEmendas(politicoId)),
+    ]).then(([ind, rs, em]) => {
+      if (!ativo) return;
+      setData(ind.ok ? ind.dados : []);
+      setRedes(rs.ok ? rs.dados : []);
+      setEmendas(em.ok ? em.dados : []);
+      setFalhas([!em.ok && "emendas", !ind.ok && "indicadores do mandato", !rs.ok && "redes sociais"].filter(Boolean) as string[]);
+      setCarregado(atual);
+    });
     return () => { ativo = false; };
-  }, [politicoId]);
+  }, [politicoId, tentativa]);
 
   if (loading)
     return (
@@ -217,7 +230,15 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
       </div>
     );
 
-  if (data.length === 0 && redes.length === 0 && emendas.length === 0)
+  if (falhas.length === 3)
+    return (
+      <FalhaConsulta
+        texto="As emendas, os indicadores e as redes sociais não responderam. Isso não quer dizer que não haja dados."
+        onTentar={tentarDeNovo}
+      />
+    );
+
+  if (falhas.length === 0 && data.length === 0 && redes.length === 0 && emendas.length === 0)
     return (
       <EmptyState
         icon={TrendingUp}
@@ -225,6 +246,13 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
         description="Ainda não há indicadores de impacto para este político."
       />
     );
+
+  const avisoFalha = falhas.length > 0 && (
+    <AvisoFontePendente
+      texto={`Não foi possível consultar ${juntar(falhas)} agora. O resto da seção carregou normalmente.`}
+      onTentar={tentarDeNovo}
+    />
+  );
 
   // Group by indicator name
   const grouped: Record<string, Indicador[]> = {};
@@ -252,6 +280,8 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
     const areas = funcoes.length ? funcoes : ["Não informada"];
     for (const area of areas) byArea[area] = (byArea[area] || 0) + (e.valor_total || 0) / areas.length;
   }
+  // Plano com mais de uma área: a divisão por área é estimativa do projeto, não dado oficial
+  const rateado = emendas.some((e) => funcoesDaArea(e.area_politica_publica).length > 1);
   const travadas = emendas.filter((e) => situacaoEmenda(e.situacao)?.travada);
   const valorTravado = travadas.reduce((sum, e) => sum + (e.valor_total || 0), 0);
   const areaEntries = Object.entries(byArea).sort((a, b) => b[1] - a[1]);
@@ -259,6 +289,7 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
 
   return (
     <div className="space-y-6">
+      {avisoFalha}
       {/* Redes Sociais */}
       {redes.length > 0 && (
         <div className="rounded-xl border border-muted/40 bg-card p-5">
@@ -306,26 +337,29 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
             <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-ameixa-claro">
               <Landmark className="w-4 h-4 text-ameixa" />
             </div>
-            <h3 className="text-sm font-semibold text-foreground">Emendas Parlamentares</h3>
+            <h3 className="text-sm font-semibold text-foreground">Emendas Pix (transferências especiais)</h3>
           </div>
 
           {/* Summary stats */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5">
             <div className="rounded-lg bg-muted/20 p-3 text-center">
               <span className="block text-lg font-bold tabular-nums text-foreground">{formatBRL(emendasTotal)}</span>
-              <span className="text-[11px] text-muted-foreground">Valor total</span>
+              <span className="text-[11px] text-muted-foreground">Valor dos planos</span>
             </div>
             <div className="rounded-lg bg-muted/20 p-3 text-center">
               <span className="block text-lg font-bold tabular-nums text-foreground">{emendas.length}</span>
-              <span className="text-[11px] text-muted-foreground">Emendas</span>
+              <span className="text-[11px] text-muted-foreground">Planos</span>
             </div>
             <div className="rounded-lg bg-muted/20 p-3 text-center col-span-2 sm:col-span-1">
               <span className="block text-lg font-bold tabular-nums text-foreground">{formatBRL(valorTravado)}</span>
               <span className="text-[11px] text-muted-foreground">
-                Impedidas: {travadas.length} {travadas.length === 1 ? "emenda" : "emendas"}
+                Impedidos: {travadas.length} {travadas.length === 1 ? "plano" : "planos"}
               </span>
             </div>
           </div>
+          <p className="-mt-2 mb-5 text-xs text-muted-foreground">
+            Valor planejado nos planos de ação cadastrados no TransfereGov. O pagamento não é apurado neste indicador.
+          </p>
 
           {/* Bar chart by area */}
           {areaEntries.length > 0 && (
@@ -333,6 +367,12 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
               <h4 className="text-xs font-semibold text-muted-foreground mb-3 uppercase tracking-wider">
                 Por área de política pública
               </h4>
+              {rateado && (
+                <p className="-mt-1 mb-3 text-xs text-muted-foreground">
+                  Rateio estimado: o plano que cita várias áreas foi dividido em partes iguais entre elas, porque a fonte
+                  não discrimina o valor por área.
+                </p>
+              )}
               <div className="space-y-3">
                 {areaEntries.slice(0, 8).map(([area, val]) => (
                   <div key={area} className="space-y-1">
@@ -368,7 +408,7 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
                     <th className="py-3 px-4">UF</th>
                     <th className="py-3 px-4">Área</th>
                     <th className="py-3 px-4">Situação</th>
-                    <th className="py-3 px-4 text-right">Valor</th>
+                    <th className="py-3 px-4 text-right">Valor do plano</th>
                   </tr>
                 </thead>
                 <tbody>

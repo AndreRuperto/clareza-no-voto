@@ -48,7 +48,7 @@ const ESTADOS: Record<TipoEstado, { Icone: LucideIcon; rotulo: string; classe: s
   "fora-padrao": { Icone: TriangleAlert, rotulo: "Fora do padrão", classe: "bg-marca-texto text-tinta" },
   "dentro-padrao": { Icone: Equal, rotulo: "Dentro do padrão", classe: "bg-grafite-claro text-tinta" },
   processos: { Icone: Scale, rotulo: "Com processos", classe: "bg-ameixa-claro text-ameixa" },
-  "sem-processos": { Icone: Scale, rotulo: "Nenhum encontrado", classe: "bg-grafite-claro text-tinta" },
+  "sem-processos": { Icone: Scale, rotulo: "Nenhum confirmado", classe: "bg-grafite-claro text-tinta" },
   insuficiente: {
     Icone: CircleDashed,
     rotulo: "Poucos dados",

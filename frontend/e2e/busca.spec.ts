@@ -40,3 +40,21 @@ test("busca sem resultado diz que não achou ninguém", async ({ page }) => {
   await expect(page.getByRole("link", { name: /Tabata/ })).toHaveCount(0);
   await expect(page.getByText("Ninguém com esse nome")).toBeVisible();
 });
+
+// A 320 px (referência de refluxo da WCAG) o botão Buscar não pode sair da tela, nem com filtros abertos
+for (const caminho of ["/busca", "/busca?cargo=senador&estado=DF"]) {
+  test(`${caminho} sem rolagem horizontal a 320 px`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto(caminho);
+    const botao = page.getByRole("search").getByRole("button", { name: "Buscar", exact: true });
+    await expect(botao).toBeVisible();
+
+    const larguras = await page.evaluate(() => ({
+      rolavel: document.documentElement.scrollWidth,
+      janela: document.documentElement.clientWidth,
+    }));
+    expect(larguras.rolavel).toBeLessThanOrEqual(larguras.janela);
+    const caixa = await botao.boundingBox();
+    expect(caixa!.x + caixa!.width).toBeLessThanOrEqual(320);
+  });
+}

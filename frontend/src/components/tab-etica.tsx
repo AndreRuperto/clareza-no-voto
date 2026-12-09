@@ -3,7 +3,10 @@
 import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { fetchEtica, fetchProcessos } from "@/lib/api";
+import { consultar } from "@/lib/consulta";
+import { FalhaConsulta, AvisoFontePendente } from "@/components/falha-consulta";
 import { formatDate } from "@/lib/votacao-utils";
+import { EXPLICACAO_VINCULO, rotuloPapel } from "@/lib/processos";
 import {
   Scale,
   Gavel,
@@ -34,6 +37,7 @@ interface Processo {
   data_ultima_atualizacao: string | null;
   grau: string | null;
   polo: string | null;
+  papel?: string | null;
   descricao_movimentacao: string | null;
 }
 
@@ -88,6 +92,9 @@ function dataOuAno(d: string): string {
   return /-01-01$/.test(d) ? d.slice(0, 4) : formatDate(d);
 }
 
+/** Tribunais que o coletor consulta no DataJud (backend/app/workers/sync_processos.py). */
+const TRIBUNAIS_CONSULTADOS = "STJ, TSE, TRF1 e TRF3";
+
 function plural(n: number, um: string, varios: string) {
   return `${n} ${n === 1 ? um : varios}`;
 }
@@ -99,24 +106,31 @@ function capitalize(s: string) {
 export function TabEtica({ politicoId }: { politicoId: number }) {
   const [data, setData] = useState<Etica[]>([]);
   const [processos, setProcessos] = useState<Processo[]>([]);
-  // Carregando enquanto a última resposta não for a deste político
-  const [carregado, setCarregado] = useState<number | null>(null);
-  const loading = carregado !== politicoId;
+  // Falha não é ausência: cada fonte guarda se respondeu
+  const [eticaOk, setEticaOk] = useState(true);
+  const [processosOk, setProcessosOk] = useState(true);
+  const [tentativa, setTentativa] = useState(0);
+  // Carregando enquanto a última resposta não for a deste político (e desta tentativa)
+  const chave = `${politicoId}:${tentativa}`;
+  const [carregado, setCarregado] = useState<string | null>(null);
+  const loading = carregado !== chave;
+  const tentarDeNovo = () => setTentativa((t) => t + 1);
 
   useEffect(() => {
     let ativo = true;
-    Promise.all([
-      fetchEtica(politicoId).catch(() => [] as Etica[]),
-      fetchProcessos(politicoId).catch(() => [] as Processo[]),
-    ])
-      .then(([eticaData, processosData]) => {
+    const atual = `${politicoId}:${tentativa}`;
+    Promise.all([consultar<Etica[]>(fetchEtica(politicoId)), consultar<Processo[]>(fetchProcessos(politicoId))]).then(
+      ([e, p]) => {
         if (!ativo) return;
-        setData(eticaData);
-        setProcessos(processosData);
-      })
-      .finally(() => { if (ativo) setCarregado(politicoId); });
+        setEticaOk(e.ok);
+        setData(e.ok ? e.dados : []);
+        setProcessosOk(p.ok);
+        setProcessos(p.ok ? p.dados : []);
+        setCarregado(atual);
+      },
+    );
     return () => { ativo = false; };
-  }, [politicoId]);
+  }, [politicoId, tentativa]);
 
   if (loading)
     return (
@@ -125,17 +139,37 @@ export function TabEtica({ politicoId }: { politicoId: number }) {
       </div>
     );
 
-  if (data.length === 0 && processos.length === 0)
+  if (!eticaOk && !processosOk)
+    return (
+      <FalhaConsulta
+        texto="Os registros de ética e o DataJud não responderam. Isso não quer dizer que não haja processos."
+        onTentar={tentarDeNovo}
+      />
+    );
+
+  if (eticaOk && processosOk && data.length === 0 && processos.length === 0)
     return (
       <EmptyState
         icon={Scale}
-        title="Nenhum apontamento ético ou processo judicial registrado"
-        description="Não há apontamentos éticos ou processos judiciais para este político."
+        title="Nenhum registro encontrado nesta consulta"
+        description={`Sem registros de ética e sem processo com identidade confirmada nos tribunais consultados (${TRIBUNAIS_CONSULTADOS}). ${EXPLICACAO_VINCULO}`}
       />
     );
 
   return (
     <div>
+      {(!eticaOk || !processosOk) && (
+        <div className="mb-5">
+          <AvisoFontePendente
+            texto={
+              !eticaOk
+                ? "Não foi possível consultar os registros de ética agora. O que aparece abaixo veio só do DataJud."
+                : "Não foi possível consultar o DataJud agora. Os processos judiciais podem não aparecer aqui."
+            }
+            onTentar={tentarDeNovo}
+          />
+        </div>
+      )}
       {(() => {
         // Conta pela situação, não pela origem: uma condenação registrada à mão
         // não pode aparecer ao lado de "0 processos judiciais".
@@ -148,16 +182,20 @@ export function TabEtica({ politicoId }: { politicoId: number }) {
         ].filter(Boolean) as string[];
         return (
           <div className="mb-5 space-y-1 text-sm text-muted-foreground">
-            <p>
-              <span className="text-lg font-bold text-foreground tabular-nums">{data.length}</span>{" "}
-              {data.length === 1 ? "registro" : "registros"} de ética e Justiça
-              {partes.length > 0 && <>: {partes.join(", ")}</>}
-            </p>
-            <p>
-              {processos.length > 0
-                ? `${plural(processos.length, "processo encontrado", "processos encontrados")} no DataJud, listados abaixo.`
-                : "Nenhum processo encontrado no DataJud, nos tribunais consultados."}
-            </p>
+            {eticaOk && (
+              <p>
+                <span className="text-lg font-bold text-foreground tabular-nums">{data.length}</span>{" "}
+                {data.length === 1 ? "registro" : "registros"} de ética e Justiça
+                {partes.length > 0 && <>: {partes.join(", ")}</>}
+              </p>
+            )}
+            {processosOk && (
+              <p>
+                {processos.length > 0
+                  ? `${plural(processos.length, "processo com identidade confirmada", "processos com identidade confirmada")} no DataJud, listados abaixo.`
+                  : `Nenhum processo com identidade confirmada nos tribunais consultados (${TRIBUNAIS_CONSULTADOS}). ${EXPLICACAO_VINCULO}`}
+              </p>
+            )}
           </div>
         );
       })()}
@@ -253,7 +291,7 @@ export function TabEtica({ politicoId }: { politicoId: number }) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {processos.map((p) => {
-              const isReu = p.polo === "passivo";
+              const papel = rotuloPapel(p);
               return (
                 <div
                   key={p.id}
@@ -264,15 +302,9 @@ export function TabEtica({ politicoId }: { politicoId: number }) {
                     <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-foreground/10 text-foreground">
                       {p.tribunal}
                     </span>
-                    {p.polo && (
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                          isReu
-                            ? "bg-ameixa-claro text-ameixa"
-                            : "bg-azul-doc-claro text-tinta"
-                        }`}
-                      >
-                        {isReu ? "Réu" : "Autor"}
+                    {papel && (
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-grafite-claro text-tinta">
+                        {papel}
                       </span>
                     )}
                     {p.grau && (

@@ -5,7 +5,7 @@ const ATALHOS: { aba: string; titulo: string; descricao: string; Icone: LucideIc
   { aba: "gastos", titulo: "Gastos da cota", descricao: "Quem mais usou dinheiro do gabinete", Icone: Receipt },
   { aba: "presenca", titulo: "Presença", descricao: "Sessões do plenário em que esteve", Icone: Calendar },
   { aba: "fidelidade", titulo: "Fidelidade ao partido", descricao: "Quanto vota igual à orientação", Icone: GitFork },
-  { aba: "emendas", titulo: "Emendas", descricao: "Valor indicado desde 2023", Icone: Landmark },
+  { aba: "emendas", titulo: "Emendas", descricao: "Planos de emendas Pix desde 2023", Icone: Landmark },
   { aba: "processos", titulo: "Processos", descricao: "Encontrados no DataJud pelo nome", Icone: Scale },
   { aba: "financiamento", titulo: "Campanha", descricao: "Receita declarada ao TSE", Icone: Banknote },
 ];

@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Date, ForeignKey, Integer, String, Text
+from sqlalchemy import Column, Date, ForeignKey, Index, Integer, String, Text
 
 from app.core.database import Base
 
@@ -19,3 +19,13 @@ class ProcessoJudicial(Base):
     grau = Column(String(50), nullable=True)
     polo = Column(String(20), nullable=True)
     descricao_movimentacao = Column(Text, nullable=True)
+    # Como o processo foi ligado ao parlamentar (ver app/workers/sync_processos.py::classificar_vinculo).
+    # Só "confirmado" aparece na ficha, no ranking e no indicador.
+    vinculo_status = Column(String(20), nullable=False, default="sem_partes", server_default="sem_partes")
+    # Papel da parte como a fonte descreve ("Requerido", "Impetrado"...), quando ela informa
+    papel = Column(String(100), nullable=True)
+
+    __table_args__ = (Index("ix_processos_judiciais_politico_vinculo", "politico_id", "vinculo_status"),)
+
+
+VINCULO_CONFIRMADO = "confirmado"

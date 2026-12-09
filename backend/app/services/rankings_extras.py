@@ -8,7 +8,7 @@ from app.models.emenda import EmendaParlamentar
 from app.models.financiamento import FinanciamentoCampanha
 from app.models.orientacao import OrientacaoVotacao
 from app.models.politico import Politico
-from app.models.processo import ProcessoJudicial
+from app.models.processo import VINCULO_CONFIRMADO, ProcessoJudicial
 from app.models.votacao import Votacao, VotoPolitico
 from app.services.indicadores_mandato_service import MIN_VOTOS_ORIENTADOS, orientacao_do_partido
 
@@ -144,6 +144,7 @@ async def ranking_processos(db: AsyncSession, limit=1000, casa=None, uf=None, pa
     stmt = (
         select(*COLUNAS, qtd, tribunais)
         .join(ProcessoJudicial, ProcessoJudicial.politico_id == Politico.id)
+        .where(ProcessoJudicial.vinculo_status == VINCULO_CONFIRMADO)
         .group_by(*COLUNAS)
         .order_by(qtd.desc())
         .limit(limit)
