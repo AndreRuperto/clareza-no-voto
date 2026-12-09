@@ -1,9 +1,11 @@
 import { cn } from "@/lib/utils";
 
 /**
- * Marca do Clareza no Voto (prancha "Identidade"): um ✓ sobre uma faixa de marca-texto,
- * num quadrado de tinta. Gesto de quem confere documento.
- * `clara` inverte o quadrado para usar sobre fundo escuro (faixa, rodapé).
+ * Marca do Clareza no Voto (docs/marca/MARCA.md): colchetes de revisão com o trecho grifado dentro.
+ * Gesto de quem confere documento e marca o que importa.
+ * Sem placa: os colchetes e a linha seguem a cor do texto (currentColor), o grifo segue o
+ * --marca-texto do tema (amarelo no claro, âmbar no escuro); a linha por cima é sempre "texto sobre grifo".
+ * `clara` é para fundo escuro fixo (faixa, rodapé): colchetes brancos, grifo amarelo e linha tinta.
  */
 export function IconeMarca({
   tamanho = 32,
@@ -19,21 +21,14 @@ export function IconeMarca({
       aria-hidden="true"
       width={tamanho}
       height={tamanho}
-      viewBox="0 0 180 180"
-      className={cn("shrink-0", className)}
+      viewBox="0 0 64 64"
+      className={cn("shrink-0", clara ? "text-white" : "text-tinta", className)}
     >
-      {/* No tema escuro o quadrado tinta sumiria no cabeçalho: inverte como a versão clara */}
-      <rect width="180" height="180" rx="40" fill={clara ? "#FFFFFF" : "#14213D"} className={clara ? undefined : "dark:fill-white"} />
-      <rect x="30" y="76" width="120" height="34" rx="4" fill="#FFD84D" transform="rotate(-4 90 93)" />
-      <path
-        d="M56 92 L80 116 L126 64"
-        fill="none"
-        stroke={clara ? "#14213D" : "#FFFFFF"}
-        className={clara ? undefined : "dark:stroke-[#14213D]"}
-        strokeWidth="18"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <path d="M4 6h15v7h-8v38h8v7H4z M60 6H45v7h8v38h-8v7h15z" fill="currentColor" />
+      <g transform="rotate(-4 32 32)">
+        <rect x="18" y="24" width="28" height="16" rx="2" fill={clara ? "#FFD84D" : "var(--marca-texto)"} />
+        <rect x="23" y="30" width="18" height="4" rx="2" fill={clara ? "#14213D" : "currentColor"} />
+      </g>
     </svg>
   );
 }

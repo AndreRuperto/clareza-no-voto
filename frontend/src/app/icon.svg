@@ -1,5 +1,5 @@
 <!-- Clareza no Voto · versão pequena (16–32 px). Grade 64, 1 px a 16 px = 4 unidades.
-     Placa 2–62 raio 13, contorno 4 em #8FA3C8 (4,7:1 na aba escura, 7,1:1 no fundo do app).
-     ✓ branco traço 8 de (16,28) a (26,38) a (48,16), todo sobre a placa (16:1).
-     Faixa marca-texto 40×10 em (12,44), girada -4°, abaixo do ✓: o branco nunca fica sobre o amarelo. -->
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="13" fill="#14213D" stroke="#8FA3C8" stroke-width="4"/><rect x="12" y="44" width="40" height="10" rx="2" fill="#FFD84D" transform="rotate(-4 32 49)"/><path d="M16 28 L26 38 L48 16" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+     Placa tinta raio 14. Colchetes em papel, haste 8 (x8–16 e x48–56), y10–54, braços 8 até x23 e x41:
+     sem a placa (aba escura), os colchetes claros sozinhos ainda são o símbolo.
+     Grifo marca-texto x20–44, y26–38 (24×12, mais largo que alto, para não virar "parar"), sem linha. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#14213D"/><path d="M8 10h15v8h-7v28h7v8H8z M56 10H41v8h7v28h-7v8h15z" fill="#F6F5F1"/><rect x="20" y="26" width="24" height="12" rx="2" fill="#FFD84D"/></svg>

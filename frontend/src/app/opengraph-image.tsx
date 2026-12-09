@@ -21,17 +21,13 @@ export default function OpenGraphImage() {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
-          <svg width="88" height="88" viewBox="0 0 180 180">
-            <rect width="180" height="180" rx="40" fill="#14213D" />
-            <rect x="30" y="76" width="120" height="34" rx="4" fill="#FFD84D" transform="rotate(-4 90 93)" />
-            <path
-              d="M56 92 L80 116 L126 64"
-              fill="none"
-              stroke="#FFFFFF"
-              strokeWidth="18"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
+          <svg width="88" height="88" viewBox="0 0 64 64">
+            <rect width="64" height="64" rx="14" fill="#14213D" />
+            <path d="M8 10h14v7h-7v30h7v7H8z M56 10H42v7h7v30h-7v7h14z" fill="#F6F5F1" />
+            <g transform="rotate(-4 32 32)">
+              <rect x="19" y="25" width="26" height="14" rx="2" fill="#FFD84D" />
+              <rect x="23" y="30.5" width="18" height="3" rx="1.5" fill="#14213D" />
+            </g>
           </svg>
           <span style={{ fontSize: 48, fontWeight: 800, letterSpacing: -1 }}>Clareza no Voto</span>
         </div>
