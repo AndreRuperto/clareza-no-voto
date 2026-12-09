@@ -65,7 +65,7 @@ flowchart LR
 | Senado (`legis.senado.leg.br/dadosabertos` e CEAPS) | senadores, despesas, presença, votações | `sync_senado`, `sync_gastos_senado`, `sync_presenca_senado`, `sync_votacoes_senado` |
 | TSE (`cdn.tse.jus.br`, `dadosabertos.tse.jus.br`, DivulgaCandContas) | eleitos e candidatos, financiamento de campanha, redes sociais, fotos | `sync_eleitos_tse`, `sync_vereadores_tse`, `sync_financiamento*`, `sync_campanha_tse` |
 | Transferegov | emendas parlamentares | `sync_emendas` |
-| CNJ DataJud | processos judiciais | `sync_processos` |
+| CNJ DataJud | processos judiciais, só os em que uma parte tem o CPF do parlamentar (a base pública não traz as partes, então hoje nenhum aparece) | `sync_processos` |
 | Câmara / Conselho de Ética | representações e casos de ética | `sync_etica` |
 | IBGE (API de agregados v3) | indicadores dos estados | `sync_indicadores` |
 
@@ -169,15 +169,15 @@ Quantos testes existem hoje (contagem de 08/12/2026 no CI da main, tirada dos pr
 
 | Parte | Testes | Como contar |
 | --- | --- | --- |
-| Back-end (pytest) | 306, em 38 arquivos | `cd backend && python -m pytest --collect-only -q` |
-| Front-end (Vitest) | 21, em 6 arquivos | `cd frontend && npx vitest list` |
+| Back-end (pytest) | 318, em 39 arquivos | `cd backend && python -m pytest --collect-only -q` |
+| Front-end (Vitest) | 45, em 10 arquivos | `cd frontend && npx vitest list` |
 | Smoke (Playwright) | 4 (2 cenários, no desktop e no celular) | `cd frontend && npx playwright test --list` |
 
 Dois testes do back-end precisam de um Redis (`TEST_REDIS_URL=redis://...`); sem ele, aparecem como pulados. No CI
 eles rodam, e com o Redis ligado os testes de login também usam o limite guardado no Redis.
 
 O frontend tem testes com Vitest e Testing Library (`src/**/*.test.ts(x)`: busca por estado, cargos, votações, tokens,
-mensagens de erro e renovação do token na API, formulário de login e cadastro) e um smoke com Playwright
+mensagens de erro e renovação do token na API, formulário de login e cadastro, as abas da ficha separando falha de consulta de resposta vazia, e o papel da parte nos processos) e um smoke com Playwright
 (`e2e/busca.spec.ts`), que roda a busca no build de produção, no desktop e num celular, com a API simulada por
 `page.route`. Por isso não precisa do back-end.
 

@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { fetchIndicadores, fetchRedesSociais, fetchEmendas } from "@/lib/api";
+import { consultar } from "@/lib/consulta";
+import { FalhaConsulta, AvisoFontePendente } from "@/components/falha-consulta";
 import { TrendingUp, TrendingDown, Minus, ArrowUpRight, ArrowDownRight, Landmark, Ban, Check } from "lucide-react";
 import { FaInstagram, FaXTwitter, FaYoutube, FaTiktok } from "react-icons/fa6";
 import type { IconType } from "react-icons";
@@ -22,6 +24,11 @@ const PLATFORM_CONFIG: Record<string, { label: string; color: string; bg: string
   youtube: { label: "YouTube", color: "#fff", bg: "#FF0000", Icon: FaYoutube },
   tiktok: { label: "TikTok", color: "#fff", bg: "#010101", Icon: FaTiktok },
 };
+
+/** "a", "a e b", "a, b e c" */
+function juntar(itens: string[]): string {
+  return itens.length <= 1 ? itens.join("") : `${itens.slice(0, -1).join(", ")} e ${itens[itens.length - 1]}`;
+}
 
 function formatFollowers(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(".", ",")}M`;
@@ -189,26 +196,32 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
   const [data, setData] = useState<Indicador[]>([]);
   const [redes, setRedes] = useState<RedeSocial[]>([]);
   const [emendas, setEmendas] = useState<Emenda[]>([]);
-  // Carregando enquanto a última resposta não for a deste político
-  const [carregado, setCarregado] = useState<number | null>(null);
-  const loading = carregado !== politicoId;
+  // Fontes que não responderam (falha não é ausência)
+  const [falhas, setFalhas] = useState<string[]>([]);
+  const [tentativa, setTentativa] = useState(0);
+  // Carregando enquanto a última resposta não for a deste político (e desta tentativa)
+  const chave = `${politicoId}:${tentativa}`;
+  const [carregado, setCarregado] = useState<string | null>(null);
+  const loading = carregado !== chave;
+  const tentarDeNovo = () => setTentativa((t) => t + 1);
 
   useEffect(() => {
     let ativo = true;
+    const atual = `${politicoId}:${tentativa}`;
     Promise.all([
-      fetchIndicadores(politicoId).catch(() => []),
-      fetchRedesSociais(politicoId).catch(() => []),
-      fetchEmendas(politicoId).catch(() => []),
-    ])
-      .then(([ind, rs, em]) => {
-        if (!ativo) return;
-        setData(ind);
-        setRedes(rs);
-        setEmendas(em);
-      })
-      .finally(() => { if (ativo) setCarregado(politicoId); });
+      consultar<Indicador[]>(fetchIndicadores(politicoId)),
+      consultar<RedeSocial[]>(fetchRedesSociais(politicoId)),
+      consultar<Emenda[]>(fetchEmendas(politicoId)),
+    ]).then(([ind, rs, em]) => {
+      if (!ativo) return;
+      setData(ind.ok ? ind.dados : []);
+      setRedes(rs.ok ? rs.dados : []);
+      setEmendas(em.ok ? em.dados : []);
+      setFalhas([!em.ok && "emendas", !ind.ok && "indicadores do mandato", !rs.ok && "redes sociais"].filter(Boolean) as string[]);
+      setCarregado(atual);
+    });
     return () => { ativo = false; };
-  }, [politicoId]);
+  }, [politicoId, tentativa]);
 
   if (loading)
     return (
@@ -217,7 +230,15 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
       </div>
     );
 
-  if (data.length === 0 && redes.length === 0 && emendas.length === 0)
+  if (falhas.length === 3)
+    return (
+      <FalhaConsulta
+        texto="As emendas, os indicadores e as redes sociais não responderam. Isso não quer dizer que não haja dados."
+        onTentar={tentarDeNovo}
+      />
+    );
+
+  if (falhas.length === 0 && data.length === 0 && redes.length === 0 && emendas.length === 0)
     return (
       <EmptyState
         icon={TrendingUp}
@@ -225,6 +246,13 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
         description="Ainda não há indicadores de impacto para este político."
       />
     );
+
+  const avisoFalha = falhas.length > 0 && (
+    <AvisoFontePendente
+      texto={`Não foi possível consultar ${juntar(falhas)} agora. O resto da seção carregou normalmente.`}
+      onTentar={tentarDeNovo}
+    />
+  );
 
   // Group by indicator name
   const grouped: Record<string, Indicador[]> = {};
@@ -261,6 +289,7 @@ export function TabImpacto({ politicoId }: { politicoId: number }) {
 
   return (
     <div className="space-y-6">
+      {avisoFalha}
       {/* Redes Sociais */}
       {redes.length > 0 && (
         <div className="rounded-xl border border-muted/40 bg-card p-5">

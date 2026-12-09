@@ -89,8 +89,9 @@ const ABAS: Record<Aba, {
   processos: {
     rotulo: "Processos",
     titulo: "Processos judiciais",
-    nota: "Processos encontrados no STJ, TSE, TRF1 e TRF3 pela busca do nome do parlamentar. "
-      + "Ter processo não significa condenação, e a busca por nome pode incluir homônimos.",
+    nota: "Processos no STJ, TSE, TRF1 e TRF3 em que a fonte confirma, pelo documento, que a parte é o parlamentar. "
+      + "A busca só pelo nome trazia homônimos e foi deixada de lado; como a base pública do DataJud não informa as partes, "
+      + "a lista pode ficar vazia. Ter processo não significa condenação.",
     fonte: "DataJud (CNJ)",
     valueKey: "total_processos",
     valueLabel: "Processos",

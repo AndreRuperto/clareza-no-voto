@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { VotosBar, ResultadoBadge } from "@/components/votos-bar";
 import { EmptyState } from "@/components/empty-state";
+import { FalhaConsulta } from "@/components/falha-consulta";
+import { consultar } from "@/lib/consulta";
 import { fetchVotacoes, type Pagina } from "@/lib/api";
 import { VOTO_CONFIG, parseDescricao, formatDate } from "@/lib/votacao-utils";
 import { Vote, ChevronLeft, ChevronRight } from "lucide-react";
@@ -25,31 +27,55 @@ interface ResumoVotos {
 }
 
 export function TabVotacoes({ politicoId }: { politicoId: number }) {
-  const [pagina, setPagina] = useState<Pagina<Votacao, ResumoVotos> | null>(null);
+  // Cada resposta guarda de quem e de que página ela é: nada de um contexto aparece sob outro
+  const [resposta, setResposta] = useState<{ politicoId: number; page: number; dados: Pagina<Votacao, ResumoVotos> } | null>(null);
   const [page, setPage] = useState(1);
-  // Carregando enquanto a última resposta não for desta página
-  const chave = `${politicoId}:${page}`;
-  const [carregado, setCarregado] = useState<string | null>(null);
-  const loading = carregado !== chave;
+  const [tentativa, setTentativa] = useState(0);
+  const chave = `${politicoId}:${page}:${tentativa}`;
+  // Última consulta terminada e se falhou (só vale se for a desta chave)
+  const [fim, setFim] = useState<{ chave: string; erro: boolean } | null>(null);
+  const loading = fim?.chave !== chave;
+  const erro = !loading && fim.erro;
+  const tentarDeNovo = () => setTentativa((t) => t + 1);
+
+  // Trocou de parlamentar: volta para a primeira página
+  const [politicoAnterior, setPoliticoAnterior] = useState(politicoId);
+  if (politicoAnterior !== politicoId) {
+    setPoliticoAnterior(politicoId);
+    setPage(1);
+  }
 
   useEffect(() => {
     let ativo = true;
-    const atual = `${politicoId}:${page}`;
-    fetchVotacoes(politicoId, page, PER_PAGE)
-      .then((d) => { if (ativo) setPagina(d); })
-      .catch(() => {})
-      .finally(() => { if (ativo) setCarregado(atual); });
+    const atual = `${politicoId}:${page}:${tentativa}`;
+    consultar(fetchVotacoes(politicoId, page, PER_PAGE)).then((r) => {
+      if (!ativo) return;
+      if (r.ok) setResposta({ politicoId, page, dados: r.dados });
+      setFim({ chave: atual, erro: !r.ok });
+    });
     return () => { ativo = false; };
-  }, [politicoId, page]);
+  }, [politicoId, page, tentativa]);
 
-  if (loading && !pagina)
+  // Resumo e total valem para o parlamentar inteiro; os cartões, só para a página em que vieram
+  const pagina = resposta?.politicoId === politicoId ? resposta.dados : null;
+  const cartoesDaPagina = pagina && resposta?.page === page && !loading;
+
+  if (!pagina && erro)
+    return (
+      <FalhaConsulta
+        texto="As votações deste parlamentar não carregaram. Isso não quer dizer que ele não tenha votado."
+        onTentar={tentarDeNovo}
+      />
+    );
+
+  if (!pagina)
     return (
       <div className="py-12 text-center text-muted-foreground animate-pulse-soft">
         Carregando votações...
       </div>
     );
 
-  if (!pagina || pagina.total === 0)
+  if (pagina.total === 0)
     return (
       <EmptyState
         icon={Vote}
@@ -61,7 +87,7 @@ export function TabVotacoes({ politicoId }: { politicoId: number }) {
   // Contagem de todos os votos (vem do servidor), não só da página
   const voteCounts = pagina.resumo.por_voto;
   const totalVotos = pagina.total;
-  const data = pagina.itens;
+  const data = cartoesDaPagina ? pagina.itens : [];
 
   return (
     <div className="space-y-4">
@@ -111,6 +137,19 @@ export function TabVotacoes({ politicoId }: { politicoId: number }) {
           )}
         </div>
       </div>
+
+      {!cartoesDaPagina &&
+        (erro ? (
+          <FalhaConsulta
+            titulo={`Não foi possível carregar a página ${page} agora`}
+            texto="Os votos desta página não vieram. As outras páginas continuam disponíveis."
+            onTentar={tentarDeNovo}
+          />
+        ) : (
+          <div aria-busy="true" className="py-12 text-center text-muted-foreground animate-pulse-soft">
+            Carregando votações...
+          </div>
+        ))}
 
       {/* Votacao cards (paginated) */}
       {data.map((v) => {
