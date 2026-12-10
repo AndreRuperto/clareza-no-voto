@@ -121,7 +121,7 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          NEXT_PUBLIC_API_URL: http://api.teste
+          NEXT_PUBLIC_API_URL: http://api.test
       - name: Navegador do Playwright
         run: npx playwright install --with-deps chromium
       - name: Smoke da busca (Playwright)
