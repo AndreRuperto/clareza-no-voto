@@ -7,7 +7,7 @@ const POLITICOS = [
 
 test.beforeEach(async ({ page }) => {
   // Tudo que for para a API falsa responde vazio, menos o que o teste precisa
-  await page.route("http://api.teste/**", async (route) => {
+  await page.route("http://api.test/**", async (route) => {
     const url = new URL(route.request().url());
     // a página manda o texto digitado no parâmetro "nome"
     const nome = (url.searchParams.get("nome") ?? "").toLowerCase();
