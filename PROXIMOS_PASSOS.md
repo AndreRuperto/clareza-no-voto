@@ -1,24 +1,39 @@
 # Próximos passos
 
-Atualizado em 09/12/2026 · branch `fix/vinculo-judicial-confirmado`
+Atualizado em 09/12/2026 · branch `main` (tudo da sessão já mergeado e no ar)
 
-## 09/12/2026: PRs 2, 3+4 e contraste (abertos; o André faz os merges)
+## Onde paramos (09/12/2026)
 
-- **#80** `fix/emendas-e-busca-celular`: o valor das emendas passa a se chamar "valor dos planos" de emendas Pix, e a busca deixa de rolar a 320 px (também na página inicial).
-- **#81** `fix/contraste-marca-texto-escuro`:
-  - o marca-texto do tema escuro vira âmbar `#846612`; o texto claro sobre o amarelo dava 1,2:1;
-  - a versão pequena da marca vai para o favicon (`docs/marca/`, `MARCA.md`);
-  - o board Main da prancha também foi atualizado.
-- **#82** `fix/vinculo-judicial-confirmado`, empilhado sobre o #79:
-  - processo só aparece se uma parte tiver o CPF do parlamentar; migração `a7c1e9d3f5b2` (`vinculo_status`, `papel`);
-  - em produção eram 6.658 processos, 0 com polo e 0 parlamentares com CPF, então a seção de processos fica vazia, com explicação (decisão: "ocultar e explicar").
+A sessão de 09/12/2026 partiu do relatório "Clareza no Voto: pesquisa de melhorias". Os PRs #79, #80, #81 e #82
+foram mergeados, e o Railway publicou o backend e o front. Conferi no ar o site, a API e a migração.
 
-- [ ] Depois do merge do #79: conferir se o #82 passou a apontar para a `main`.
-- [ ] Depois dos merges: atualizar no README a contagem do Playwright (8: 4 cenários, no desktop e no celular).
-- [ ] Decidir se apaga o acervo de processos `sem_partes` (com cópia antes) ou se só deixa oculto.
-- [ ] Processos: achar uma fonte com as partes (o CPF dos parlamentares também está vazio, então `politicos.cpf` precisa ser preenchido).
-- [ ] PR 5: objeto votado e link oficial; filtros do ranking na URL; mediana separando ausente de zero.
-- [ ] PR 6: pilotos de execução financeira e de cobertura municipal.
+| PR | O que entrou |
+|---|---|
+| #79 | Falha de consulta não vira "nenhum registro": ética e processos, votações e impacto mostram "Tentar novamente" (`falha-consulta.tsx`, `lib/consulta.ts`). |
+| #80 | O valor das emendas passa a se chamar "valor dos planos" de emendas Pix, com a nota "O pagamento não é apurado" e o rateio estimado. A busca e a página inicial não rolam de lado a 320 px. |
+| #81 | O marca-texto do tema escuro vira âmbar `#846612`; o texto claro sobre o amarelo dava 1,2:1. Logo nova, colchetes de revisão (`docs/marca/MARCA.md`): favicon, ícone da Apple, og-image, cabeçalho, rodapé e todos os boards da prancha. |
+| #82 | Processo só aparece com o CPF do parlamentar numa parte (`classificar_vinculo`, migração `a7c1e9d3f5b2`). Os 6.658 antigos ficaram `sem_partes`, ocultos e não apagados. Ficha, indicador e ranking de processos estão vazios, com explicação. O selo mostra o papel da fonte, nunca "Réu". |
+
+**Decisões**
+- **Processos:** ocultar e explicar. A busca antiga ligava por trecho de nome, e a base pública do DataJud não traz as partes.
+- **Acervo:** fica oculto até existir uma fonte com as partes; só então apagar, com cópia antes.
+- **Logo:** colchetes. Foi a escolha do frontend sênior da banca, numa consulta, depois de 12 sementes e 3 conceitos testados.
+
+**Pendências.** Estão no Tico com a etiqueta "clareza"; o número entre parênteses é o id. Marcar como feita no Tico ao concluir.
+- [ ] (64) Processos: achar uma fonte com as partes do processo e preencher `politicos.cpf`, que está vazio nos 594 deputados e senadores.
+- [ ] (65) Apagar os 6.658 processos `sem_partes`, com cópia em JSON antes. Só depois do item 64.
+- [ ] (66) PR 5: objeto votado e link da deliberação oficial nas votações.
+- [ ] (67) PR 5: filtros do ranking no endereço da página.
+- [ ] (68) PR 5: mediana separando ausente de zero.
+- [ ] (69) PR 6: pilotos de execução financeira e de cobertura municipal.
+- [ ] Logo: busca de anterioridade no WIPO e no INPI (ver `docs/marca/MARCA.md`).
+- [x] (62) Contagem do Playwright no README (8 testes) — feito neste commit.
+
+**Para retomar**
+- **Contar em produção (só leitura):** `railway ssh --service Backend -- "python -c ..."`. O nome do serviço é `Backend`, não `clareza-no-voto-api`.
+- **Testes locais:** `cd backend && python -m pytest -q`. Duas falhas são só do ambiente local (falta o `pytest-httpx`; `redis-py` antigo); no CI passam.
+- **Front:** `cd frontend && npx vitest run && npx playwright test`.
+- **Merge:** a `main` exige a branch em dia com ela (`gh pr update-branch N`, esperar o CI, depois `gh pr merge N --merge`).
 
 ## 09/12/2026: pesquisa de melhorias, PR 1 (erro não é ausência)
 
@@ -30,10 +45,10 @@ Relatório "Clareza no Voto: pesquisa de melhorias" (09/12/2026) propôs seis PR
 - Votações: erro na página 2 não mostra os votos da página 1 sob "2 de N"; trocar de parlamentar não mostra os
   votos do anterior enquanto carrega (e volta para a página 1).
 - Testes: as nove combinações ética × processos, troca de parlamentar, erro de paginação e as falhas do impacto.
-- [ ] PR 3 + 4 (baixo esforço): mesmo nome para o valor das emendas no README, ficha e ranking ("Valor dos planos
+- [x] PR 3 + 4 (baixo esforço, #80): mesmo nome para o valor das emendas no README, ficha e ranking ("Valor dos planos
   de transferências especiais", "O pagamento não é apurado neste indicador", rateio estimado entre áreas) e
   `min-w-0` no contêiner do campo da busca (320 e 360 px sem rolagem horizontal).
-- [ ] PR 2 (alto): vínculo judicial só com identidade confirmada (coletor aceita trecho de nome e resultado sem
+- [x] PR 2 (alto, #82): vínculo judicial só com identidade confirmada (coletor aceita trecho de nome e resultado sem
   polo); "Réu" vira o papel que a fonte descreve; revisar o acervo.
 - [ ] PR 5: objeto votado e link da deliberação oficial; filtros do ranking na URL; mediana separando ausente de zero.
 - [ ] PR 6: pilotos de execução financeira e cobertura municipal.
