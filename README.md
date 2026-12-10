@@ -171,7 +171,7 @@ Quantos testes existem hoje (contagem de 08/12/2026 no CI da main, tirada dos pr
 | --- | --- | --- |
 | Back-end (pytest) | 318, em 39 arquivos | `cd backend && python -m pytest --collect-only -q` |
 | Front-end (Vitest) | 45, em 10 arquivos | `cd frontend && npx vitest list` |
-| Smoke (Playwright) | 4 (2 cenários, no desktop e no celular) | `cd frontend && npx playwright test --list` |
+| Smoke (Playwright) | 8 (4 cenários, no desktop e no celular) | `cd frontend && npx playwright test --list` |
 
 Dois testes do back-end precisam de um Redis (`TEST_REDIS_URL=redis://...`); sem ele, aparecem como pulados. No CI
 eles rodam, e com o Redis ligado os testes de login também usam o limite guardado no Redis.
