@@ -56,7 +56,7 @@ async def sync_chunk(pool: asyncpg.Pool, client: httpx.AsyncClient, data_inicio:
         raw_votacoes = await fetch_votacoes(client, data_inicio, data_fim)
     except httpx.HTTPError as e:
         print(f"  API error fetching votacoes: {e}")
-        return 0
+        raise  # o main põe o intervalo em "Failed ranges"; devolver 0 dizia "OK - 0"
 
     if not raw_votacoes:
         return 0
@@ -67,6 +67,7 @@ async def sync_chunk(pool: asyncpg.Pool, client: httpx.AsyncClient, data_inicio:
         politico_map = {row["id_externo_camara"]: row["id"] for row in rows}
 
     count = 0
+    sem_votos: list[str] = []
     for raw in raw_votacoes:
         # Parse votacao
         proposicao_id = str(raw["proposicao"]["id"]) if raw.get("proposicao") and raw["proposicao"].get("id") else None
@@ -76,27 +77,40 @@ async def sync_chunk(pool: asyncpg.Pool, client: httpx.AsyncClient, data_inicio:
         votacao_date = date.fromisoformat(data_str.split("T")[0])
         descricao = raw.get("descricao")
         resultado = str(raw["aprovacao"]) if raw.get("aprovacao") is not None else None
-        votacao_ext_id = str(raw.get("id", ""))
+        if not raw.get("id"):
+            continue
+        votacao_ext_id = str(raw["id"])
 
         async with pool.acquire() as conn:
-            # Check if votacao exists
-            existing = await conn.fetchrow(
-                "SELECT id FROM votacoes WHERE descricao = $1 AND data = $2 AND casa = $3",
-                descricao, votacao_date, "camara"
-            )
+            # A votação é identificada pelo id da Câmara: no mesmo dia há votações distintas com a mesma descrição
+            existing = await conn.fetchrow("SELECT id FROM votacoes WHERE id_externo = $1", votacao_ext_id)
+            if not existing:
+                # Linha antiga, gravada antes de existir id_externo: adota pela descrição uma vez, como o job
+                existing = await conn.fetchrow(
+                    "SELECT id FROM votacoes WHERE id_externo IS NULL AND descricao IS NOT DISTINCT FROM $1"
+                    " AND data = $2 AND casa = $3 ORDER BY id LIMIT 1",
+                    descricao, votacao_date, "camara"
+                )
+                if existing:
+                    await conn.execute("UPDATE votacoes SET id_externo = $1 WHERE id = $2",
+                                       votacao_ext_id, existing["id"])
 
             if existing:
                 votacao_id = existing["id"]
             else:
                 votacao_id = await conn.fetchval(
-                    "INSERT INTO votacoes (proposicao_id, data, descricao, resultado, casa) VALUES ($1, $2, $3, $4, $5) RETURNING id",
-                    proposicao_id, votacao_date, descricao, resultado, "camara"
+                    "INSERT INTO votacoes (id_externo, proposicao_id, data, descricao, resultado, casa)"
+                    " VALUES ($1, $2, $3, $4, $5, $6)"
+                    " ON CONFLICT (id_externo) DO UPDATE SET id_externo = EXCLUDED.id_externo RETURNING id",
+                    votacao_ext_id, proposicao_id, votacao_date, descricao, resultado, "camara"
                 )
 
             # Fetch individual votes
             try:
                 votos = await fetch_votos(client, votacao_ext_id)
-            except httpx.HTTPError:
+            except httpx.HTTPError as e:
+                print(f"  Votos da votação {votacao_ext_id} não baixados: {e}")
+                sem_votos.append(votacao_ext_id)
                 continue
 
             for voto_raw in votos:
@@ -118,6 +132,10 @@ async def sync_chunk(pool: asyncpg.Pool, client: httpx.AsyncClient, data_inicio:
 
         count += 1
 
+    if sem_votos:
+        # As outras votações do bloco já foram gravadas; o erro põe o intervalo em "Failed ranges"
+        # para rodar de novo (a votação já existe e só os votos que faltam entram)
+        raise RuntimeError(f"{count} votações gravadas, mas sem votos: {', '.join(sem_votos)}")
     return count
 
 

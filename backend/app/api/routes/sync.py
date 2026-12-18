@@ -1,4 +1,5 @@
 import logging
+from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
@@ -90,11 +91,16 @@ async def sync_presenca_now(dias: int | None = Dias, admin: Usuario = Depends(ge
 
 @router.post("/gastos-senado")
 async def sync_gastos_senado_now(
-    ano: int = Query(None, description="Year (default: current year)"),
+    ano: int | None = Query(None, ge=2008, description="Ano (padrão: ano atual; a CEAPS começa em 2008)"),
     admin: Usuario = Depends(get_admin_user),
 ):
     """Sync CEAPS expenses for senators from bulk CSV files."""
     from app.workers.sync_gastos_senado import _sync_gastos_senado
+    # Sem ano, a função receberia None e consultaria a URL .../despesas_ceaps/None
+    if ano is None:
+        ano = date.today().year
+    elif ano > date.today().year:
+        raise HTTPException(status_code=422, detail="Ano no futuro")
     try:
         count = await _sync_gastos_senado(ano=ano)
         return {"message": f"Gastos Senado sincronizados: {count} novos registros"}

@@ -7,6 +7,7 @@ import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { FeedItem, type FeedEntry } from "@/components/feed-item";
 import { EmptyState } from "@/components/empty-state";
+import { FalhaConsulta } from "@/components/falha-consulta";
 import { Skeleton } from "@/components/skeleton";
 import { useAuth } from "@/lib/auth";
 import { fetchFeed } from "@/lib/api";
@@ -52,6 +53,9 @@ export default function FeedPage() {
   const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(true);
   const [carregandoMais, setCarregandoMais] = useState(false);
+  // Falha não é ausência: sem resposta da API não dá para dizer que a pessoa não segue ninguém
+  const [erro, setErro] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
 
   // Só decide mandar para o login depois de ler a sessão guardada no navegador
   useEffect(() => {
@@ -65,9 +69,18 @@ export default function FeedPage() {
         setItems(data);
         setHasMore(data.length >= POR_PAGINA);
       })
-      .catch(() => setItems([]))
+      .catch(() => {
+        setItems([]);
+        setErro(true);
+      })
       .finally(() => setLoading(false));
-  }, [token]);
+  }, [token, tentativa]);
+
+  function tentarDeNovo() {
+    setErro(false);
+    setLoading(true);
+    setTentativa((t) => t + 1);
+  }
 
   async function loadMore() {
     if (!token) return;
@@ -100,6 +113,11 @@ export default function FeedPage() {
         <div className="mt-8" aria-live="polite">
           {loading ? (
             <ListaCarregando />
+          ) : erro ? (
+            <FalhaConsulta
+              texto="O feed não respondeu. Isso não quer dizer que você não acompanhe ninguém."
+              onTentar={tentarDeNovo}
+            />
           ) : items.length === 0 ? (
             <EmptyState
               icon={Search}

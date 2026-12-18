@@ -62,6 +62,22 @@ async def fetch_eventos(client: httpx.AsyncClient, data_inicio: str, data_fim: s
     return all_eventos
 
 
+async def fetch_deputados_em_exercicio(client: httpx.AsyncClient, dia: date) -> set[str]:
+    """Ids (Câmara) dos deputados em exercício no dia, como no job do backend. Lista vazia é erro."""
+    params = {"dataInicio": dia.isoformat(), "dataFim": dia.isoformat(), "itens": 1000, "pagina": 1}
+    ids: set[str] = set()
+    while True:
+        data = (await api_get(client, f"{CAMARA_API}/deputados", params=params)).json()
+        ids.update(str(d["id"]) for d in data.get("dados", []) if d.get("id"))
+        links = {link["rel"]: link["href"] for link in data.get("links", [])}
+        if "next" not in links:
+            break
+        params["pagina"] += 1
+    if not ids:
+        raise RuntimeError(f"A Câmara não listou deputados em exercício em {dia}")
+    return ids
+
+
 async def main():
     pool = await asyncpg.create_pool(DB_URL, min_size=2, max_size=5)
     client = httpx.AsyncClient(timeout=30.0)
@@ -86,6 +102,7 @@ async def main():
     print(f"  Fetched {len(eventos)} plenary events (Sessão Deliberativa)")
 
     total = 0
+    em_exercicio: dict[date, set[str]] = {}
     for i, evento in enumerate(tqdm(eventos, desc="Presença", unit="evt")):
         evento_id = evento.get("id")
         data_str = evento.get("dataHoraInicio", "")
@@ -108,9 +125,20 @@ async def main():
 
         presentes_ext = {str(d.get("id", "")) for d in presentes_raw if d.get("id")}
 
+        # Falta só para quem estava em exercício no dia (licenciados não); sem a lista, pula a sessão
+        if evento_date not in em_exercicio:
+            try:
+                em_exercicio[evento_date] = await fetch_deputados_em_exercicio(client, evento_date)
+            except (httpx.HTTPError, RuntimeError) as e:
+                tqdm.write(f"  Sem lista de exercício em {evento_date}; event {evento_id} pulado: {e}")
+                continue
+        esperados = em_exercicio[evento_date] | presentes_ext
+
         # Build batch insert
         batch = []
         for ext_id, politico_id in politico_map.items():
+            if ext_id not in esperados:
+                continue
             key = (sessao_id, politico_id)
             if key in existing_keys:
                 continue

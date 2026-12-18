@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from collections import Counter
 from datetime import date, datetime
 
 import httpx
@@ -66,8 +67,8 @@ async def _sync_gastos_senado(ano: int = 2024) -> int:
     async with httpx.AsyncClient(follow_redirects=True, timeout=60) as client:
         response = await client.get(url)
         if response.status_code != 200:
-            logger.error("Failed to fetch CEAPS data: %d", response.status_code)
-            return 0
+            # Erro, não 0: devolver 0 fazia o passo contar como ok e o buraco nos dados passar despercebido
+            raise RuntimeError(f"CEAPS {ano}: a API do Senado respondeu HTTP {response.status_code}")
         records = response.json()
 
     logger.info("Fetched %d CEAPS records for %d", len(records), ano)
@@ -80,11 +81,12 @@ async def _sync_gastos_senado(ano: int = 2024) -> int:
             .join(Politico, Politico.id == Gasto.politico_id)
             .where(Politico.cargo_atual == "senador")
         )
-        # chave -> (id, ano de competência gravado); id None = inserida nesta carga
-        existing: dict[tuple, tuple[int | None, int | None]] = {
-            (r[0], str(r[1]), round(float(r[2]), 2), (r[3] or "")[:50]): (r[4], r[5])
-            for r in existing_result.all()
-        }
+        # chave -> linhas gravadas com ela: (id, ano de competência gravado). Despesas idênticas são reais
+        # (dois táxis iguais no mesmo dia): a n-ésima da carga corresponde à n-ésima gravada, como na ADR 005.
+        existing: dict[tuple, list[tuple[int, int | None]]] = {}
+        for r in existing_result.all():
+            existing.setdefault((r[0], str(r[1]), round(float(r[2]), 2), (r[3] or "")[:50]), []).append((r[4], r[5]))
+    vistos: Counter[tuple] = Counter()
 
     count = 0
     batch = []
@@ -116,9 +118,12 @@ async def _sync_gastos_senado(ano: int = 2024) -> int:
 
             fornecedor = (rec.get("fornecedor") or "")[:255]
             dedup_key = (politico_id, str(data), round(float(valor), 2), fornecedor[:50])
-            if dedup_key in existing:
-                gasto_id, gravado = existing[dedup_key]
-                if gasto_id is not None and gravado is None:
+            ocorrencia = vistos[dedup_key]
+            vistos[dedup_key] += 1
+            gravadas = existing.get(dedup_key, [])
+            if ocorrencia < len(gravadas):
+                gasto_id, gravado = gravadas[ocorrencia]
+                if gravado is None:
                     competencias[gasto_id] = ano_comp
                 continue
 
@@ -131,7 +136,6 @@ async def _sync_gastos_senado(ano: int = 2024) -> int:
                 documento_url=None,
                 ano_competencia=ano_comp,
             ))
-            existing[dedup_key] = (None, ano_comp)
             count += 1
 
             if len(batch) >= 500:

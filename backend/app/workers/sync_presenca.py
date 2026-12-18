@@ -14,6 +14,8 @@ logger = logging.getLogger(__name__)
 PLENARY_EVENT_TYPES = [110, 112]
 # Só conta o Plenário: reuniões de comissão contavam como falta para todos os não membros
 SIGLA_PLENARIO = "PLEN"
+# Presenças do Senado ("senado-<código>"): quem tem id da Câmara e do Senado não pode perdê-las nas limpezas da Câmara
+SESSAO_SENADO = "senado-%"
 
 
 def _eh_sessao_do_plenario(evento: dict) -> bool:
@@ -112,7 +114,7 @@ async def _sync_presenca_camara(
         eventos = await fetch_eventos_plenario(start.isoformat(), end.isoformat())
     except httpx.HTTPError as e:
         logger.error("Failed to fetch eventos: %s", e)
-        return 0
+        raise  # sem a lista não há o que gravar; o passo precisa aparecer com erro, não "0 novos"
 
     logger.info("Fetched %d plenary events", len(eventos))
 
@@ -215,7 +217,8 @@ async def _limpar_faltas_fora_exercicio(data_inicio: str, data_fim: str) -> int:
         dias = [d for (d,) in (await db.execute(
             select(distinct(Presenca.data))
             .where(Presenca.data >= inicio, Presenca.data <= fim,
-                   Presenca.politico_id.in_(list(deputados.values())))
+                   Presenca.politico_id.in_(list(deputados.values())),
+                   Presenca.sessao_id.notlike(SESSAO_SENADO))
             .order_by(Presenca.data)
         )).all()]
 
@@ -230,6 +233,7 @@ async def _limpar_faltas_fora_exercicio(data_inicio: str, data_fim: str) -> int:
                         Presenca.data == dia,
                         Presenca.presente.is_(False),
                         Presenca.politico_id.in_(fora[i:i + 500]),
+                        Presenca.sessao_id.notlike(SESSAO_SENADO),
                     )
                 )
                 apagadas += r.rowcount or 0
@@ -260,6 +264,7 @@ async def _limpar_sessoes_fora_plenario(data_inicio: str, data_fim: str) -> int:
                 Presenca.data <= date.fromisoformat(data_fim),
                 Presenca.politico_id.in_(deputados),
                 Presenca.sessao_id.not_in(plenario),
+                Presenca.sessao_id.notlike(SESSAO_SENADO),
             )
         )
         await db.commit()

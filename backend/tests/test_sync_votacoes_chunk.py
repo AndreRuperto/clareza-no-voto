@@ -121,3 +121,29 @@ async def test_voto_sem_tipo_e_ignorado_sem_quebrar_o_bloco(api):
     api["votos"] = {"A": [_voto(100), {"deputado_": {"id": 101}, "tipoVoto": None}]}
     assert await sv._sync_votacoes_chunk("2026-09-01", "2026-09-30") == 1
     assert await _contar(VotoPolitico) == 1
+
+
+async def test_falha_ao_listar_votacoes_levanta_erro(api, monkeypatch):
+    # devolver 0 fazia o passo do job "camara" terminar "sucesso" sem dado novo
+    import httpx
+
+    async def fora_do_ar(ini, fim):
+        raise httpx.ReadTimeout("timeout")
+
+    monkeypatch.setattr(sv, "fetch_votacoes_camara", fora_do_ar)
+    with pytest.raises(httpx.ReadTimeout):
+        await sv._sync_votacoes_chunk("2026-09-01", "2026-09-30")
+
+
+async def test_falha_ao_listar_eventos_da_presenca_levanta_erro(monkeypatch):
+    import httpx
+
+    import app.workers.sync_presenca as sp
+
+    async def fora_do_ar(ini, fim):
+        raise httpx.ReadTimeout("timeout")
+
+    monkeypatch.setattr(sp, "fetch_eventos_plenario", fora_do_ar)
+    monkeypatch.setattr("app.core.database.async_session", TestAsyncSession)
+    with pytest.raises(httpx.ReadTimeout):
+        await sp._sync_presenca_camara("2026-09-01", "2026-09-30")

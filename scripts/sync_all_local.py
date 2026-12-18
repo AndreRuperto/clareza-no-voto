@@ -11,6 +11,7 @@ import os
 import asyncio
 import sys
 import re
+import unicodedata
 import httpx
 import asyncpg
 from datetime import date, timedelta
@@ -229,19 +230,31 @@ async def sync_votacoes(pool: asyncpg.Pool, client: httpx.AsyncClient) -> int:
             votacao_date = date.fromisoformat(data_str.split("T")[0])
             descricao = raw.get("descricao")
             resultado = str(raw["aprovacao"]) if raw.get("aprovacao") is not None else None
-            votacao_ext_id = str(raw.get("id", ""))
+            if not raw.get("id"):
+                continue
+            votacao_ext_id = str(raw["id"])
 
             async with pool.acquire() as conn:
-                existing = await conn.fetchrow(
-                    "SELECT id FROM votacoes WHERE descricao = $1 AND data = $2 AND casa = $3",
-                    descricao, votacao_date, "camara",
-                )
+                # A votação é identificada pelo id da Câmara: no mesmo dia há votações distintas com a mesma descrição
+                existing = await conn.fetchrow("SELECT id FROM votacoes WHERE id_externo = $1", votacao_ext_id)
+                if not existing:
+                    # Linha antiga, gravada antes de existir id_externo: adota pela descrição uma vez, como o job
+                    existing = await conn.fetchrow(
+                        "SELECT id FROM votacoes WHERE id_externo IS NULL AND descricao IS NOT DISTINCT FROM $1"
+                        " AND data = $2 AND casa = $3 ORDER BY id LIMIT 1",
+                        descricao, votacao_date, "camara",
+                    )
+                    if existing:
+                        await conn.execute("UPDATE votacoes SET id_externo = $1 WHERE id = $2",
+                                           votacao_ext_id, existing["id"])
                 if existing:
                     votacao_id = existing["id"]
                 else:
                     votacao_id = await conn.fetchval(
-                        "INSERT INTO votacoes (proposicao_id, data, descricao, resultado, casa) VALUES ($1,$2,$3,$4,$5) RETURNING id",
-                        proposicao_id, votacao_date, descricao, resultado, "camara",
+                        "INSERT INTO votacoes (id_externo, proposicao_id, data, descricao, resultado, casa)"
+                        " VALUES ($1,$2,$3,$4,$5,$6)"
+                        " ON CONFLICT (id_externo) DO UPDATE SET id_externo = EXCLUDED.id_externo RETURNING id",
+                        votacao_ext_id, proposicao_id, votacao_date, descricao, resultado, "camara",
                     )
 
                 try:
@@ -283,10 +296,11 @@ async def sync_gastos(pool: asyncpg.Pool, client: httpx.AsyncClient) -> int:
         rows = await conn.fetch(
             "SELECT id, id_externo_camara FROM politicos WHERE cargo_atual='deputado' AND id_externo_camara IS NOT NULL ORDER BY id"
         )
-        # Load existing gastos keys to avoid duplicates
+        # Load existing gastos keys to avoid duplicates. A consulta do ano corrente traz notas datadas
+        # no ano anterior (dezembro reembolsado em janeiro): as chaves dele também precisam estar aqui.
         existing_rows = await conn.fetch(
-            "SELECT politico_id, data, valor, cnpj_fornecedor FROM gastos WHERE EXTRACT(YEAR FROM data) = $1",
-            current_year,
+            "SELECT politico_id, data, valor, cnpj_fornecedor FROM gastos WHERE data >= $1",
+            date(current_year - 1, 1, 1),
         )
         existing_keys = {
             (r["politico_id"], r["data"], float(r["valor"]), r["cnpj_fornecedor"])
@@ -340,6 +354,10 @@ def _normalize_name(name: str) -> str:
     return re.sub(r"\s+", " ", name.strip().upper())
 
 
+def _sem_acento(texto: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKD", texto) if not unicodedata.combining(c))
+
+
 def _extract_tipo(ementa: str) -> str:
     e = ementa.lower()
     if "condenação" in e:
@@ -357,9 +375,23 @@ def _map_status(situacao: str | None) -> str:
     s = situacao.lower()
     if "arquiv" in s or "devolvid" in s:
         return "arquivado"
-    if "aprovad" in s:
-        return "condenado"
+    # "aprovad" não quer dizer condenação ("parecer aprovado" pode ser pelo arquivamento):
+    # "condenado" só por decisão explícita, conferida à mão
     return "em_andamento"
+
+
+def _casar_deputado(deputy_name: str, politico_map: dict[str, int]) -> tuple[int | None, int]:
+    """Nome exato, ou trecho com palavras inteiras e um único candidato (como o job do backend).
+
+    Devolve (politico_id ou None, quantos candidatos o trecho teve). Com 0 ou 2 ou mais, não liga.
+    """
+    if deputy_name in politico_map:
+        return politico_map[deputy_name], 1
+    candidatos = {
+        pid for db_name, pid in politico_map.items()
+        if f" {deputy_name} " in f" {db_name} " or f" {db_name} " in f" {deputy_name} "
+    }
+    return (candidatos.pop() if len(candidatos) == 1 else None), len(candidatos)
 
 
 async def sync_etica(pool: asyncpg.Pool, client: httpx.AsyncClient) -> int:
@@ -388,13 +420,9 @@ async def sync_etica(pool: asyncpg.Pool, client: httpx.AsyncClient) -> int:
             continue
         deputy_name = _normalize_name(match.group(1))
 
-        politico_id = politico_map.get(deputy_name)
+        politico_id, candidatos = _casar_deputado(deputy_name, politico_map)
         if not politico_id:
-            for db_name, pid in politico_map.items():
-                if deputy_name in db_name or db_name in deputy_name:
-                    politico_id = pid
-                    break
-        if not politico_id:
+            tqdm.write(f"  ⚠ Ética REP {rep_id}: '{deputy_name}' com {candidatos} candidato(s); não gravada, revisar")
             continue
 
         try:
@@ -434,6 +462,17 @@ async def sync_etica(pool: asyncpg.Pool, client: httpx.AsyncClient) -> int:
 
 # ── 6. Presença Câmara ──────────────────────────────────────────────────────
 
+async def _deputados_em_exercicio(client: httpx.AsyncClient, dia: date) -> set[str]:
+    """Ids (Câmara) dos deputados em exercício no dia, como no job do backend. Lista vazia é erro."""
+    dados = await paginate_camara(client, f"{CAMARA_API}/deputados", {
+        "dataInicio": dia.isoformat(), "dataFim": dia.isoformat(), "itens": 1000,
+    })
+    ids = {str(d["id"]) for d in dados if d.get("id")}
+    if not ids:
+        raise RuntimeError(f"A Câmara não listou deputados em exercício em {dia}")
+    return ids
+
+
 async def _sync_presenca_range(
     pool: asyncpg.Pool, client: httpx.AsyncClient, start: date, end: date, desc: str
 ) -> int:
@@ -455,6 +494,7 @@ async def _sync_presenca_range(
     })
 
     total = 0
+    em_exercicio: dict[date, set[str]] = {}
     for evento in tqdm(all_eventos, desc=desc, unit="evt"):
         evento_id = evento.get("id")
         data_str = evento.get("dataHoraInicio", "")
@@ -475,8 +515,19 @@ async def _sync_presenca_range(
 
         presentes_ext = {str(d.get("id", "")) for d in presentes_raw if d.get("id")}
 
+        # Falta só para quem estava em exercício no dia (licenciados não); sem a lista, pula a sessão
+        if evento_date not in em_exercicio:
+            try:
+                em_exercicio[evento_date] = await _deputados_em_exercicio(client, evento_date)
+            except (httpx.HTTPError, RuntimeError) as e:
+                tqdm.write(f"  ⚠ Sem lista de exercício em {evento_date}; sessão {evento_id} pulada: {e}")
+                continue
+        esperados = em_exercicio[evento_date] | presentes_ext
+
         batch = []
         for ext_id, politico_id in politico_map.items():
+            if ext_id not in esperados:
+                continue
             key = (sessao_id, politico_id)
             if key in existing_keys:
                 continue
@@ -547,8 +598,10 @@ async def sync_presenca_senado(pool: asyncpg.Pool, client: httpx.AsyncClient) ->
             pass
         await asyncio.sleep(1)
 
-    total = 0
-    for votacao in tqdm(all_votacoes, desc="Presença Senado (save)", unit="vot"):
+    # Uma sessão tem várias votações: presente é quem votou em qualquer uma delas.
+    # Agrupa antes de gravar; gravar na primeira votação dava falta a quem só votou nas seguintes.
+    sessoes: dict[str, tuple[date, set[str]]] = {}
+    for votacao in all_votacoes:
         sessao = votacao.get("SessaoPlenaria", {})
         data_str = sessao.get("DataSessao", "")
         if not data_str:
@@ -576,8 +629,10 @@ async def sync_presenca_senado(pool: asyncpg.Pool, client: httpx.AsyncClient) ->
             cod = str(v.get("IdentificacaoParlamentar", {}).get("CodigoParlamentar", ""))
             if cod:
                 presentes_codigos.add(cod)
+        sessoes.setdefault(sessao_id, (sessao_date, set()))[1].update(presentes_codigos)
 
-        # Build batch
+    total = 0
+    for sessao_id, (sessao_date, presentes_codigos) in tqdm(sessoes.items(), desc="Presença Senado (save)", unit="sessão"):
         batch = []
         for ext_id, politico_id in politico_map.items():
             key = (sessao_id, politico_id)
@@ -666,21 +721,17 @@ def _map_cargo(cargo_atual: str) -> str | None:
 
 
 def _match_nome(nome_db: str, candidatos: list[dict]) -> dict | None:
+    """Candidato com nome de urna ou nome completo igual ao do banco.
+
+    A lista já vem da UF do parlamentar. Trecho de nome não vale: "ANA" casava com "ANA PAULA LIMA"
+    e punha receitas e bens de outra pessoa na ficha.
+    """
     nome_norm = _normalize_name(nome_db)
     for c in candidatos:
         if _normalize_name(c.get("nomeUrna") or "") == nome_norm:
             return c
     for c in candidatos:
         if _normalize_name(c.get("nomeCompleto") or "") == nome_norm:
-            return c
-    for c in candidatos:
-        urna = _normalize_name(c.get("nomeUrna") or "")
-        completo = _normalize_name(c.get("nomeCompleto") or "")
-        if nome_norm in urna or nome_norm in completo:
-            return c
-    for c in candidatos:
-        urna = _normalize_name(c.get("nomeUrna") or "")
-        if urna and urna in nome_norm:
             return c
     return None
 
@@ -809,10 +860,9 @@ async def sync_emendas(pool: asyncpg.Pool, client: httpx.AsyncClient) -> int:
                     nome_parlamentar = raw.get("nome_parlamentar_emenda_plano_acao", "")
                     if not nome_parlamentar:
                         continue
-                    nome_parts = _normalize_name(nome).split()
-                    parlamentar_parts = _normalize_name(nome_parlamentar).split()
-                    sobrenome = nome_parts[-1] if nome_parts else ""
-                    if sobrenome not in parlamentar_parts:
+                    # O ilike traz qualquer nome que contenha o do banco ("ERIKA" traz ERIKA KOKAY e ERIKA HILTON):
+                    # só liga com o nome inteiro igual (sem acento); na dúvida, não grava
+                    if _sem_acento(_normalize_name(nome_parlamentar)) != _sem_acento(_normalize_name(nome)):
                         continue
 
                     async with pool.acquire() as conn:

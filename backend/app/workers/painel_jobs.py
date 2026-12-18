@@ -12,7 +12,8 @@ try:
         @celery_app.task(name="app.workers.painel_jobs.executar_job")
         def executar_job(execucao_id: int, chave: str, dias: int | None = None):
             from app.services.sync_jobs import executar
-            return asyncio.run(executar(execucao_id, chave, dias, executor="celery"))["registros"]
+            r = asyncio.run(executar(execucao_id, chave, dias, executor="celery"))
+            return r and r["registros"]  # None: a execução já não estava na fila
 
         @celery_app.task(name="app.workers.painel_jobs.rotina_se_devida")
         def rotina_se_devida():

@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { fetchFinanciamento } from "@/lib/api";
+import { consultar } from "@/lib/consulta";
+import { FalhaConsulta } from "@/components/falha-consulta";
 import { Banknote, ExternalLink } from "lucide-react";
 import { nomeCargo } from "@/lib/cargos";
 
@@ -125,24 +127,39 @@ function RevenueBar({ data }: { data: FinanciamentoCampanha }) {
 
 export function TabFinanciamento({ politicoId }: { politicoId: number }) {
   const [data, setData] = useState<FinanciamentoCampanha[]>([]);
-  // Carregando enquanto a última resposta não for a deste político
-  const [carregado, setCarregado] = useState<number | null>(null);
-  const loading = carregado !== politicoId;
+  // Falha não é ausência: guarda se a consulta respondeu
+  const [ok, setOk] = useState(true);
+  const [tentativa, setTentativa] = useState(0);
+  // Carregando enquanto a última resposta não for a deste político (e desta tentativa)
+  const chave = `${politicoId}:${tentativa}`;
+  const [carregado, setCarregado] = useState<string | null>(null);
+  const loading = carregado !== chave;
 
   useEffect(() => {
     let ativo = true;
-    fetchFinanciamento(politicoId)
-      .then((d) => { if (ativo) setData(d); })
-      .catch(() => {})
-      .finally(() => { if (ativo) setCarregado(politicoId); });
+    const atual = `${politicoId}:${tentativa}`;
+    consultar<FinanciamentoCampanha[]>(fetchFinanciamento(politicoId)).then((r) => {
+      if (!ativo) return;
+      setOk(r.ok);
+      setData(r.ok ? r.dados : []);
+      setCarregado(atual);
+    });
     return () => { ativo = false; };
-  }, [politicoId]);
+  }, [politicoId, tentativa]);
 
   if (loading)
     return (
       <div className="py-12 text-center text-muted-foreground animate-pulse-soft">
         Carregando financiamento de campanha...
       </div>
+    );
+
+  if (!ok)
+    return (
+      <FalhaConsulta
+        texto="Os dados de financiamento de campanha não responderam. Isso não quer dizer que não haja registros."
+        onTentar={() => setTentativa((t) => t + 1)}
+      />
     );
 
   if (data.length === 0)

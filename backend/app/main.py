@@ -72,8 +72,10 @@ async def registrar_sincronizacao_manual(request, call_next):
 
     inicio = datetime.now(UTC)
     response = await call_next(request)
-    # 202: a rota enfileirou no painel, que já registra a execução; 409: já havia uma rodando
-    if response.status_code not in (202, 401, 403, 409):
+    # 202: a rota enfileirou no painel, que já registra a execução; 409: já havia uma rodando.
+    # Sem rota casada (404), método errado (405) ou parâmetro inválido (422) não houve execução, e o pedido
+    # pode ser anônimo: gravar daria a qualquer um um jeito de encher a tabela com o source que quisesse.
+    if "endpoint" in request.scope and response.status_code not in (202, 401, 403, 404, 405, 409, 422):
         try:
             await registrar_execucao(
                 source=request.url.path.removeprefix("/sync/"),

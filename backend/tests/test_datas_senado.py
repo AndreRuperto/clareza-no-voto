@@ -85,6 +85,54 @@ async def test_carga_do_senado_guarda_e_completa_o_ano_informado(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_despesas_iguais_no_mesmo_dia_contam_separadas(monkeypatch):
+    import app.core.database as database
+    from app.workers import sync_gastos_senado as carga
+
+    async with TestAsyncSession() as db:
+        sen = Politico(nome="Taxi Teste", cargo_atual="senador", id_externo_senado="98")
+        db.add(sen)
+        await db.flush()
+        # um dos três táxis já estava gravado de uma carga anterior
+        db.add(Gasto(politico_id=sen.id, data=date(2025, 5, 2), valor=50.0, fornecedor="TAXI", categoria="Táxi",
+                     ano_competencia=2025))
+        await db.commit()
+        sen_id = sen.id
+
+    taxi = {"codSenador": 98, "nomeSenador": "TAXI TESTE", "data": "2025-05-02", "ano": 2025, "mes": 5,
+            "fornecedor": "TAXI", "valorReembolsado": 50, "tipoDespesa": "Táxi"}
+    _Cliente.dados = [dict(taxi), dict(taxi), dict(taxi)]
+    monkeypatch.setattr(carga.httpx, "AsyncClient", _Cliente)
+    monkeypatch.setattr(database, "async_session", TestAsyncSession)
+
+    assert await carga._sync_gastos_senado(ano=2025) == 2
+    # rodar de novo não duplica
+    assert await carga._sync_gastos_senado(ano=2025) == 0
+    async with TestAsyncSession() as db:
+        valores = (await db.execute(select(Gasto.valor).where(Gasto.politico_id == sen_id))).scalars().all()
+    assert sorted(valores) == [50.0, 50.0, 50.0]
+
+
+@pytest.mark.asyncio
+async def test_falha_da_api_do_senado_levanta_erro(monkeypatch):
+    # devolver 0 fazia o passo contar como ok e a rotina terminar "sucesso" sem os gastos do Senado
+    import app.core.database as database
+    from app.workers import sync_gastos_senado as carga
+
+    class _Fora(_Resposta):
+        status_code = 503
+
+    class _ClienteFora(_Cliente):
+        async def get(self, url):
+            return _Fora([])
+
+    monkeypatch.setattr(carga.httpx, "AsyncClient", _ClienteFora)
+    monkeypatch.setattr(database, "async_session", TestAsyncSession)
+    with pytest.raises(RuntimeError, match="503"):
+        await carga._sync_gastos_senado(ano=2025)
+
+
+@pytest.mark.asyncio
 async def test_marcacao_compara_pelo_ano_informado():
     async with TestAsyncSession() as db:
         sen = Politico(nome="Sen", cargo_atual="senador", id_externo_senado="7")

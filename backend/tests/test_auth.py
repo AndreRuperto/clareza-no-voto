@@ -204,3 +204,53 @@ async def test_trocar_de_ip_nao_zera_o_limite_do_email(client: AsyncClient):
     r = await client.post("/auth/login", json={"email": "ipvar@example.com", "senha": "securepassword123"},
                           headers={"X-Forwarded-For": "200.0.0.99"})
     assert r.status_code == 429
+
+
+@pytest.mark.asyncio
+async def test_cadastro_tem_limite_por_ip(client: AsyncClient):
+    # uma rajada de cadastros do mesmo IP é cortada; outro IP continua cadastrando
+    from app.core import limite_login
+
+    teto = limite_login.cadastro_por_ip.max_falhas
+    for i in range(teto):
+        r = await client.post("/auth/register", json={
+            "email": f"rajada{i}@example.com", "senha": "securepassword123", "nome": "Rajada"
+        }, headers={"X-Forwarded-For": "200.9.9.9"})
+        assert r.status_code == 201
+    r = await client.post("/auth/register", json={
+        "email": "mais-um@example.com", "senha": "securepassword123", "nome": "Rajada"
+    }, headers={"X-Forwarded-For": "200.9.9.9"})
+    assert r.status_code == 429
+    assert int(r.headers["Retry-After"]) > 0
+    r = await client.post("/auth/register", json={
+        "email": "outro-ip@example.com", "senha": "securepassword123", "nome": "Outro"
+    }, headers={"X-Forwarded-For": "200.9.9.10"})
+    assert r.status_code == 201
+
+
+@pytest.mark.asyncio
+async def test_bcrypt_roda_fora_do_event_loop(client: AsyncClient, monkeypatch):
+    # bcrypt é lento e síncrono: rodando na thread do event loop, trava todas as rotas
+    import threading
+
+    from app.api.routes import auth as rota_auth
+
+    threads = []
+    hash_original, verificar_original = rota_auth.hash_password, rota_auth.verify_password
+
+    def hash_espiao(senha):
+        threads.append(threading.current_thread())
+        return hash_original(senha)
+
+    def verificar_espiao(senha, h):
+        threads.append(threading.current_thread())
+        return verificar_original(senha, h)
+
+    monkeypatch.setattr(rota_auth, "hash_password", hash_espiao)
+    monkeypatch.setattr(rota_auth, "verify_password", verificar_espiao)
+    await client.post("/auth/register", json={
+        "email": "thread@example.com", "senha": "securepassword123", "nome": "Thread"
+    })
+    await client.post("/auth/login", json={"email": "thread@example.com", "senha": "securepassword123"})
+    assert len(threads) == 2
+    assert all(t is not threading.main_thread() for t in threads)

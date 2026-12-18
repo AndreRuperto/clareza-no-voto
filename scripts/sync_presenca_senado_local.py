@@ -102,7 +102,9 @@ async def main():
         print("No votacoes found, nothing to sync.")
         return
 
-    count = 0
+    # Uma sessão tem várias votações: presente é quem votou em qualquer uma delas.
+    # Agrupa antes de gravar; gravar na primeira votação dava falta a quem só votou nas seguintes.
+    sessoes: dict[str, tuple[date, set[str]]] = {}
     for votacao in all_votacoes:
         sessao = votacao.get("SessaoPlenaria", {})
         data_str = sessao.get("DataSessao", "")
@@ -122,8 +124,10 @@ async def main():
 
         codigo_sessao, senadores_votaram = extract_senadores_from_votacao(votacao)
         sessao_id = f"senado-{codigo_sessao}"
-        presentes_codigos = {s["codigo"] for s in senadores_votaram}
+        sessoes.setdefault(sessao_id, (sessao_date, set()))[1].update(s["codigo"] for s in senadores_votaram)
 
+    count = 0
+    for sessao_id, (sessao_date, presentes_codigos) in sessoes.items():
         async with pool.acquire() as conn:
             for ext_id, politico_id in politico_map.items():
                 key = (sessao_id, politico_id)
