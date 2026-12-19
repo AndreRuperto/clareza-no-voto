@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { Receipt, AlertTriangle, FileText, ChevronLeft, ChevronRight } from "lucide-react";
 import { fetchGastos, type Pagina } from "@/lib/api";
+import { FalhaConsulta } from "@/components/falha-consulta";
 
 const POR_PAGINA = 50;
 
@@ -60,15 +61,16 @@ function DataGasto({ g, vazio }: { g: Gasto; vazio: string }) {
 export function TabGastos({ politicoId }: { politicoId: number }) {
   const [pagina, setPagina] = useState(1);
   const [data, setData] = useState<Pagina<Gasto, ResumoGastos> | null>(null);
+  const [tentativa, setTentativa] = useState(0);
   // Carregando enquanto a última resposta não for desta página; o erro vale só para ela
-  const chave = `${politicoId}:${pagina}`;
+  const chave = `${politicoId}:${pagina}:${tentativa}`;
   const [carregado, setCarregado] = useState<{ chave: string; erro: boolean } | null>(null);
   const loading = carregado?.chave !== chave;
   const erro = !loading && carregado?.erro === true;
 
   useEffect(() => {
     let ativo = true;
-    const atual = `${politicoId}:${pagina}`;
+    const atual = `${politicoId}:${pagina}:${tentativa}`;
     fetchGastos(politicoId, pagina, POR_PAGINA)
       .then((d) => {
         if (!ativo) return;
@@ -77,7 +79,7 @@ export function TabGastos({ politicoId }: { politicoId: number }) {
       })
       .catch(() => { if (ativo) setCarregado({ chave: atual, erro: true }); });
     return () => { ativo = false; };
-  }, [politicoId, pagina]);
+  }, [politicoId, pagina, tentativa]);
 
   if (loading && !data)
     return (
@@ -86,12 +88,12 @@ export function TabGastos({ politicoId }: { politicoId: number }) {
       </div>
     );
 
-  if (erro && !data)
+  // A página pedida falhou: os itens guardados são de outra página (ou de outro parlamentar), não mostra
+  if (erro)
     return (
-      <EmptyState
-        icon={Receipt}
-        title="Não deu para carregar os gastos"
-        description="A consulta falhou. Tente de novo em alguns minutos."
+      <FalhaConsulta
+        texto="Os gastos desta página não responderam. Isso não quer dizer que não haja despesas."
+        onTentar={() => setTentativa((t) => t + 1)}
       />
     );
 

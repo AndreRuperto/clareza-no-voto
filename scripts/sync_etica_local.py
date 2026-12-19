@@ -48,9 +48,23 @@ def map_status(situacao: str | None) -> str:
         return "arquivado"
     if "devolvid" in s:
         return "arquivado"
-    if "aprovad" in s:
-        return "condenado"
+    # "aprovad" não quer dizer condenação ("parecer aprovado" pode ser pelo arquivamento):
+    # "condenado" só por decisão explícita, conferida à mão
     return "em_andamento"
+
+
+def match_politico(deputy_name: str, politico_map: dict[str, int]) -> tuple[int | None, int]:
+    """Nome exato, ou trecho com palavras inteiras e um único candidato (como o job do backend).
+
+    Devolve (politico_id ou None, quantos candidatos o trecho teve). Com 0 ou 2 ou mais, não liga.
+    """
+    if deputy_name in politico_map:
+        return politico_map[deputy_name], 1
+    candidatos = {
+        pid for db_name, pid in politico_map.items()
+        if f" {deputy_name} " in f" {db_name} " or f" {db_name} " in f" {deputy_name} "
+    }
+    return (candidatos.pop() if len(candidatos) == 1 else None), len(candidatos)
 
 
 async def fetch_reps(client: httpx.AsyncClient) -> list[dict]:
@@ -117,15 +131,11 @@ async def main():
             continue
 
         # Match to politico
-        politico_id = politico_map.get(deputy_name)
-        if not politico_id:
-            for db_name, pid in politico_map.items():
-                if deputy_name in db_name or db_name in deputy_name:
-                    politico_id = pid
-                    break
+        politico_id, candidatos = match_politico(deputy_name, politico_map)
 
         if not politico_id:
-            not_found.append(deputy_name)
+            # 0 candidatos: não está no banco; 2 ou mais: ambíguo. Nos dois casos fica para revisão.
+            not_found.append(deputy_name if candidatos == 0 else f"{deputy_name} (ambíguo: {candidatos} candidatos)")
             continue
 
         # Fetch details

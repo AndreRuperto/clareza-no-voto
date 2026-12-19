@@ -12,8 +12,10 @@ logger = logging.getLogger(__name__)
 
 # Regex to extract deputy name from ementa
 # Patterns: "em desfavor do(a) (Senhor(a)) Deputado(a) NOME"
+# O nome pode começar com título abreviado ("Dr. Frederico"): o ponto do título não encerra o nome.
 _DESFAVOR_RE = re.compile(
-    r"em desfavor\s+d[oa]\s+(?:Senhor[a]?\s+)?Deputad[oa]\s+(.+?)(?:,|\.|$)",
+    r"em desfavor\s+d[oa]\s+(?:Senhor[a]?\s+)?Deputad[oa]\s+"
+    r"((?:(?:Dra?|Profa?|Pr|Gen|Cel|Cap|Sgt|Ten)\.\s*)?.+?)(?:,|\.|$)",
     re.IGNORECASE,
 )
 
@@ -58,8 +60,8 @@ def _map_status(situacao: str | None) -> str:
         return "arquivado"
     if "devolvid" in s:
         return "arquivado"
-    if "aprovad" in s:
-        return "condenado"
+    # "aprovad" não quer dizer condenação ("parecer aprovado" pode ser pelo arquivamento):
+    # "condenado" só por decisão explícita, conferida à mão
     return "em_andamento"
 
 
@@ -155,11 +157,18 @@ async def _sync_etica_camara() -> int:
             # Match to politico in database (try exact, then partial)
             politico_id = politico_map.get(deputy_name)
             if not politico_id:
-                # Try partial match: check if any DB name contains the extracted name
-                for db_name, pid in politico_map.items():
-                    if deputy_name in db_name or db_name in deputy_name:
-                        politico_id = pid
-                        break
+                # Trecho do nome só vale com palavras inteiras e um único candidato: "SILVA" com vários
+                # SILVA, ou "DR" dentro de "ANDRÉ", poria a representação na ficha de outra pessoa.
+                candidatos = {
+                    pid for db_name, pid in politico_map.items()
+                    if f" {deputy_name} " in f" {db_name} " or f" {db_name} " in f" {deputy_name} "
+                }
+                if len(candidatos) > 1:
+                    logger.warning("Deputy name '%s' matches %d politicos, skipping (REP %d)",
+                                   deputy_name, len(candidatos), rep_id)
+                    continue
+                if candidatos:
+                    politico_id = candidatos.pop()
 
             if not politico_id:
                 logger.warning("Deputy not found in DB: '%s' (REP %d)", deputy_name, rep_id)

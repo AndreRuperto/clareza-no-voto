@@ -142,3 +142,34 @@ async def test_limpeza_sem_sessoes_do_plenario_nao_apaga(monkeypatch):
     monkeypatch.setattr(sp, "fetch_eventos_plenario", vazio)
     monkeypatch.setattr("app.core.database.async_session", TestAsyncSession)
     assert await sp._limpar_sessoes_fora_plenario("2026-01-01", "2026-01-31") == 0
+
+
+async def test_limpezas_da_camara_nao_apagam_presencas_do_senado(monkeypatch):
+    # quem já foi deputado e hoje é senador tem os dois ids; as sessões do Senado não estão na lista da Câmara
+    dia = date(2026, 10, 7)
+    async with TestAsyncSession() as db:
+        dois = Politico(nome="Dois ids", cargo_atual="senador", id_externo_camara="5", id_externo_senado="50")
+        db.add(dois)
+        await db.flush()
+        db.add_all([
+            Presenca(politico_id=dois.id, sessao_id="senado-1", data=dia, presente=True),
+            Presenca(politico_id=dois.id, sessao_id="senado-2", data=dia, presente=False),
+            Presenca(politico_id=dois.id, sessao_id="200", data=dia, presente=False),  # comissão da Câmara
+        ])
+        await db.commit()
+
+    async def eventos(ini, fim):
+        return [{"id": 100}]
+
+    async def exercicio(d):
+        return {"1"}  # ele não está em exercício na Câmara
+
+    monkeypatch.setattr(sp, "fetch_eventos_plenario", eventos)
+    monkeypatch.setattr(sp, "fetch_deputados_em_exercicio", exercicio)
+    monkeypatch.setattr("app.core.database.async_session", TestAsyncSession)
+
+    assert await sp._limpar_sessoes_fora_plenario("2026-10-01", "2026-10-31") == 1
+    assert await sp._limpar_faltas_fora_exercicio("2026-10-01", "2026-10-31") == 0
+    async with TestAsyncSession() as db:
+        restantes = set((await db.execute(select(Presenca.sessao_id))).scalars())
+    assert restantes == {"senado-1", "senado-2"}

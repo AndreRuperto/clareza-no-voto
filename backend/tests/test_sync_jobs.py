@@ -147,6 +147,30 @@ async def test_execucao_sem_sinal_de_vida_vira_interrompida(jobs_falsos):
     assert (await _esperar_fim(r["execucao_id"])).status == "sucesso"
 
 
+async def test_tarefa_antiga_da_fila_nao_ressuscita_execucao_interrompida(jobs_falsos, monkeypatch):
+    """O worker pega tarde uma tarefa cuja execução já virou 'interrompido': ela não roda."""
+    rodou = []
+
+    async def espiao(progresso, dias=None):
+        rodou.append(True)
+        return {"registros": 1, "erros": [], "passos_ok": 1}
+
+    sync_jobs.JOBS["ok"] = sync_jobs.Job("ok", "Ok", "", espiao)
+    velho = datetime.now(UTC) - timedelta(minutes=30)
+    async with TestAsyncSession() as db:
+        antiga = SyncExecution(source="ok", origin="painel", status="na_fila", started_at=velho, heartbeat_at=velho)
+        db.add(antiga)
+        await db.commit()
+        antiga_id = antiga.id
+    assert await sync_jobs.marcar_interrompidas() == 1
+    nova_id = await sync_jobs.registrar("ok", "painel")  # o disparo novo é aceito
+
+    assert await sync_jobs.executar(antiga_id, "ok", executor="celery") is None
+    assert rodou == []
+    assert (await _execucao(antiga_id)).status == "interrompido"
+    assert (await _execucao(nova_id)).status == "na_fila"
+
+
 async def test_celery_disponivel_envia_para_a_fila(jobs_falsos, monkeypatch):
     enviados = []
 

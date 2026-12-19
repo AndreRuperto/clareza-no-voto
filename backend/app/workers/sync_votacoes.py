@@ -133,7 +133,7 @@ async def _sync_votacoes_chunk(
         raw_votacoes = await fetch_votacoes_camara(data_inicio, data_fim)
     except httpx.HTTPError as e:
         logger.error("Failed to fetch votacoes for %s to %s: %s", data_inicio, data_fim, e)
-        return 0
+        raise  # sem a lista não há o que gravar; o passo precisa aparecer com erro, não "0 novos"
 
     logger.info("Fetched %d votacoes for %s to %s", len(raw_votacoes), data_inicio, data_fim)
     total = len(raw_votacoes)

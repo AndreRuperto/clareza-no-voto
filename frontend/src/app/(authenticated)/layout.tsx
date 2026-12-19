@@ -10,14 +10,15 @@ export default function AuthenticatedLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, pronto } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    // Antes de ler o token salvo, isAuthenticated ainda é false para quem está logado
+    if (pronto && !isAuthenticated) {
       router.push("/login");
     }
-  }, [isAuthenticated, router]);
+  }, [pronto, isAuthenticated, router]);
 
   if (!isAuthenticated) return null;
 

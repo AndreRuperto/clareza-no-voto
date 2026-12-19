@@ -66,6 +66,7 @@ async def _redis_do_limite():
 
     cliente = redis_async.from_url(TEST_REDIS_URL_LIMITE)
     chaves = [k async for k in cliente.scan_iter(match="login:falhas:*")]
+    chaves += [k async for k in cliente.scan_iter(match="cadastro:*")]
     if chaves:
         await cliente.delete(*chaves)
     limite_login.usar_cliente(cliente)

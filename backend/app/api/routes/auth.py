@@ -4,6 +4,7 @@ from jwt import InvalidTokenError
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 
 from app.core import limite_login
 from app.core.auth import (
@@ -42,12 +43,23 @@ def _tokens(user: Usuario) -> TokenResponse:
 @router.post(
     "/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED
 )
-async def register(data: RegisterRequest, db: AsyncSession = Depends(get_db)):
+async def register(data: RegisterRequest, request: Request, db: AsyncSession = Depends(get_db)):
+    ip = limite_login.ip_do_cliente(request)
+    espera = await limite_login.cadastro_por_ip.bloqueado(ip)
+    if espera:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Muitos cadastros a partir deste endereço. Tente de novo mais tarde.",
+            headers={"Retry-After": str(espera)},
+        )
+    await limite_login.cadastro_por_ip.registrar_falha(ip)  # conta toda tentativa de cadastro
     existing = await db.execute(select(Usuario).where(func.lower(Usuario.email) == data.email))
     if existing.scalar_one_or_none():
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=EMAIL_JA_CADASTRADO)
+    # bcrypt é lento e síncrono: roda numa thread para não travar o event loop
+    senha_hash = await run_in_threadpool(hash_password, data.senha)
     user = Usuario(
-        email=data.email, senha_hash=hash_password(data.senha), nome=data.nome
+        email=data.email, senha_hash=senha_hash, nome=data.nome
     )
     db.add(user)
     try:
@@ -76,7 +88,7 @@ async def login(data: LoginRequest, request: Request, db: AsyncSession = Depends
         )
     result = await db.execute(select(Usuario).where(func.lower(Usuario.email) == data.email))
     user = result.scalar_one_or_none()
-    if not user or not verify_password(data.senha, user.senha_hash):
+    if not user or not await run_in_threadpool(verify_password, data.senha, user.senha_hash):
         await limite_login.por_email.registrar_falha(chave_email)
         await limite_login.por_ip.registrar_falha(ip)
         raise HTTPException(status_code=401, detail="Credenciais invalidas")

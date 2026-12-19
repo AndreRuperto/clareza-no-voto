@@ -73,6 +73,17 @@ async def main():
                 )
                 count_new += 1
 
+        # Quem saiu do exercício some da lista atual: deixa de ser 'senador', como no job do backend.
+        # Lista vazia (falha da API) não rebaixa ninguém.
+        atuais = [sen["id_externo_senado"] for sen in senadores if sen["id_externo_senado"]]
+        if atuais:
+            await conn.execute(
+                """UPDATE politicos SET cargo_atual = 'ex-senador'
+                   WHERE cargo_atual = 'senador' AND id_externo_senado IS NOT NULL
+                     AND id_externo_senado <> ALL($1::text[])""",
+                atuais,
+            )
+
     await client.aclose()
     await pool.close()
     print(f"\nDone! New: {count_new}, Updated: {count_updated}")

@@ -557,11 +557,31 @@ def juntar_erros(erros: list[str], limite: int = LIMITE_ERROS) -> str | None:
     return "\n".join(linhas)
 
 
-async def executar(execucao_id: int, chave: str, dias: int | None = None, executor: str = "api") -> dict:
-    """Roda o job registrado em `execucao_id`, mantendo status, passo atual e batimento."""
+async def _comecar(execucao_id: int, executor: str) -> bool:
+    """Passa a execução de 'na_fila' para 'executando'; False se ela já não estava na fila."""
+    from app.core.database import async_session
+    from app.models.sync_execution import SyncExecution
+
+    async with async_session() as db:
+        r = await db.execute(
+            update(SyncExecution)
+            .where(SyncExecution.id == execucao_id, SyncExecution.status == "na_fila")
+            .values(status="executando", executor=executor, heartbeat_at=_agora(), progresso="Começando")
+        )
+        await db.commit()
+        return bool(r.rowcount)
+
+
+async def executar(execucao_id: int, chave: str, dias: int | None = None, executor: str = "api") -> dict | None:
+    """Roda o job registrado em `execucao_id`, mantendo status, passo atual e batimento.
+
+    None se a execução já não estava na fila: a tarefa esperou tanto no Celery que virou 'interrompido'
+    (e outro disparo pode já estar rodando), então não roda de novo.
+    """
     job = JOBS[chave]
-    await _atualizar(execucao_id, status="executando", executor=executor,
-                     heartbeat_at=_agora(), progresso="Começando")
+    if not await _comecar(execucao_id, executor):
+        logger.warning("Execução %s de %s não está mais na fila; tarefa descartada", execucao_id, chave)
+        return None
 
     async def progresso(texto: str):
         await _atualizar(execucao_id, progresso=texto[:300], heartbeat_at=_agora())

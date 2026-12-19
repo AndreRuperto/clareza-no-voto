@@ -99,6 +99,12 @@ export function RankingTable({
   const [sortKey, setSortKey] = useState<SortKey>("value");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [page, setPage] = useState(1);
+  // Lista nova (outro filtro): volta para a página 1, senão a página antiga pode passar do total e ficar vazia
+  const [dataAnterior, setDataAnterior] = useState(data);
+  if (data !== dataAnterior) {
+    setDataAnterior(data);
+    setPage(1);
+  }
 
   function toggleSort(key: SortKey) {
     if (sortKey === key) {

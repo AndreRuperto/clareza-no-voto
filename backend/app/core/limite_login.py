@@ -188,14 +188,18 @@ def _cliente_padrao():
 _cliente = _cliente_padrao()
 por_email = Limite("login:falhas:email", max_falhas=5, janela_s=JANELA_S, cliente=_cliente)
 por_ip = Limite("login:falhas:ip", max_falhas=20, janela_s=JANELA_S, cliente=_cliente)
+# Cadastro: aqui cada tentativa conta (não só as falhas), para cortar rajadas de contas e de bcrypt
+cadastro_por_ip = Limite("cadastro:ip", max_falhas=10, janela_s=60 * 60, cliente=_cliente)
 
 
 def usar_cliente(cliente) -> None:
-    """Troca o Redis dos dois limites (``None`` = só memória, como nos testes sem Redis)."""
+    """Troca o Redis dos limites (``None`` = só memória, como nos testes sem Redis)."""
     por_email.usar_cliente(cliente)
     por_ip.usar_cliente(cliente)
+    cadastro_por_ip.usar_cliente(cliente)
 
 
 def limpar_tudo() -> None:
     por_email.memoria.limpar()
     por_ip.memoria.limpar()
+    cadastro_por_ip.memoria.limpar()
