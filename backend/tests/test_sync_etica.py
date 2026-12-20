@@ -1,6 +1,8 @@
 """Representações do Conselho de Ética: a ementa só pode ir para a ficha do deputado certo."""
 from unittest.mock import AsyncMock, patch
 
+import httpx
+import pytest
 from sqlalchemy import select
 
 from app.models.etica import ApontamentoEtico
@@ -79,3 +81,120 @@ def test_situacao_aprovada_nao_vira_condenado():
     assert _map_status("Parecer aprovado pelo arquivamento") == "arquivado"
     assert _map_status("Parecer Aprovado") == "em_andamento"
     assert _map_status("Arquivada") == "arquivado"
+
+
+# ── Situação, duplicata e lista completa (20/12/2026) ───────────────────────
+
+TEOR = "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=99"
+FICHA = "https://www.camara.leg.br/propostas-legislativas/{}".format
+EMENTA = "Representação em desfavor do Senhor Deputado ANDRE JANONES, por quebra de decoro."
+
+
+async def _rodar(db_session, situacao, tramitacao=None, falha=False, **registro):
+    """Roda o sync da REP 50 com um registro já gravado; devolve (retorno, registros)."""
+    p = Politico(nome="André Janones", cargo_atual="deputado")
+    db_session.add(p)
+    await db_session.flush()
+    if registro:
+        db_session.add(ApontamentoEtico(politico_id=p.id, tipo="quebra de decoro", **registro))
+    await db_session.commit()
+
+    async def detalhes(_rep_id):
+        if falha:
+            raise httpx.ReadTimeout("fora do ar")
+        return {"urlInteiroTeor": TEOR,
+                "statusProposicao": {"descricaoSituacao": situacao, "descricaoTramitacao": tramitacao}}
+
+    with patch("app.workers.sync_etica.fetch_reps", new_callable=AsyncMock, return_value=[_rep(50, EMENTA)]), \
+         patch("app.workers.sync_etica.fetch_rep_details", side_effect=detalhes), \
+         patch("app.core.database.async_session", TestAsyncSession):
+        n = await _sync_etica_camara()
+    linhas = (await db_session.execute(
+        select(ApontamentoEtico.status, ApontamentoEtico.fonte_url, ApontamentoEtico.verificado_por)
+    )).all()
+    return n, [tuple(x) for x in linhas]
+
+
+async def test_registro_antigo_tem_a_situacao_atualizada_sem_duplicar(db_session):
+    n, linhas = await _rodar(db_session, "Arquivada", status="em_andamento", fonte_url=TEOR,
+                             verificado_por="sync_etica_camara")
+    assert n == 1
+    assert linhas == [("arquivado", FICHA(50), "sync_etica_camara")]
+
+
+async def test_rodar_de_novo_nao_muda_nem_duplica(db_session):
+    n, linhas = await _rodar(db_session, "Arquivada", status="arquivado", fonte_url=FICHA(50),
+                             verificado_por="sync_etica_camara")
+    assert n == 0 and len(linhas) == 1
+
+
+async def test_correcao_manual_nao_e_sobrescrita(db_session):
+    n, linhas = await _rodar(db_session, "Arquivada", status="condenado", fonte_url=TEOR, verificado_por="André")
+    assert n == 0
+    assert linhas == [("condenado", TEOR, "André")]
+
+
+async def test_situacao_em_branco_mantem_a_ultima_conhecida(db_session):
+    _, linhas = await _rodar(db_session, None, status="arquivado", fonte_url=FICHA(50),
+                             verificado_por="sync_etica_camara")
+    assert linhas[0][0] == "arquivado"
+
+
+async def test_falha_nos_detalhes_nao_cria_duplicata(db_session):
+    n, linhas = await _rodar(db_session, None, falha=True, status="em_andamento", fonte_url=TEOR,
+                             verificado_por="sync_etica_camara")
+    assert n == 0
+    assert linhas == [("em_andamento", TEOR, "sync_etica_camara")]
+
+
+async def test_rep_nova_casa_nome_sem_acento_e_grava_a_ficha(db_session):
+    n, linhas = await _rodar(db_session, "Tramitação Finalizada", "Providência Interna")
+    assert n == 1
+    assert linhas == [("encerrado_conselho", FICHA(50), "sync_etica_camara")]
+
+
+async def test_homonimos_exatos_nao_sao_ligados(db_session):
+    atribuidas = await _sincronizar(
+        db_session, ["João Silva", "JOAO SILVA"],
+        [_rep(5, "Representação em desfavor do Deputado João Silva, por quebra de decoro.")],
+    )
+    assert atribuidas == {}
+
+
+@pytest.mark.parametrize("situacao,tramitacao,esperado", [
+    ("Tramitação Finalizada", "Providência Interna", "encerrado_conselho"),
+    ("Aguardando Encaminhamento", "Declaração de Prejudicialidade", "prejudicado"),
+    ("Aguardando Encaminhamento", "Apresentação de Recurso", "em_andamento"),
+    ("Retirado pelo(a) Autor(a)", "Despacho", "retirado"),
+    ("Pronta para Pauta", "Providência Interna", "em_andamento"),
+    (None, "Apresentação de Recurso", "em_andamento"),
+])
+def test_situacoes_que_a_camara_usa(situacao, tramitacao, esperado):
+    from app.workers.sync_etica import _map_status
+
+    assert _map_status(situacao, tramitacao) == esperado
+
+
+async def test_lista_pede_todos_os_anos():
+    """Sem `ano`, a API da Câmara só devolve o que tramitou nos últimos 30 dias."""
+    from datetime import date
+
+    from app.workers.sync_etica import fetch_reps
+
+    pedidos = []
+
+    async def get(_self, url, params=None):
+        pedidos.append(dict(params))
+        return httpx.Response(200, json={"dados": [{"id": 1, "ano": 2021}], "links": []},
+                              request=httpx.Request("GET", url))
+
+    with patch("httpx.AsyncClient.get", get):
+        assert len(await fetch_reps()) == 1
+    anos = pedidos[0]["ano"].split(",")
+    assert anos[0] == "2020" and anos[-1] == str(date.today().year)
+
+
+async def test_falha_ao_listar_sobe_para_o_job():
+    with patch("app.workers.sync_etica.fetch_reps", side_effect=httpx.ConnectError("fora do ar")), \
+         pytest.raises(httpx.ConnectError):
+        await _sync_etica_camara()

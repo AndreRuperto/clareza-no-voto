@@ -405,6 +405,8 @@ async def sync_etica(pool: asyncpg.Pool, client: httpx.AsyncClient) -> int:
     # Fetch REPs
     all_reps = await paginate_camara(client, f"{CAMARA_API}/proposicoes", {
         "siglaTipo": "REP", "itens": 100, "ordem": "DESC", "ordenarPor": "ano",
+        # sem o ano, a API só devolve o que tramitou nos últimos 30 dias
+        "ano": ",".join(str(a) for a in range(2020, date.today().year + 1)),
     })
     reps = [r for r in all_reps if r.get("ano", 0) >= 2020]
 
@@ -429,13 +431,14 @@ async def sync_etica(pool: asyncpg.Pool, client: httpx.AsyncClient) -> int:
             dresp = await api_get(client, f"{CAMARA_API}/proposicoes/{rep_id}")
             details = dresp.json().get("dados", {})
         except httpx.HTTPError:
-            details = {}
+            continue  # sem os detalhes não dá para reconhecer o registro antigo: criaria duplicata
 
         status_prop = details.get("statusProposicao", {})
         situacao = status_prop.get("descricaoSituacao", "")
-        fonte_url = details.get("urlInteiroTeor") or f"https://www.camara.leg.br/propostas-legislativas/{rep_id}"
+        # A ficha identifica a REP; registros antigos ainda podem ter o endereço do inteiro teor
+        fonte_url = f"https://www.camara.leg.br/propostas-legislativas/{rep_id}"
 
-        if fonte_url in existing_urls:
+        if fonte_url in existing_urls or details.get("urlInteiroTeor") in existing_urls:
             continue
 
         data_str = rep.get("dataApresentacao", "")

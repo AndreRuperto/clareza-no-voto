@@ -28,6 +28,10 @@ const STATUS_ETICA: Record<string, string> = {
   condenado: "Condenado",
   absolvido: "Absolvido",
   arquivado: "Arquivado",
+  concluido: "Concluído",
+  encerrado_conselho: "Encerrado no Conselho",
+  prejudicado: "Prejudicado",
+  retirado: "Retirado pelo autor",
 };
 
 function dataCurta(dateStr: string) {

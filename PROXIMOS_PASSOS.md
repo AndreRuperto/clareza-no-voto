@@ -1,5 +1,14 @@
 # Próximos passos
 
+## 20/12/2026: rotina do Conselho de Ética (PR desta branch)
+
+- Causa dos registros ausentes: sem o parâmetro `ano`, a API da Câmara só devolve o que tramitou nos últimos 30 dias (2 de 111 representações). Causa dos registros parados: a rotina pulava o que já existia. Causa da duplicata 103: quando os detalhes falhavam, ela gravava outro endereço para a mesma REP.
+- Agora a rotina pede todos os anos desde 2020, atualiza a situação, identifica a REP pela ficha da Câmara e não toca em registro de curadoria ou corrigido à mão. Status novos: `encerrado_conselho`, `prejudicado` e `retirado`. "Encerrado no Conselho" não diz o resultado: pode ser arquivamento ou punição com recurso.
+- Simulação com a cópia dos dados de produção: 75 registros novos (59 arquivados), em 42 deputados; 14 mudam de situação; a segunda rodada não muda nada.
+- [ ] Antes da primeira rodada em produção: cópia em JSON de `apontamentos_eticos`. Depois: apagar a duplicata 103 (igual à 101, REP 4/2026), com o sim do André.
+- [ ] Revisar a curadoria que a fonte contradiz ou que repete as representações: 47 (Glauber Braga, "Perdeu mandato") e as em andamento 26, 27, 28, 34, 35 e 39.
+- [ ] Seis REPs seguem sem ligação automática (nome civil, "em face de" ou vários deputados na ementa): 2/2021, 10/2022, 15/2023, 28/2023, 29/2023 e 3/2026. A 8/2023 (seis deputadas) também.
+
 ## 20/12/2026: auditoria de custo no Railway (produção, somente leitura)
 
 - Postgres: 16 índices de `id` duplicam a chave primária (67.665.920 bytes); a tabela `gastos` tem cerca de 180 mil linhas mortas (19,04% das vivas). Não remover índices diretamente da produção. PR separado prepara a migração reversível `7da20c6d12a1`: retira apenas os 16 índices simples redundantes e adequa os modelos. As 16 chaves primárias permanecem; nenhuma linha é apagada. A segunda medição de 20/12 registrou 67.674.112 bytes (67,7 MB) nesses índices.
