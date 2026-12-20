@@ -69,7 +69,9 @@ def match_politico(deputy_name: str, politico_map: dict[str, int]) -> tuple[int 
 
 async def fetch_reps(client: httpx.AsyncClient) -> list[dict]:
     """Fetch all REP propositions from Camara API."""
-    params = {"siglaTipo": "REP", "itens": 100, "pagina": 1, "ordem": "DESC", "ordenarPor": "ano"}
+    params = {"siglaTipo": "REP", "itens": 100, "pagina": 1, "ordem": "DESC", "ordenarPor": "ano",
+              # sem o ano, a API só devolve o que tramitou nos últimos 30 dias
+              "ano": ",".join(str(a) for a in range(2020, date.today().year + 1))}
     all_reps = []
 
     while True:
@@ -142,13 +144,14 @@ async def main():
         try:
             details = await fetch_rep_details(client, rep_id)
         except httpx.HTTPError:
-            details = {}
+            continue  # sem os detalhes não dá para reconhecer o registro antigo: criaria duplicata
 
         status_prop = details.get("statusProposicao", {})
         situacao = status_prop.get("descricaoSituacao", "")
-        fonte_url = details.get("urlInteiroTeor") or f"https://www.camara.leg.br/propostas-legislativas/{rep_id}"
+        # A ficha identifica a REP; registros antigos ainda podem ter o endereço do inteiro teor
+        fonte_url = f"https://www.camara.leg.br/propostas-legislativas/{rep_id}"
 
-        if fonte_url in existing_urls:
+        if fonte_url in existing_urls or details.get("urlInteiroTeor") in existing_urls:
             continue
 
         data_str = rep.get("dataApresentacao", "")

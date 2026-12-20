@@ -60,6 +60,25 @@ const STATUS_CONFIG: Record<string, { label: string; border: string; badge: stri
     badge: "bg-muted/50 text-muted-foreground",
     iconBg: "bg-muted/50 text-muted-foreground",
   },
+  // O Conselho terminou a parte dele; arquivamento ou punição, o resultado está na ficha da Câmara
+  encerrado_conselho: {
+    label: "Encerrado no Conselho",
+    border: "",
+    badge: "bg-muted/50 text-muted-foreground",
+    iconBg: "bg-muted/50 text-muted-foreground",
+  },
+  prejudicado: {
+    label: "Prejudicado",
+    border: "",
+    badge: "bg-muted/50 text-muted-foreground",
+    iconBg: "bg-muted/50 text-muted-foreground",
+  },
+  retirado: {
+    label: "Retirado pelo autor",
+    border: "",
+    badge: "bg-muted/50 text-muted-foreground",
+    iconBg: "bg-muted/50 text-muted-foreground",
+  },
   condenado: {
     label: "Condenado",
     border: "",
@@ -177,6 +196,10 @@ export function TabEtica({ politicoId }: { politicoId: number }) {
         const partes = [
           conta("em_andamento") > 0 && plural(conta("em_andamento"), "em andamento", "em andamento"),
           conta("condenado") > 0 && plural(conta("condenado"), "condenação", "condenações"),
+          conta("encerrado_conselho") > 0 &&
+            plural(conta("encerrado_conselho"), "encerrado no Conselho", "encerrados no Conselho"),
+          conta("prejudicado") > 0 && plural(conta("prejudicado"), "prejudicado", "prejudicados"),
+          conta("retirado") > 0 && plural(conta("retirado"), "retirado pelo autor", "retirados pelos autores"),
           conta("arquivado") > 0 && plural(conta("arquivado"), "arquivado", "arquivados"),
           conta("absolvido") > 0 && plural(conta("absolvido"), "absolvição", "absolvições"),
         ].filter(Boolean) as string[];

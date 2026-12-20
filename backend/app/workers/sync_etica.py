@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import re
+import unicodedata
 from datetime import date
 
 import httpx
@@ -9,6 +10,9 @@ from sqlalchemy import select
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
+
+# Registros criados por estas rotinas são atualizados aqui; curadoria e correção manual nunca são tocadas
+ORIGENS_SYNC = ("sync_etica_camara", "sync_etica_local", "sync_all_local")
 
 # Regex to extract deputy name from ementa
 # Patterns: "em desfavor do(a) (Senhor(a)) Deputado(a) NOME"
@@ -21,8 +25,9 @@ _DESFAVOR_RE = re.compile(
 
 
 def _normalize_name(name: str) -> str:
-    """Normalize name for comparison: uppercase, strip, collapse spaces."""
-    return re.sub(r"\s+", " ", name.strip().upper())
+    """Normalize name for comparison: uppercase, no accents, strip, collapse spaces."""
+    sem_acento = "".join(c for c in unicodedata.normalize("NFD", name) if not unicodedata.combining(c))
+    return re.sub(r"\s+", " ", sem_acento.strip().upper())
 
 
 def _extract_deputy_name(ementa: str) -> str | None:
@@ -51,22 +56,46 @@ def _extract_tipo(ementa: str, keywords: list[str]) -> str:
     return "representação"
 
 
-def _map_status(situacao: str | None) -> str:
-    """Map proposicao status description to apontamento status."""
+def _map_status(situacao: str | None, tramitacao: str | None = None) -> str:
+    """Situação da representação na Câmara -> status do apontamento."""
     if not situacao:
         return "em_andamento"
     s = situacao.lower()
-    if "arquiv" in s:
+    if "arquiv" in s or "devolvid" in s:
         return "arquivado"
-    if "devolvid" in s:
-        return "arquivado"
+    if "retirad" in s:
+        return "retirado"
+    if "prejudicialidade" in (tramitacao or "").lower():
+        return "prejudicado"
+    # A Câmara usa "Tramitação Finalizada" quando o Conselho termina a parte dele, tanto no arquivamento
+    # quanto na punição aprovada (que ainda pode ter recurso): o status não diz qual foi o resultado
+    if "finalizad" in s:
+        return "encerrado_conselho"
     # "aprovad" não quer dizer condenação ("parecer aprovado" pode ser pelo arquivamento):
     # "condenado" só por decisão explícita, conferida à mão
     return "em_andamento"
 
 
+def _url_ficha(rep_id: int) -> str:
+    """Página da representação na Câmara: traz a tramitação e o número que identifica a REP."""
+    return f"https://www.camara.leg.br/propostas-legislativas/{rep_id}"
+
+
+def _achar_politico(deputy_name: str, ids_por_nome: dict[str, set[int]]) -> set[int]:
+    """Candidatos ao nome da ementa: o nome exato ou, sem ele, trecho com palavras inteiras."""
+    if deputy_name in ids_por_nome:
+        return ids_por_nome[deputy_name]
+    return {
+        pid for db_name, ids in ids_por_nome.items() for pid in ids
+        if f" {deputy_name} " in f" {db_name} " or f" {db_name} " in f" {deputy_name} "
+    }
+
+
 async def fetch_reps(ano_inicio: int = 2020) -> list[dict]:
-    """Fetch all REP (Representação) propositions from Camara API."""
+    """Fetch all REP (Representação) propositions from Camara API.
+
+    Sem `ano`, a API só devolve o que tramitou nos últimos 30 dias: em 20/12/2026 eram 2 de 111.
+    """
     url = f"{settings.CAMARA_API_BASE_URL}/proposicoes"
     params = {
         "siglaTipo": "REP",
@@ -74,6 +103,7 @@ async def fetch_reps(ano_inicio: int = 2020) -> list[dict]:
         "pagina": 1,
         "ordem": "DESC",
         "ordenarPor": "ano",
+        "ano": ",".join(str(a) for a in range(ano_inicio, date.today().year + 1)),
     }
     all_reps: list[dict] = []
 
@@ -84,10 +114,7 @@ async def fetch_reps(ano_inicio: int = 2020) -> list[dict]:
             data = response.json()
             items = data.get("dados", [])
 
-            # Filter by year (API doesn't support ano_inicio filter for REP)
-            for item in items:
-                if item.get("ano", 0) >= ano_inicio:
-                    all_reps.append(item)
+            all_reps.extend(item for item in items if item.get("ano", 0) >= ano_inicio)
 
             links = {link["rel"]: link["href"] for link in data.get("links", [])}
             if "next" not in links:
@@ -109,85 +136,85 @@ async def fetch_rep_details(rep_id: int) -> dict:
 
 
 async def _sync_etica_camara() -> int:
-    """Sync ethical issues from Camara REP propositions."""
+    """Sync ethical issues from Camara REP propositions: grava as novas e atualiza a situação das que já estão.
+
+    Devolve quantos registros foram criados ou mudaram. Falha ao listar as REPs sobe para o job registrar.
+    """
     from app.core.database import async_session
     from app.models.etica import ApontamentoEtico
     from app.models.politico import Politico
 
     logger.info("Starting etica sync from Camara REP propositions")
-
-    try:
-        reps = await fetch_reps()
-    except httpx.HTTPError as e:
-        logger.error("Failed to fetch REPs: %s", e)
-        return 0
-
+    reps = await fetch_reps()
     logger.info("Fetched %d REP propositions", len(reps))
 
     async with async_session() as db:
-        # Build name -> politico_id map (include ex-deputados)
+        # Nome -> ids (inclui ex-deputados); homônimos ficam com mais de um id e não são ligados
         result = await db.execute(
             select(Politico.id, Politico.nome).where(
                 Politico.cargo_atual.in_(["deputado", "ex-deputado"])
             )
         )
-        politico_map = {_normalize_name(row.nome): row.id for row in result.all()}
+        ids_por_nome: dict[str, set[int]] = {}
+        for row in result.all():
+            ids_por_nome.setdefault(_normalize_name(row.nome), set()).add(row.id)
 
-        # Load existing apontamentos to avoid duplicates (by fonte_url)
-        existing_result = await db.execute(
-            select(ApontamentoEtico.fonte_url).where(
-                ApontamentoEtico.fonte_url.isnot(None)
-            )
-        )
-        existing_urls = {row[0] for row in existing_result.all()}
+        existentes: dict[str, list[ApontamentoEtico]] = {}
+        for a in (await db.execute(
+            select(ApontamentoEtico).where(ApontamentoEtico.fonte_url.isnot(None))
+        )).scalars():
+            existentes.setdefault(a.fonte_url, []).append(a)
 
-        count = 0
+        novos = atualizados = 0
         for rep in reps:
             ementa = rep.get("ementa", "")
             rep_id = rep.get("id")
             if not ementa or not rep_id:
                 continue
 
-            # Extract deputy name
             deputy_name = _extract_deputy_name(ementa)
             if not deputy_name:
                 logger.debug("Could not extract deputy name from REP %d: %s", rep_id, ementa[:80])
                 continue
 
-            # Match to politico in database (try exact, then partial)
-            politico_id = politico_map.get(deputy_name)
-            if not politico_id:
-                # Trecho do nome só vale com palavras inteiras e um único candidato: "SILVA" com vários
-                # SILVA, ou "DR" dentro de "ANDRÉ", poria a representação na ficha de outra pessoa.
-                candidatos = {
-                    pid for db_name, pid in politico_map.items()
-                    if f" {deputy_name} " in f" {db_name} " or f" {db_name} " in f" {deputy_name} "
-                }
-                if len(candidatos) > 1:
-                    logger.warning("Deputy name '%s' matches %d politicos, skipping (REP %d)",
-                                   deputy_name, len(candidatos), rep_id)
-                    continue
-                if candidatos:
-                    politico_id = candidatos.pop()
-
-            if not politico_id:
-                logger.warning("Deputy not found in DB: '%s' (REP %d)", deputy_name, rep_id)
+            # "SILVA" com vários SILVA, ou "DR" dentro de "ANDRÉ", poria a representação na ficha de
+            # outra pessoa: só liga com um único candidato
+            candidatos = _achar_politico(deputy_name, ids_por_nome)
+            if len(candidatos) != 1:
+                logger.warning("Deputy name '%s' matches %d politicos, skipping (REP %d)",
+                               deputy_name, len(candidatos), rep_id)
                 continue
+            politico_id = next(iter(candidatos))
 
-            # Fetch proposition details for keywords and status
+            # Sem os detalhes não dá para saber a situação nem reconhecer o registro antigo, gravado com o
+            # endereço do inteiro teor: gravar assim mesmo criava duplicata. Fica para a próxima rodada.
             try:
                 details = await fetch_rep_details(rep_id)
-            except httpx.HTTPError:
-                logger.warning("Failed to fetch details for REP %d", rep_id)
-                details = {}
+            except httpx.HTTPError as e:
+                logger.warning("Failed to fetch details for REP %d, skipping: %s", rep_id, e)
+                continue
 
-            keywords = [kw.strip() for kw in (details.get("keywords") or "").split(",") if kw.strip()]
-            status_prop = details.get("statusProposicao", {})
-            situacao = status_prop.get("descricaoSituacao", "")
-            fonte_url = details.get("urlInteiroTeor") or f"https://www.camara.leg.br/propostas-legislativas/{rep_id}"
+            status_prop = details.get("statusProposicao") or {}
+            situacao = status_prop.get("descricaoSituacao")
+            status = _map_status(situacao, status_prop.get("descricaoTramitacao"))
+            ficha = _url_ficha(rep_id)
 
-            # Skip if already synced
-            if fonte_url in existing_urls:
+            registros = list(existentes.get(ficha, []))
+            if details.get("urlInteiroTeor"):
+                registros += existentes.get(details["urlInteiroTeor"], [])
+            if registros:
+                for a in registros:
+                    if a.verificado_por not in ORIGENS_SYNC:
+                        continue
+                    mudou = False
+                    if a.fonte_url != ficha:
+                        a.fonte_url, mudou = ficha, True
+                    # A Câmara às vezes deixa a situação em branco: aí vale a última conhecida
+                    if situacao and a.status != status:
+                        logger.info("Etica %d (REP %d): %s -> %s", a.id, rep_id, a.status, status)
+                        a.status, mudou = status, True
+                    a.data_verificacao = date.today()
+                    atualizados += mudou
                 continue
 
             data_str = rep.get("dataApresentacao", "")
@@ -198,25 +225,26 @@ async def _sync_etica_camara() -> int:
                 except ValueError:
                     pass
 
+            keywords = [kw.strip() for kw in (details.get("keywords") or "").split(",") if kw.strip()]
             apontamento = ApontamentoEtico(
                 politico_id=politico_id,
                 tipo=_extract_tipo(ementa, keywords),
                 descricao=ementa,
-                fonte_url=fonte_url,
+                fonte_url=ficha,
                 data=data_apresentacao,
-                status=_map_status(situacao),
+                status=status,
                 verificado_por="sync_etica_camara",
                 data_verificacao=date.today(),
             )
             db.add(apontamento)
-            existing_urls.add(fonte_url)
-            count += 1
+            existentes[ficha] = [apontamento]
+            novos += 1
             logger.info("Added etica for '%s': %s (REP %d)", deputy_name, apontamento.tipo, rep_id)
 
         await db.commit()
 
-    logger.info("Etica sync complete: %d new apontamentos", count)
-    return count
+    logger.info("Etica sync complete: %d new, %d updated", novos, atualizados)
+    return novos + atualizados
 
 
 try:
