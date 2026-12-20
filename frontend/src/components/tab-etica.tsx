@@ -196,6 +196,7 @@ export function TabEtica({ politicoId }: { politicoId: number }) {
         const partes = [
           conta("em_andamento") > 0 && plural(conta("em_andamento"), "em andamento", "em andamento"),
           conta("condenado") > 0 && plural(conta("condenado"), "condenação", "condenações"),
+          conta("concluido") > 0 && plural(conta("concluido"), "concluído", "concluídos"),
           conta("encerrado_conselho") > 0 &&
             plural(conta("encerrado_conselho"), "encerrado no Conselho", "encerrados no Conselho"),
           conta("prejudicado") > 0 && plural(conta("prejudicado"), "prejudicado", "prejudicados"),

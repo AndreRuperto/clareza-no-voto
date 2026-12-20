@@ -26,6 +26,7 @@ async def _sincronizar(db_session, nomes: list[str], reps: list[dict]) -> dict[s
 
     with patch("app.workers.sync_etica.fetch_reps", new_callable=AsyncMock, return_value=reps), \
          patch("app.workers.sync_etica.fetch_rep_details", side_effect=detalhes), \
+         patch("app.workers.sync_etica.fetch_ultima_tramitacao", new_callable=AsyncMock, return_value={}), \
          patch("app.core.database.async_session", TestAsyncSession):
         await _sync_etica_camara()
     linhas = (await db_session.execute(
@@ -90,7 +91,7 @@ FICHA = "https://www.camara.leg.br/propostas-legislativas/{}".format
 EMENTA = "Representação em desfavor do Senhor Deputado ANDRE JANONES, por quebra de decoro."
 
 
-async def _rodar(db_session, situacao, tramitacao=None, falha=False, **registro):
+async def _rodar(db_session, situacao, tramitacao=None, falha=False, historico=None, **registro):
     """Roda o sync da REP 50 com um registro já gravado; devolve (retorno, registros)."""
     p = Politico(nome="André Janones", cargo_atual="deputado")
     db_session.add(p)
@@ -107,6 +108,9 @@ async def _rodar(db_session, situacao, tramitacao=None, falha=False, **registro)
 
     with patch("app.workers.sync_etica.fetch_reps", new_callable=AsyncMock, return_value=[_rep(50, EMENTA)]), \
          patch("app.workers.sync_etica.fetch_rep_details", side_effect=detalhes), \
+         patch("app.workers.sync_etica.fetch_ultima_tramitacao", new_callable=AsyncMock,
+               side_effect=historico if isinstance(historico, Exception) else None,
+               return_value=historico or {}), \
          patch("app.core.database.async_session", TestAsyncSession):
         n = await _sync_etica_camara()
     linhas = (await db_session.execute(
@@ -138,6 +142,41 @@ async def test_situacao_em_branco_mantem_a_ultima_conhecida(db_session):
     _, linhas = await _rodar(db_session, None, status="arquivado", fonte_url=FICHA(50),
                              verificado_por="sync_etica_camara")
     assert linhas[0][0] == "arquivado"
+
+
+async def test_situacao_em_branco_na_ficha_vem_do_historico(db_session):
+    """REP 5/2024: ficha sem situação, histórico do mesmo andamento com "Tramitação Finalizada"."""
+    n, linhas = await _rodar(db_session, None, "Apresentação de Recurso",
+                             historico={"descricaoSituacao": "Tramitação Finalizada",
+                                        "descricaoTramitacao": "Apresentação de Recurso"},
+                             status="em_andamento", fonte_url=FICHA(50), verificado_por="sync_etica_camara")
+    assert n == 1
+    assert linhas == [("encerrado_conselho", FICHA(50), "sync_etica_camara")]
+
+
+async def test_situacao_da_ficha_vence_o_historico(db_session):
+    _, linhas = await _rodar(db_session, "Arquivada", historico={"descricaoSituacao": "Tramitação Finalizada"})
+    assert linhas[0][0] == "arquivado"
+
+
+async def test_falha_no_historico_deixa_a_rep_para_a_proxima_rodada(db_session):
+    n, linhas = await _rodar(db_session, None, historico=httpx.ReadTimeout("fora do ar"))
+    assert n == 0 and linhas == []
+
+
+async def test_historico_usa_o_andamento_mais_recente():
+    from app.workers.sync_etica import fetch_ultima_tramitacao
+
+    dados = [{"sequencia": 2, "descricaoSituacao": None}, {"sequencia": 1, "descricaoSituacao": "Arquivada"}]
+
+    async def get(_self, url, params=None):
+        assert url.endswith("/proposicoes/50/tramitacoes")
+        return httpx.Response(200, json={"dados": dados}, request=httpx.Request("GET", url))
+
+    with patch("httpx.AsyncClient.get", get):
+        assert (await fetch_ultima_tramitacao(50))["sequencia"] == 2
+        dados.clear()
+        assert await fetch_ultima_tramitacao(50) == {}
 
 
 async def test_falha_nos_detalhes_nao_cria_duplicata(db_session):
