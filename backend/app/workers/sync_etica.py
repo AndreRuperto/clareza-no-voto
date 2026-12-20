@@ -135,6 +135,17 @@ async def fetch_rep_details(rep_id: int) -> dict:
         return data.get("dados", {})
 
 
+async def fetch_ultima_tramitacao(rep_id: int) -> dict:
+    """Andamento mais recente do histórico da REP (vazio se a Câmara não listar nenhum)."""
+    url = f"{settings.CAMARA_API_BASE_URL}/proposicoes/{rep_id}/tramitacoes"
+
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        response = await client.get(url)
+        response.raise_for_status()
+        dados = response.json().get("dados") or []
+        return max(dados, key=lambda t: t.get("sequencia") or 0, default={})
+
+
 async def _sync_etica_camara() -> int:
     """Sync ethical issues from Camara REP propositions: grava as novas e atualiza a situação das que já estão.
 
@@ -190,11 +201,15 @@ async def _sync_etica_camara() -> int:
             # endereço do inteiro teor: gravar assim mesmo criava duplicata. Fica para a próxima rodada.
             try:
                 details = await fetch_rep_details(rep_id)
+                status_prop = details.get("statusProposicao") or {}
+                if not status_prop.get("descricaoSituacao"):
+                    # A ficha às vezes traz a situação em branco, e o histórico tem a do mesmo andamento.
+                    # Só vale o mais recente: um anterior poderia já estar superado.
+                    status_prop = await fetch_ultima_tramitacao(rep_id)
             except httpx.HTTPError as e:
                 logger.warning("Failed to fetch details for REP %d, skipping: %s", rep_id, e)
                 continue
 
-            status_prop = details.get("statusProposicao") or {}
             situacao = status_prop.get("descricaoSituacao")
             status = _map_status(situacao, status_prop.get("descricaoTramitacao"))
             ficha = _url_ficha(rep_id)
@@ -209,7 +224,7 @@ async def _sync_etica_camara() -> int:
                     mudou = False
                     if a.fonte_url != ficha:
                         a.fonte_url, mudou = ficha, True
-                    # A Câmara às vezes deixa a situação em branco: aí vale a última conhecida
+                    # Em branco na ficha e no histórico: vale a última conhecida
                     if situacao and a.status != status:
                         logger.info("Etica %d (REP %d): %s -> %s", a.id, rep_id, a.status, status)
                         a.status, mudou = status, True

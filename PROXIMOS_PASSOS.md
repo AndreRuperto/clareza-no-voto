@@ -1,13 +1,21 @@
 # Próximos passos
 
-## 20/12/2026: rotina do Conselho de Ética (PR desta branch)
+## 20/12/2026: rotina do Conselho de Ética (#89, no ar)
 
 - Causa dos registros ausentes: sem o parâmetro `ano`, a API da Câmara só devolve o que tramitou nos últimos 30 dias (2 de 111 representações). Causa dos registros parados: a rotina pulava o que já existia. Causa da duplicata 103: quando os detalhes falhavam, ela gravava outro endereço para a mesma REP.
 - Agora a rotina pede todos os anos desde 2020, atualiza a situação, identifica a REP pela ficha da Câmara e não toca em registro de curadoria ou corrigido à mão. Status novos: `encerrado_conselho`, `prejudicado` e `retirado`. "Encerrado no Conselho" não diz o resultado: pode ser arquivamento ou punição com recurso.
 - Simulação com a cópia dos dados de produção: 75 registros novos (59 arquivados), em 42 deputados; 14 mudam de situação; a segunda rodada não muda nada.
-- [ ] Antes da primeira rodada em produção: cópia em JSON de `apontamentos_eticos`. Depois: apagar a duplicata 103 (igual à 101, REP 4/2026), com o sim do André.
-- [ ] Revisar a curadoria que a fonte contradiz ou que repete as representações: 47 (Glauber Braga, "Perdeu mandato") e as em andamento 26, 27, 28, 34, 35 e 39.
+- [x] Cópia em JSON de `apontamentos_eticos` feita antes do merge (103 registros, fora do repositório).
+- [x] Registro 47 (Glauber Braga) corrigido em produção: "Concluído", suspensão de seis meses pelo Plenário, fonte da Câmara.
+- [ ] Conferir se a primeira rodada em produção gravou os registros novos. Depois: apagar a duplicata 103 (igual à 101, REP 4/2026), com o sim do André.
+- [ ] Revisar a curadoria que a fonte contradiz ou que repete as representações: as em andamento 26, 27, 28, 34, 35 e 39.
 - [ ] Seis REPs seguem sem ligação automática (nome civil, "em face de" ou vários deputados na ementa): 2/2021, 10/2022, 15/2023, 28/2023, 29/2023 e 3/2026. A 8/2023 (seis deputadas) também.
+- [ ] Revisar os registros 15 a 18: descrevem indenizações por danos morais (ações cíveis), mas o tipo gravado é "condenação criminal". Conferir na fonte antes de mudar; olhar também o 80 (Tribunal de Contas).
+
+**Decisão: registro 13 (REP 5/2024), que seguia "Em andamento" depois da votação no Plenário.**
+- Opinião 1: marcar como "Concluído" à mão. Opinião 2 (independente): "Encerrado no Conselho", mantendo os dois registros.
+- Ficou a segunda, pela rotina e não à mão: a ficha da Câmara traz a situação em branco em 3 das 111 REPs (29/2023, 5/2024 e 25/2025), e o andamento mais recente do histórico traz a situação nas três. A rotina passa a ler o histórico nesse caso.
+- O resumo da aba e o topo da ficha passam a contar os "Concluído": sem isso, um deputado suspenso ficaria sem aviso no topo.
 
 ## 20/12/2026: auditoria de custo no Railway (produção, somente leitura)
 

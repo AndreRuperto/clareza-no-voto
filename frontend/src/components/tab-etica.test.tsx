@@ -79,6 +79,17 @@ describe("TabEtica: as nove combinações de ética × processos", () => {
   }
 });
 
+it("o resumo conta os casos concluídos", async () => {
+  etica.mockResolvedValue([
+    { ...REGISTRO, status: "concluido" }, { ...REGISTRO, id: 2, status: "encerrado_conselho" },
+  ] as never);
+  processos.mockResolvedValue([] as never);
+  render(<TabEtica politicoId={1} />);
+  expect(await screen.findByText(/registros de ética e Justiça/)).toHaveTextContent(
+    "2 registros de ética e Justiça: 1 concluído, 1 encerrado no Conselho",
+  );
+});
+
 describe("TabEtica: tentar de novo e troca de parlamentar", () => {
   it("tentar novamente refaz as consultas e mostra o resultado novo", async () => {
     etica.mockRejectedValueOnce(new Error("HTTP 502")).mockResolvedValue([REGISTRO] as never);

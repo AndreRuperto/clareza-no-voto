@@ -19,6 +19,7 @@ interface ApontamentoEtico {
 interface EticaSummary {
   condenado: number;
   em_andamento: number;
+  concluido: number;
   absolvido: number;
   arquivado: number;
   total: number;
@@ -75,10 +76,11 @@ function nomeLegivel(nome: string): string {
 }
 
 function computeEticaSummary(records: ApontamentoEtico[]): EticaSummary {
-  const summary: EticaSummary = { condenado: 0, em_andamento: 0, absolvido: 0, arquivado: 0, total: records.length };
+  const summary: EticaSummary = { condenado: 0, em_andamento: 0, concluido: 0, absolvido: 0, arquivado: 0, total: records.length };
   for (const r of records) {
     if (r.status === "condenado") summary.condenado++;
     else if (r.status === "em_andamento") summary.em_andamento++;
+    else if (r.status === "concluido") summary.concluido++;
     else if (r.status === "absolvido") summary.absolvido++;
     else if (r.status === "arquivado") summary.arquivado++;
   }
@@ -220,7 +222,7 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
             {sigla && <> · {sigla}</>}
             {local}
           </p>
-          {eticaSummary && eticaSummary.condenado + eticaSummary.em_andamento > 0 && (
+          {eticaSummary && eticaSummary.condenado + eticaSummary.em_andamento + eticaSummary.concluido > 0 && (
             <div className="mt-2.5 flex flex-wrap gap-2">
               {eticaSummary.condenado > 0 && (
                 <Estado tipo="processos">
@@ -230,6 +232,12 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
               {eticaSummary.em_andamento > 0 && (
                 <Estado tipo="processos">
                   {eticaSummary.em_andamento} {eticaSummary.em_andamento === 1 ? "apontamento em andamento" : "apontamentos em andamento"}
+                </Estado>
+              )}
+              {/* Caso decidido com outro desfecho que não condenação (ex.: suspensão): sem o selo, sumiria do topo */}
+              {eticaSummary.concluido > 0 && (
+                <Estado tipo="processos">
+                  {eticaSummary.concluido} {eticaSummary.concluido === 1 ? "caso de ética concluído" : "casos de ética concluídos"}
                 </Estado>
               )}
             </div>
