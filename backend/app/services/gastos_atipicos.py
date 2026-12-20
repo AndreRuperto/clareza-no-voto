@@ -33,10 +33,17 @@ def _marcadas():
 
 async def recalcular_atipicos(db: AsyncSession) -> int:
     """Refaz a marcação de todos os gastos numa transação; devolve quantos ficaram marcados."""
-    ids = list((await db.execute(_marcadas())).scalars().all())
-    await db.execute(update(Gasto).where(Gasto.flag_atipico.is_(True)).values(flag_atipico=False))
-    for i in range(0, len(ids), 5000):
-        await db.execute(update(Gasto).where(Gasto.id.in_(ids[i:i + 5000])).values(flag_atipico=True))
+    ids = set((await db.execute(_marcadas())).scalars().all())
+    atuais = set((await db.execute(
+        select(Gasto.id).where(Gasto.flag_atipico.is_(True))
+    )).scalars().all())
+    # Só regrava o que mudou: evita gerar versões mortas e WAL a cada rodada.
+    for valor, alterados in ((False, atuais - ids), (True, ids - atuais)):
+        lote = sorted(alterados)
+        for i in range(0, len(lote), 5000):
+            await db.execute(
+                update(Gasto).where(Gasto.id.in_(lote[i:i + 5000])).values(flag_atipico=valor)
+            )
     await db.commit()
     return len(ids)
 
