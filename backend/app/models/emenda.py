@@ -6,7 +6,7 @@ from app.core.database import Base
 class EmendaParlamentar(Base):
     __tablename__ = "emendas_parlamentares"
 
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True)
     politico_id = Column(Integer, ForeignKey("politicos.id"), nullable=False, index=True)
     id_plano_acao = Column(Integer, nullable=True, unique=True)
     codigo_plano_acao = Column(String(50), nullable=True)

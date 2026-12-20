@@ -2,10 +2,11 @@
 
 ## 20/12/2026: auditoria de custo no Railway (produção, somente leitura)
 
-- Postgres: 16 índices de `id` duplicam a chave primária (67.665.920 bytes); a tabela `gastos` tem cerca de 180 mil linhas mortas (19,04% das vivas). Não remover índices diretamente da produção; preparar migração reversível separada, após validar em banco de teste.
+- Postgres: 16 índices de `id` duplicam a chave primária (67.665.920 bytes); a tabela `gastos` tem cerca de 180 mil linhas mortas (19,04% das vivas). Não remover índices diretamente da produção. PR separado prepara a migração reversível `7da20c6d12a1`: retira apenas os 16 índices simples redundantes e adequa os modelos. As 16 chaves primárias permanecem; nenhuma linha é apagada. A segunda medição de 20/12 registrou 67.674.112 bytes (67,7 MB) nesses índices.
 - O recalculador de atípicos regravava todos os marcados duas vezes em cada rodada, mesmo quando nada mudou. Esta branch mantém a regra da ADR 006 e atualiza apenas as diferenças, em lotes de 5.000. O teste de regressão verifica ausência de UPDATE na segunda rodada idêntica. Sintaxe Python e cinco cenários simulados da lógica conferidos localmente; suíte real depende do CI.
 - O Postgres registrou 2.828 arquivos temporários (14,6 GiB acumulados, sem data de reset disponível). Não é possível atribuir esse volume a uma consulta nem estimar economia com precisão; `pg_stat_statements` não estava instalado.
 - Não alterar Celery, parâmetros globais do Postgres, nem compactar com VACUUM FULL sem avaliação específica; o worker mantém tarefas agendadas e manuais.
+- PR #87 mergeado, deploy do backend em `0eae748` confirmado como SUCCESS. A migração nova usa `DROP INDEX CONCURRENTLY IF EXISTS`, evitando bloquear escritas como uma remoção convencional; ainda pode esperar transações antigas. A reversão recria os índices e deve ser feita em janela de manutenção. Não executar diretamente na produção; aguardar CI (upgrade, alembic check, downgrade/upgrade e testes) e aprovação de merge. Depois conferir ausência dos 16 índices e presença das PKs no Railway. A redução de armazenamento lógico não implica redução imediata do volume cobrado.
 - Após CI e merge: comparar WAL, CPU e memória em janelas equivalentes e confirmar a contagem de marcados, sem disparar reprocesso só para medir. Nenhuma economia monetária foi comprovada ainda.
 
 Histórico abaixo: 09/12/2026 · branch `main` (tudo daquela sessão já mergeado e no ar)

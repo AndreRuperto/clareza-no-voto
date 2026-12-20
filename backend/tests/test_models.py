@@ -89,3 +89,32 @@ async def test_voto_repetido_na_mesma_votacao_e_recusado(db_session):
     db_session.add(VotoPolitico(politico_id=p.id, votacao_id=v.id, voto="Não"))
     with pytest.raises(IntegrityError):
         await db_session.flush()
+
+
+def test_chaves_primarias_sem_indice_id_duplicado():
+    from app.core.database import Base
+
+    tabelas = (
+        "apontamentos_eticos",
+        "emendas_parlamentares",
+        "financiamentos_campanha",
+        "gastos",
+        "indicadores_impacto",
+        "noticias",
+        "orientacoes_votacao",
+        "politicos",
+        "presencas",
+        "processos_judiciais",
+        "promessas",
+        "redes_sociais",
+        "teto_cota",
+        "usuarios",
+        "votacoes",
+        "votos_politicos",
+    )
+    for nome in tabelas:
+        tabela = Base.metadata.tables[nome]
+        assert list(tabela.primary_key.columns.keys()) == ["id"]
+        assert not any(
+            list(indice.columns.keys()) == ["id"] for indice in tabela.indexes
+        ), nome

@@ -11,7 +11,7 @@ class OrientacaoVotacao(Base):
         UniqueConstraint("votacao_id", "sigla_bancada", name="uq_orientacao_votacao_bancada"),
     )
 
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True)
     votacao_id = Column(Integer, ForeignKey("votacoes.id"), nullable=False, index=True)
     # Sigla normalizada em maiúsculas, ex.: "PT", "PL", "GOVERNO", "OPOSIÇÃO"
     sigla_bancada = Column(String(100), nullable=False, index=True)
@@ -27,7 +27,7 @@ class TetoCota(Base):
     __tablename__ = "teto_cota"
     __table_args__ = (UniqueConstraint("uf", "ano", name="uq_teto_cota_uf_ano"),)
 
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True)
     uf = Column(String(2), nullable=False)
     ano = Column(Integer, nullable=False)
     valor_mensal = Column(Float, nullable=False)

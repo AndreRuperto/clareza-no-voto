@@ -6,7 +6,7 @@ from app.core.database import Base
 class ProcessoJudicial(Base):
     __tablename__ = "processos_judiciais"
 
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True)
     politico_id = Column(Integer, ForeignKey("politicos.id"), nullable=False, index=True)
     numero_processo = Column(String(50), nullable=False, index=True)
     numero_formatado = Column(String(50), nullable=True)

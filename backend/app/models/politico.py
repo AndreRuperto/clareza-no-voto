@@ -6,7 +6,7 @@ from app.core.database import Base
 class Politico(Base):
     __tablename__ = "politicos"
 
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True)
     nome = Column(String(255), nullable=False, index=True)
     nome_social = Column(String(255), nullable=True)
     foto_url = Column(String(500), nullable=True)
