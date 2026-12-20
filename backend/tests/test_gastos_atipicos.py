@@ -2,6 +2,7 @@
 from datetime import date
 
 from sqlalchemy import select
+from sqlalchemy.sql.dml import Update
 
 from app.models.gasto import Gasto
 from app.models.politico import Politico
@@ -75,3 +76,28 @@ async def test_indicador_da_ficha_conta_as_marcadas(async_client):
     r = await async_client.get(f"/politicos/{dep_id}/indicadores-mandato?periodo=ano:2026")
     ind = {i["chave"]: i for i in r.json()["indicadores"]}["gastos_atipicos"]
     assert ind["valor"] == 2.0 and ind["detalhe"]["valor_total"] == 1850.0
+
+
+async def test_recalcular_sem_mudanca_nao_regrava_gastos(monkeypatch):
+    async with TestAsyncSession() as db:
+        dep, _ = await _politicos(db)
+        db.add_all([
+            Gasto(politico_id=dep.id, data=date(2025, 3, 1), valor=100.0 + i, categoria="X")
+            for i in range(200)
+        ])
+        await db.commit()
+        assert await recalcular_atipicos(db) == 2
+        antes = await _marcados(db)
+
+        executar = db.execute
+        atualizacoes = []
+
+        async def observar(stmt, *args, **kwargs):
+            if isinstance(stmt, Update):
+                atualizacoes.append(stmt)
+            return await executar(stmt, *args, **kwargs)
+
+        monkeypatch.setattr(db, "execute", observar)
+        assert await recalcular_atipicos(db) == 2
+        assert await _marcados(db) == antes
+        assert atualizacoes == []
