@@ -6,7 +6,7 @@ from app.core.database import Base
 class Noticia(Base):
     __tablename__ = "noticias"
 
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True)
     politico_id = Column(Integer, ForeignKey("politicos.id"), nullable=False, index=True)
     titulo = Column(Text, nullable=False)
     descricao = Column(Text, nullable=True)

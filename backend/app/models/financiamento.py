@@ -6,7 +6,7 @@ from app.core.database import Base
 class FinanciamentoCampanha(Base):
     __tablename__ = "financiamentos_campanha"
 
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True)
     politico_id = Column(Integer, ForeignKey("politicos.id"), nullable=False, index=True)
     ano_eleicao = Column(Integer, nullable=False, index=True)
     cargo_disputado = Column(String(50), nullable=True)

@@ -29,7 +29,7 @@ class Gasto(Base):
         Index("ix_gastos_politico_ano_competencia", "politico_id", "ano_competencia"),
     )
 
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True)
     politico_id = Column(Integer, ForeignKey("politicos.id"), nullable=False, index=True)
     data = Column(Date, nullable=False)
     # Valor exato em centavos no banco; no Python continua float (asdecimal=False) para não

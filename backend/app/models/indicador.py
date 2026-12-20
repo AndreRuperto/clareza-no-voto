@@ -6,7 +6,7 @@ from app.core.database import Base
 class IndicadorImpacto(Base):
     __tablename__ = "indicadores_impacto"
 
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True)
     nome = Column(String(100), nullable=False)
     valor = Column(Float, nullable=False)
     ano = Column(Integer, nullable=False)

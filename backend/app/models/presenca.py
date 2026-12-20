@@ -9,7 +9,7 @@ class Presenca(Base):
         UniqueConstraint("politico_id", "sessao_id", name="uq_presenca_politico_sessao"),
     )
 
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True)
     politico_id = Column(Integer, ForeignKey("politicos.id"), nullable=False, index=True)
     sessao_id = Column(String(100), nullable=True)
     data = Column(Date, nullable=False)
