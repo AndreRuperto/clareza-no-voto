@@ -10,12 +10,21 @@
 - [ ] Conferir se a primeira rodada em produção gravou os registros novos. Depois: apagar a duplicata 103 (igual à 101, REP 4/2026), com o sim do André.
 - [ ] Revisar a curadoria que a fonte contradiz ou que repete as representações: as em andamento 26, 27, 28, 34, 35 e 39.
 - [ ] Seis REPs seguem sem ligação automática (nome civil, "em face de" ou vários deputados na ementa): 2/2021, 10/2022, 15/2023, 28/2023, 29/2023 e 3/2026. A 8/2023 (seis deputadas) também.
-- [ ] Revisar os registros 15 a 18: descrevem indenizações por danos morais (ações cíveis), mas o tipo gravado é "condenação criminal". Conferir na fonte antes de mudar; olhar também o 80 (Tribunal de Contas).
+- [x] Os dez registros com tipo "condenação criminal" foram conferidos nas fontes e oito foram corrigidos em produção (20/12/2026, `verificado_por` = `curadoria_manual`). Cópia de antes fora do repositório, em `C:\projetos\copias\clareza-no-voto\`:
+  - 15 a 18: ações cíveis (danos morais), não criminais. Tipo "condenação cível", com vara, valor e data de cada decisão.
+  - 65: o texto afirmava como fato uma acusação da qual o deputado foi absolvido pelo TJDFT em 09/2019. Tipo "processo criminal", texto com a condenação de 1ª instância e a absolvição, fonte da Agência Brasil.
+  - 80: condenações do Tribunal de Contas de MS, suspensas por liminares. Tipo novo "condenação no Tribunal de Contas" (aparece com o ícone genérico), status "Em andamento". Valores e "improbidade" sem fonte saíram.
+  - 48: perda do mandato por faltas (04/2025), depois de o Conselho aprovar a cassação; a condenação criminal já está no 87. Tipo "quebra de decoro", status "Concluído".
+  - 87: condenação no STF confere; saíram "tornozeleira" e "grilagem de terras", que a fonte não traz; entrou "Cabe recurso".
+  - 66 e 12 conferem e ficaram como estavam.
+- [ ] Registro 66: a data gravada é 2019, mas a notícia cita 2020. Confirmar a data do julgamento no TRF-3 antes de mudar.
+- [ ] Depois da rodada da rotina de 21/12 (por volta das 8h): conferir se o registro 13 virou "Encerrado no Conselho" (#90).
+- [ ] Ainda não conferidos nas fontes: os demais registros de curadoria em massa ("condenado", "absolvido", "investigação"). A mesma revisão vale para eles.
 
 **Decisão: registro 13 (REP 5/2024), que seguia "Em andamento" depois da votação no Plenário.**
 - Opinião 1: marcar como "Concluído" à mão. Opinião 2 (independente): "Encerrado no Conselho", mantendo os dois registros.
 - Ficou a segunda, pela rotina e não à mão: a ficha da Câmara traz a situação em branco em 3 das 111 REPs (29/2023, 5/2024 e 25/2025), e o andamento mais recente do histórico traz a situação nas três. A rotina passa a ler o histórico nesse caso.
-- O resumo da aba e o topo da ficha passam a contar os "Concluído": sem isso, um deputado suspenso ficaria sem aviso no topo.
+- O resumo da aba e o topo da ficha passam a contar os "Concluído": sem isso, um deputado suspenso ficaria sem aviso no topo. No ar desde #90.
 
 ## 20/12/2026: auditoria de custo no Railway (produção, somente leitura)
 
