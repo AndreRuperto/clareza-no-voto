@@ -1,6 +1,14 @@
 # Próximos passos
 
-Atualizado em 09/12/2026 · branch `main` (tudo da sessão já mergeado e no ar)
+## 20/12/2026: auditoria de custo no Railway (produção, somente leitura)
+
+- Postgres: 16 índices de `id` duplicam a chave primária (67.665.920 bytes); a tabela `gastos` tem cerca de 180 mil linhas mortas (19,04% das vivas). Não remover índices diretamente da produção; preparar migração reversível separada, após validar em banco de teste.
+- O recalculador de atípicos regravava todos os marcados duas vezes em cada rodada, mesmo quando nada mudou. Esta branch mantém a regra da ADR 006 e atualiza apenas as diferenças, em lotes de 5.000. O teste de regressão verifica ausência de UPDATE na segunda rodada idêntica. Sintaxe Python e cinco cenários simulados da lógica conferidos localmente; suíte real depende do CI.
+- O Postgres registrou 2.828 arquivos temporários (14,6 GiB acumulados, sem data de reset disponível). Não é possível atribuir esse volume a uma consulta nem estimar economia com precisão; `pg_stat_statements` não estava instalado.
+- Não alterar Celery, parâmetros globais do Postgres, nem compactar com VACUUM FULL sem avaliação específica; o worker mantém tarefas agendadas e manuais.
+- Após CI e merge: comparar WAL, CPU e memória em janelas equivalentes e confirmar a contagem de marcados, sem disparar reprocesso só para medir. Nenhuma economia monetária foi comprovada ainda.
+
+Histórico abaixo: 09/12/2026 · branch `main` (tudo daquela sessão já mergeado e no ar)
 
 ## Onde paramos (09/12/2026)
 
