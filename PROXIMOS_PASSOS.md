@@ -7,7 +7,8 @@
 - Simulação com a cópia dos dados de produção: 75 registros novos (59 arquivados), em 42 deputados; 14 mudam de situação; a segunda rodada não muda nada.
 - [x] Cópia em JSON de `apontamentos_eticos` feita antes do merge (103 registros, fora do repositório).
 - [x] Registro 47 (Glauber Braga) corrigido em produção: "Concluído", suspensão de seis meses pelo Plenário, fonte da Câmara.
-- [ ] Conferir se a primeira rodada em produção gravou os registros novos. Depois: apagar a duplicata 103 (igual à 101, REP 4/2026), com o sim do André.
+- [ ] Conferir se a primeira rodada em produção gravou os registros novos.
+- [x] Duplicata 103 apagada em produção (20/12/2026, com o sim do André). Era igual à 101 (REP 4/2026, Rogério Correia), só com o endereço da ficha. A 101 tem o endereço do inteiro teor, que a rotina também reconhece: na próxima rodada ela troca o endereço para o da ficha e não cria outra. A 103 está na cópia de 20/12, fora do repositório.
 - [ ] Revisar a curadoria que a fonte contradiz ou que repete as representações: as em andamento 26, 27, 28, 34, 35 e 39.
 - [ ] Seis REPs seguem sem ligação automática (nome civil, "em face de" ou vários deputados na ementa): 2/2021, 10/2022, 15/2023, 28/2023, 29/2023 e 3/2026. A 8/2023 (seis deputadas) também.
 - [x] Os dez registros com tipo "condenação criminal" foram conferidos nas fontes e oito foram corrigidos em produção (20/12/2026, `verificado_por` = `curadoria_manual`). Cópia de antes fora do repositório, em `C:\projetos\copias\clareza-no-voto\`:
