@@ -7,8 +7,8 @@ O Railway deixa de ler `railway.toml` em 01/01/2027. O arquivo novo cobre só o 
 Ordem (PowerShell, na raiz do repositório; `npm install` em `.railway` na primeira vez):
 - [x] `railway config plan`: conferir que só aparecem o Backend e o Frontend.
 - [x] `railway config apply`, **antes** do merge: os dois deploys terminaram com sucesso, `/health` e o site responderam 200, e o plano ficou sem diferenças.
-- [ ] Merge do PR; conferir o deploy, `/health` da API e a página inicial.
-- [ ] Decidir se o serviço "Verificacao temporaria" do Railway pode ser apagado.
+- [x] Merge do PR #93 (23/12, 18h57): os três deploys terminaram com sucesso, já sem os `railway.toml`; `/health`, `/ready` e a página inicial responderam 200.
+- [x] Serviço "Verificacao temporaria" apagado do Railway em 23/12, com o sim do André. Estava parado, e as senhas que guardava também estão no Backend ou no Postgres.
 
 ## 20/12/2026: rotina do Conselho de Ética (#89, no ar)
 
