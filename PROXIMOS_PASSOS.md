@@ -2,11 +2,11 @@
 
 ## 23/12/2026: configuração do Railway em `.railway/railway.ts` (branch `chore/railway-iac`)
 
-O Railway deixa de ler `railway.toml` em 01/01/2027. O arquivo novo cobre só o Backend e o Frontend ([ADR 007](docs/adr/007-railway-como-codigo-so-para-api-e-site.md)). O plano de 23/12 mostra 4 alterações, nenhuma remoção. Ainda não aplicado em produção.
+O Railway deixa de ler `railway.toml` em 01/01/2027. O arquivo novo cobre só o Backend e o Frontend ([ADR 007](docs/adr/007-railway-como-codigo-so-para-api-e-site.md)). O plano de 23/12 mostra 4 alterações, nenhuma remoção. Aplicado em produção em 23/12, às 18h41 (Brasília).
 
 Ordem (PowerShell, na raiz do repositório; `npm install` em `.railway` na primeira vez):
-- [ ] `railway config plan`: conferir que só aparecem o Backend e o Frontend.
-- [ ] `railway config apply`: muda produção e publica os dois serviços. Só com o sim do André, e **antes** do merge.
+- [x] `railway config plan`: conferir que só aparecem o Backend e o Frontend.
+- [x] `railway config apply`, **antes** do merge: os dois deploys terminaram com sucesso, `/health` e o site responderam 200, e o plano ficou sem diferenças.
 - [ ] Merge do PR; conferir o deploy, `/health` da API e a página inicial.
 - [ ] Decidir se o serviço "Verificacao temporaria" do Railway pode ser apagado.
 
