@@ -12,5 +12,6 @@ aponta para a que veio depois.
 | [004](004-celery-beat-dentro-do-worker.md) | Agendador do Celery dentro do worker | Aceita | 2026-11-19 |
 | [005](005-gastos-identificados-pelo-lancamento-da-camara.md) | Gastos da Câmara identificados pelo lançamento, não pela chave natural | Aceita | 2026-12-06 |
 | [006](006-gastos-fora-do-padrao-pelo-percentil-99.md) | Gasto fora do padrão = entre as 1% maiores da categoria, na Casa e no ano | Aceita | 2026-12-06 |
+| [007](007-railway-como-codigo-so-para-api-e-site.md) | Railway como código só para a API e o site | Aceita | 2026-12-23 |
 
 Modelo para uma nova: [000-modelo.md](000-modelo.md).
