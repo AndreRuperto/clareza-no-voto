@@ -1,5 +1,15 @@
 # Próximos passos
 
+## 23/12/2026: configuração do Railway em `.railway/railway.ts` (branch `chore/railway-iac`)
+
+O Railway deixa de ler `railway.toml` em 01/01/2027. O arquivo novo cobre só o Backend e o Frontend ([ADR 007](docs/adr/007-railway-como-codigo-so-para-api-e-site.md)). O plano de 23/12 mostra 4 alterações, nenhuma remoção. Aplicado em produção em 23/12, às 18h41 (Brasília).
+
+Ordem (PowerShell, na raiz do repositório; `npm install` em `.railway` na primeira vez):
+- [x] `railway config plan`: conferir que só aparecem o Backend e o Frontend.
+- [x] `railway config apply`, **antes** do merge: os dois deploys terminaram com sucesso, `/health` e o site responderam 200, e o plano ficou sem diferenças.
+- [ ] Merge do PR; conferir o deploy, `/health` da API e a página inicial.
+- [ ] Decidir se o serviço "Verificacao temporaria" do Railway pode ser apagado.
+
 ## 20/12/2026: rotina do Conselho de Ética (#89, no ar)
 
 - Causa dos registros ausentes: sem o parâmetro `ano`, a API da Câmara só devolve o que tramitou nos últimos 30 dias (2 de 111 representações). Causa dos registros parados: a rotina pulava o que já existia. Causa da duplicata 103: quando os detalhes falhavam, ela gravava outro endereço para a mesma REP.
