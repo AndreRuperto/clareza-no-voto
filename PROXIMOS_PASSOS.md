@@ -12,8 +12,8 @@ Relatório: `C:\projetos\_auditoria-profissional\banca\2026-12-26-portfolio-full
 - [x] 2025 corrigido em produção em 26/12 (`_corrigir_sinal_gastos_camara(2025)` para os 1.253 com cadastro na Câmara, sem erro): de 257.765 para 257.846 linhas; o político de id 1 foi de 448 para 449. Cópia de antes e log em `C:\projetos\copias\clareza-no-voto\` (`2026-12-26-gastos-2025.csv.gz` e `2026-12-26-correcao-2025.log`).
 - [x] Estado "Não conferido" no board "Estados do domínio" da prancha.
 - [ ] Em janeiro: conferir no log da primeira rodada que a rotina pediu 2026 e 2027.
-- [ ] Estudo de caso no portfólio: citar que parte dos registros de ética tem fonte de imprensa (o README já diz).
-- [ ] Na máquina local, dois testes do back-end falham por dependência (`redis` 5.3.1, o Celery pede 6.1 ou mais; falta `pytest-httpx`): `pip install -r backend/requirements-dev.txt`. No CI rodam.
+- [x] (26/12) Estudo de caso no portfólio cita os registros de ética de imprensa (PR #77 do Portfolio-AndreRuperto, aguardando merge).
+- [x] (26/12) Testes locais verdes (386 passaram, 2 pulados) num ambiente só do projeto: `py -3.12 -m venv .venv`, `.venv\Scripts\python -m pip install -r backend/requirements-dev.txt` e, em `backend`, `..\.venv\Scripts\python -m pytest -q tests` com `DATABASE_URL=sqlite+aiosqlite://`. O `python` global segue com bibliotecas antigas, de propósito.
 
 Pendentes da banca, fora deste trabalho: gastos do Senado, backup e restauração, `Literal` no admin.
 
