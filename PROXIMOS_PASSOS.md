@@ -1,20 +1,20 @@
 # Próximos passos
 
-## 26/12/2026: três achados da banca do portfólio (branch `fix/banca-2026-12-26`, só o plano)
+## 26/12/2026: três achados da banca do portfólio (branch `fix/banca-2026-12-26`)
 
-A sessão de 26/12 (03h10) parou no plano porque a sessão de 5h da conta principal estava em 94%. Nenhum código mudou. Relatório: `C:\projetos\_auditoria-profissional\banca\2026-12-26-portfolio-full-stack-python.md`; achados com arquivo e linha em `banca\rodadas\2026-12-26-portfolio-full-stack-python\tech-lead-backend.json` (R01, R02) e `frontend-senior.json` (E19). Conferido no código em `cbb286f`. **Prazo: o item 2 precisa estar no ar antes de 01/01/2027.**
+Relatório: `C:\projetos\_auditoria-profissional\banca\2026-12-26-portfolio-full-stack-python.md`; achados em `banca\rodadas\2026-12-26-portfolio-full-stack-python\tech-lead-backend.json` (R01, R02) e `frontend-senior.json` (E19). **O item 2 precisa estar no ar antes de 01/01/2027: depende do merge do PR.**
 
-- [ ] **1. Ética sem rótulo de "não conferido".** `backend/scripts/bulk_etica.py:245` grava `verificado_por="curadoria_em_massa"`; `backend/app/schemas/etica.py` devolve o campo cru e `frontend/src/components/tab-etica.tsx:254-300` não mostra nada. Na API pública de 26/12, 20 de 31 registros dos políticos 1 a 40 tinham essa origem.
-  - Proposta: **rotular, não ocultar**. Ocultar esconderia também registros corretos (2 dos 10 já conferidos estavam certos) e faria o topo da ficha dizer "nenhum registro". Campo calculado `conferido: bool` no `ApontamentoEticoResponse` (falso quando `verificado_por == "curadoria_em_massa"`), sem migration. Na tela, selo com cor + ícone + palavra ("Não conferido na fonte"). Conferir se o MCP (`mcp_server`) e o resumo do topo repassam o rótulo. Decisão vira ADR 008.
-  - Prova: teste da rota `/politicos/{id}/etica` com um registro de cada origem; `tab-etica.test.tsx` com o selo presente e ausente.
-- [ ] **2. Rotina da Câmara relê só o ano corrente.** `backend/app/workers/sync_gastos.py:16-17` (`_ano_corrente`) é usado nas linhas 491 e 533 (`_sync_gastos_camara` e a versão em lotes).
-  - Proposta: função `_anos_a_reler()` que devolve `[ano - 1, ano]` até o fim de março e `[ano]` depois (a Câmara aceita nota até 90 dias após a despesa), e as duas rotinas chamam `_sincronizar` para cada ano. Conferir como `QuedaSuspeita` se comporta com o ano fechado.
-  - Prova: teste com a data fixada em 15/01/2027 (padrão de `test_gastos_sinal.py:82`) em que uma nota de dezembro de 2026 entra; outro em julho que só relê o ano corrente.
-- [ ] **3. Foto que falha.** Sem `onError` em `frontend/src/app/busca/page.tsx:73-75`, `frontend/src/app/vereadores/page.tsx:251-253` e `frontend/src/components/ranking-table.tsx:55-63`; cada um repete o cálculo das iniciais.
-  - Proposta: componente único `FotoPolitico` (`"use client"`, estado `falhou`, `onError` troca pela caixa de iniciais) usado nos três lugares.
-  - Prova: teste com `fireEvent.error` na imagem mostrando as iniciais, e `ranking-table.test.tsx` cobrindo o uso.
-- [ ] Se sobrar tempo: contagem de testes do README (o CI de 23/12 contou 379; rodar a suíte).
-- [ ] Rodar a suíte do back-end e `npm test` no front, abrir o PR contra a `main` (sem merge) e conferir o CI.
+- [x] **Ética de carga em massa rotulada** ([ADR 008](docs/adr/008-etica-de-carga-em-massa-rotulada-nao-oculta.md)): a API devolve `conferido` em cada registro, a aba mostra o selo "Não conferido" e o topo da ficha diz quantos não foram conferidos. Sem migration.
+- [x] **Rotina da Câmara relê o ano anterior de janeiro a março** ([ADR 009](docs/adr/009-rotina-da-camara-rele-o-ano-anterior-ate-marco.md)): `_anos_a_reler` em `backend/app/workers/sync_gastos.py`, na tarefa do Celery e no job em lotes.
+- [x] **Foto que falha vira iniciais**: componente `frontend/src/components/foto-politico.tsx`, usado na busca, em vereadores e no ranking, com um teste que barra `<img>` solto nesses três arquivos.
+- [x] README com a contagem de testes de 26/12 (388 no back-end, 69 no front, 8 no smoke).
+- [ ] Merge do PR (é do André) e conferir o deploy.
+- [ ] Depois do deploy: conferir em `/politicos/{id}/etica` que os registros de `curadoria_em_massa` saem com `conferido: false`, e ver a ficha no celular.
+- [ ] Em janeiro: conferir no log da primeira rodada que a rotina pediu 2026 e 2027.
+- [ ] **2025 continua diferente da fonte** (a banca cita 449 lançamentos do político de id 1 na Câmara): a releitura só vale daqui para a frente. Corrigir pede uma rodada do job de correção de 2025 em produção, só com o sim do André.
+- [ ] Acrescentar o estado "Não conferido" ao board "Estados do domínio" da prancha.
+- [ ] Texto do estudo: citar que parte dos registros de ética tem fonte de imprensa (o README já diz).
+- [ ] Na máquina local, dois testes do back-end falham por dependência (`redis` 5.3.1, o Celery pede 6.1 ou mais; falta `pytest-httpx`): `pip install -r backend/requirements-dev.txt`. No CI rodam.
 
 Pendentes da banca, fora deste trabalho: gastos do Senado, backup e restauração, `Literal` no admin.
 

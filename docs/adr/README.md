@@ -13,5 +13,7 @@ aponta para a que veio depois.
 | [005](005-gastos-identificados-pelo-lancamento-da-camara.md) | Gastos da Câmara identificados pelo lançamento, não pela chave natural | Aceita | 2026-12-06 |
 | [006](006-gastos-fora-do-padrao-pelo-percentil-99.md) | Gasto fora do padrão = entre as 1% maiores da categoria, na Casa e no ano | Aceita | 2026-12-06 |
 | [007](007-railway-como-codigo-so-para-api-e-site.md) | Railway como código só para a API e o site | Aceita | 2026-12-23 |
+| [008](008-etica-de-carga-em-massa-rotulada-nao-oculta.md) | Registro de ética de carga em massa aparece rotulado como "não conferido", não é ocultado | Aceita | 2026-12-26 |
+| [009](009-rotina-da-camara-rele-o-ano-anterior-ate-marco.md) | A rotina diária de gastos da Câmara relê o ano anterior de janeiro a março | Aceita | 2026-12-26 |
 
 Modelo para uma nova: [000-modelo.md](000-modelo.md).

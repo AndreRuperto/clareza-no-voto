@@ -79,6 +79,25 @@ describe("TabEtica: as nove combinações de ética × processos", () => {
   }
 });
 
+describe("TabEtica: registro de carga em massa (ADR 008)", () => {
+  it("mostra o selo e o aviso só no registro não conferido", async () => {
+    etica.mockResolvedValue([
+      { ...REGISTRO, descricao: "Registro em lote.", conferido: false },
+      { ...REGISTRO, id: 2, descricao: "Registro conferido.", conferido: true },
+      { ...REGISTRO, id: 3, descricao: "Resposta antiga, sem o campo." },
+    ] as never);
+    processos.mockResolvedValue([] as never);
+    render(<TabEtica politicoId={1} />);
+
+    const selo = await screen.findByText("Não conferido");
+    expect(screen.getAllByText("Não conferido")).toHaveLength(1);
+    expect(selo.querySelector("svg")).not.toBeNull(); // cor + ícone + palavra
+    const cartao = screen.getByText("Registro em lote.").parentElement!;
+    expect(cartao).toContainElement(selo);
+    expect(cartao).toHaveTextContent("ainda não conferido na fonte");
+  });
+});
+
 it("o resumo conta os casos concluídos", async () => {
   etica.mockResolvedValue([
     { ...REGISTRO, status: "concluido" }, { ...REGISTRO, id: 2, status: "encerrado_conselho" },

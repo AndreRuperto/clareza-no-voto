@@ -13,8 +13,25 @@ from app.core.config import settings
 logger = logging.getLogger(__name__)
 
 
+# A cota aceita nota até 90 dias depois da despesa, e a Câmara ainda corrige lançamentos do ano
+# que fechou. Até o fim de março a rotina diária relê também o ano anterior (ADR 009).
+ULTIMO_MES_DE_RELEITURA = 3
+
+
+def _hoje() -> date:
+    return date.today()
+
+
 def _ano_corrente() -> int:
-    return date.today().year
+    return _hoje().year
+
+
+def _anos_a_reler() -> list[int]:
+    """Anos que a rotina diária relê: o corrente e, de janeiro a março, também o anterior."""
+    hoje = _hoje()
+    if hoje.month <= ULTIMO_MES_DE_RELEITURA:
+        return [hoje.year - 1, hoje.year]
+    return [hoje.year]
 
 
 def valor_gasto(raw: dict) -> float:
@@ -473,6 +490,28 @@ async def _sincronizar(deputados: list[tuple[int, str]], ano: int) -> tuple[int,
     return novos, corrigidos
 
 
+async def _sincronizar_anos(deputados: list[tuple[int, str]]) -> tuple[int, int]:
+    """Roda a sincronização para cada ano de `_anos_a_reler`.
+
+    Um ano com problema não impede o outro: todos rodam, e o primeiro erro sobe no fim,
+    para a execução não terminar "ok" com buraco nos dados.
+    """
+    novos = corrigidos = 0
+    erro: Exception | None = None
+    for ano in _anos_a_reler():
+        try:
+            n, c = await _sincronizar(deputados, ano)
+        except (ConsultasFalharam, GravacaoFalhou, QuedaSuspeita, DadosInconsistentes) as e:
+            logger.error("Gastos de %d terminaram com problema: %s", ano, e)
+            erro = erro or e
+            continue
+        novos += n
+        corrigidos += c
+    if erro:
+        raise erro
+    return novos, corrigidos
+
+
 async def _sync_gastos_batch(offset: int = 0, limit: int = 50) -> int:
     """Sync gastos for a batch of deputados. Returns count of deputados processed."""
     from app.core.database import async_session
@@ -488,7 +527,7 @@ async def _sync_gastos_batch(offset: int = 0, limit: int = 50) -> int:
         deputados = [tuple(r) for r in result.all()]
 
     logger.info("Syncing gastos for %d deputados (offset=%d)", len(deputados), offset)
-    novos, corrigidos = await _sincronizar(deputados, _ano_corrente())
+    novos, corrigidos = await _sincronizar_anos(deputados)
     if corrigidos:
         logger.info("Gastos: %d com sinal corrigido", corrigidos)
     return len(deputados)
@@ -530,7 +569,7 @@ async def _sync_gastos_camara():
         deputados = [tuple(r) for r in result.all()]
 
     logger.info("Syncing gastos for %d deputados", len(deputados))
-    novos, corrigidos = await _sincronizar(deputados, _ano_corrente())
+    novos, corrigidos = await _sincronizar_anos(deputados)
     logger.info("Gastos sync complete: %d new records, %d corrected", novos, corrigidos)
 
 

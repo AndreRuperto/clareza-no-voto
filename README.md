@@ -123,6 +123,9 @@ e a falha aparece no painel `/admin/sincronizacao` como "REVISAR ...", com a exe
 - **Comparar com os colegas, sem dar nota.** Azul quer dizer só "acima dos colegas" e tijolo só "abaixo",
   nunca bom ou ruim. Verde e vermelho ficam só no admin.
 - **Ter processo não é condenação.** Processos e ética aparecem em ameixa, sem tom de alerta.
+- **Nem todo registro de ética vem de fonte oficial.** Parte entrou por uma carga em lote, com fontes de imprensa,
+  e ainda não foi conferida um a um. Esses registros saem da API com `conferido: false` e aparecem na ficha com o
+  selo "Não conferido" ([ADR 008](docs/adr/008-etica-de-carga-em-massa-rotulada-nao-oculta.md)).
 - **"Segue o partido"** = votou igual à orientação em pelo menos metade das votações comparáveis.
 - **Rankings são públicos**; a conta só serve para acompanhar parlamentares.
 - **O site lê só do próprio banco.** As fontes oficiais são consultadas pelos jobs, nunca durante uma visita:
@@ -165,12 +168,12 @@ cd frontend && npm run lint                                     # ESLint
 cd frontend && NEXT_PUBLIC_API_URL=http://api.teste npm run build && npx playwright test   # smoke da busca
 ```
 
-Quantos testes existem hoje (contagem de 08/12/2026 no CI da main, tirada dos próprios comandos):
+Quantos testes existem hoje (contagem de 26/12/2026, tirada dos próprios comandos):
 
 | Parte | Testes | Como contar |
 | --- | --- | --- |
-| Back-end (pytest) | 318, em 39 arquivos | `cd backend && python -m pytest --collect-only -q` |
-| Front-end (Vitest) | 45, em 10 arquivos | `cd frontend && npx vitest list` |
+| Back-end (pytest) | 388, em 43 arquivos | `cd backend && python -m pytest --collect-only -q` |
+| Front-end (Vitest) | 69, em 17 arquivos | `cd frontend && npx vitest list` |
 | Smoke (Playwright) | 8 (4 cenários, no desktop e no celular) | `cd frontend && npx playwright test --list` |
 
 Dois testes do back-end precisam de um Redis (`TEST_REDIS_URL=redis://...`); sem ele, aparecem como pulados. No CI

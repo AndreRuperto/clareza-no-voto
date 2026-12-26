@@ -205,6 +205,31 @@ async def test_get_etica(async_client, db_session):
     assert len(data) == 1
     assert data[0]["tipo"] == "investigacao"
     assert data[0]["status"] == "em_andamento"
+    assert data[0]["conferido"] is True
+
+
+@pytest.mark.asyncio
+async def test_etica_de_curadoria_em_massa_sai_rotulada_como_nao_conferida(async_client, db_session):
+    """Banca de 26/12/2026: registro de carga em massa não pode sair igual a um conferido (ADR 008)."""
+    p = Politico(nome="Test Dep", cargo_atual="deputado", partido="PT", estado="SP")
+    db_session.add(p)
+    await db_session.commit()
+    await db_session.refresh(p)
+    db_session.add_all([
+        ApontamentoEtico(politico_id=p.id, tipo="a", verificado_por="curadoria_em_massa"),
+        ApontamentoEtico(politico_id=p.id, tipo="b", verificado_por="curadoria_manual"),
+        ApontamentoEtico(politico_id=p.id, tipo="c", verificado_por="sync_etica_camara"),
+        ApontamentoEtico(politico_id=p.id, tipo="d", verificado_por="Fulano Admin"),
+        ApontamentoEtico(politico_id=p.id, tipo="e"),
+    ])
+    await db_session.commit()
+
+    response = await async_client.get(f"/politicos/{p.id}/etica")
+
+    assert response.status_code == 200
+    assert {r["tipo"]: r["conferido"] for r in response.json()} == {
+        "a": False, "b": True, "c": True, "d": True, "e": True,
+    }
 
 
 @pytest.mark.asyncio

@@ -8,6 +8,7 @@ import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { EmptyState } from "@/components/empty-state";
 import { Skeleton } from "@/components/skeleton";
+import { FotoPolitico } from "@/components/foto-politico";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { fetchMunicipios, fetchOpcoesFiltro, fetchPoliticos, fetchPoliticosTotal, type OpcaoFiltro } from "@/lib/api";
 import { nomeCargo } from "@/lib/cargos";
@@ -66,18 +67,10 @@ function ContagemPorCargo({ porCargo }: { porCargo: Record<string, number> }) {
 
 function LinhaPolitico({ p }: { p: Politico }) {
   const sigla = [p.partido, p.estado].filter(Boolean).join("-");
-  const iniciais = p.nome.split(" ").map((x) => x[0]).slice(0, 2).join("");
   return (
     <li className="border-b border-grafite-claro last:border-b-0">
       <Link href={`/politico/${p.id}`} className="flex min-h-[64px] items-center gap-3 px-4 py-2.5 hover:bg-papel">
-        {p.foto_url ? (
-          // eslint-disable-next-line @next/next/no-img-element -- fotos oficiais de domínios externos variados
-          <img src={p.foto_url} alt="" loading="lazy" className="size-11 shrink-0 rounded-lg bg-grafite-claro object-cover object-top" />
-        ) : (
-          <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-grafite-claro text-sm font-bold text-tinta">
-            {iniciais}
-          </span>
-        )}
+        <FotoPolitico url={p.foto_url} nome={p.nome} className="size-11 text-sm" />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-[15px] font-semibold text-tinta">{p.nome}</span>
           <span className="truncate text-[13px] text-tinta-2">

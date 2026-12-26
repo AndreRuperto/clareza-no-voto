@@ -28,6 +28,24 @@ it("caso decidido sem condenação continua no topo, sem virar condenação nem 
   expect(screen.queryByText(/condenaç|em andamento/)).not.toBeInTheDocument();
 });
 
+it("registro de carga em massa conta no topo com o aviso de não conferido ao lado", async () => {
+  etica.mockResolvedValue([
+    { id: 1, status: "condenado", conferido: false },
+    { id: 2, status: "em_andamento", conferido: true },
+    { id: 3, status: "arquivado", conferido: false }, // arquivado não aparece no topo: não entra na conta
+  ] as never);
+  render(<PerfilHeader politico={POLITICO} />);
+  expect(await screen.findByText("1 condenação registrada")).toBeInTheDocument();
+  expect(screen.getByText("1 não conferido na fonte")).toBeInTheDocument();
+});
+
+it("sem registro de carga em massa, o aviso de não conferido não aparece", async () => {
+  etica.mockResolvedValue([{ id: 1, status: "condenado", conferido: true }, { id: 2, status: "em_andamento" }] as never);
+  render(<PerfilHeader politico={POLITICO} />);
+  expect(await screen.findByText("1 condenação registrada")).toBeInTheDocument();
+  expect(screen.queryByText(/não conferid/)).not.toBeInTheDocument();
+});
+
 it("só representações encerradas no Conselho ou arquivadas não geram selo no topo", async () => {
   registros("encerrado_conselho", "arquivado");
   render(<PerfilHeader politico={POLITICO} />);
