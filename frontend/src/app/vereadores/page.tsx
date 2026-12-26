@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { ChevronRight, MapPin } from "lucide-react";
 import Link from "next/link";
+import { FotoPolitico } from "@/components/foto-politico";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { EmptyState } from "@/components/empty-state";
@@ -244,18 +245,10 @@ export default function VereadoresPage() {
 
               <ul className="overflow-hidden rounded-xl border border-filete bg-folha">
                 {displayed.map((v) => {
-                  const iniciais = v.nome.split(" ").map((x) => x[0]).slice(0, 2).join("");
                   return (
                     <li key={v.id} className="border-b border-grafite-claro last:border-b-0">
                       <Link href={`/politico/${v.id}`} className="flex min-h-[64px] items-center gap-3 px-4 py-2.5 hover:bg-papel">
-                        {v.foto_url ? (
-                          // eslint-disable-next-line @next/next/no-img-element -- fotos do TSE, domínio externo
-                          <img src={v.foto_url} alt="" loading="lazy" className="size-11 shrink-0 rounded-lg bg-grafite-claro object-cover object-top" />
-                        ) : (
-                          <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-grafite-claro text-sm font-bold text-tinta">
-                            {iniciais}
-                          </span>
-                        )}
+                        <FotoPolitico url={v.foto_url} nome={v.nome} className="size-11 text-sm" />
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className="truncate text-[15px] font-semibold text-tinta">{v.nome}</span>
                           <span className="truncate text-[13px] text-tinta-2">Vereador{v.partido && <> · {v.partido}</>}</span>

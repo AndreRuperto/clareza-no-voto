@@ -7,6 +7,7 @@ import { consultar } from "@/lib/consulta";
 import { FalhaConsulta, AvisoFontePendente } from "@/components/falha-consulta";
 import { formatDate } from "@/lib/votacao-utils";
 import { EXPLICACAO_VINCULO, rotuloPapel } from "@/lib/processos";
+import { Estado } from "@/components/ui/estado";
 import {
   Scale,
   Gavel,
@@ -22,6 +23,8 @@ interface Etica {
   data: string | null;
   status: string;
   fonte_url?: string | null;
+  /** Falso em registro de carga em massa que ninguém conferiu na fonte (ADR 008). */
+  conferido?: boolean;
 }
 
 interface Processo {
@@ -274,6 +277,13 @@ export function TabEtica({ politicoId }: { politicoId: number }) {
                     {a.descricao && (
                       <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
                         {a.descricao}
+                      </p>
+                    )}
+
+                    {a.conferido === false && (
+                      <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                        <Estado tipo="nao-conferido" pequeno />
+                        Registro reunido em lote e ainda não conferido na fonte. Abra a fonte antes de tirar conclusões.
                       </p>
                     )}
 

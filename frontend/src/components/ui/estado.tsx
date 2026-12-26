@@ -33,6 +33,7 @@ export type TipoEstado =
   | "sem-processos"
   | "insuficiente"
   | "indisponivel"
+  | "nao-conferido"
   | "atualizando"
   | "concluido"
   | "rodando"
@@ -52,6 +53,12 @@ const ESTADOS: Record<TipoEstado, { Icone: LucideIcon; rotulo: string; classe: s
   insuficiente: {
     Icone: CircleDashed,
     rotulo: "Poucos dados",
+    classe: "border border-dashed border-grafite text-grafite",
+  },
+  // Registro publicado por carga em massa, ainda sem conferência na fonte (ADR 008)
+  "nao-conferido": {
+    Icone: CircleDashed,
+    rotulo: "Não conferido",
     classe: "border border-dashed border-grafite text-grafite",
   },
   indisponivel: { Icone: FileX, rotulo: "A fonte não publica", classe: "bg-grafite-claro text-grafite" },

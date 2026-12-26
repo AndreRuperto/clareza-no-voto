@@ -79,7 +79,7 @@ async def test_sync_diaria_corrige_sinal_em_vez_de_duplicar(monkeypatch):
 
     monkeypatch.setattr(sg, "fetch_gastos_deputado", fetch)
     monkeypatch.setattr("app.core.database.async_session", TestAsyncSession)
-    monkeypatch.setattr(sg, "_ano_corrente", lambda: 2026)
+    monkeypatch.setattr(sg, "_hoje", lambda: date(2026, 6, 1))
 
     await sg._sync_gastos_batch(offset=0, limit=50)
 

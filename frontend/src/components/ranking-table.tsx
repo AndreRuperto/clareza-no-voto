@@ -1,5 +1,6 @@
 "use client";
 
+import { FotoPolitico } from "@/components/foto-politico";
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import { ChevronUp, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown } from "lucide-react";
@@ -48,27 +49,6 @@ function SortIcon({ active, dir }: { active: boolean; dir: SortDir }) {
   return dir === "asc"
     ? <ChevronUp aria-hidden className="size-3.5" />
     : <ChevronDown aria-hidden className="size-3.5" />;
-}
-
-function Foto({ item }: { item: RankingItem }) {
-  // Foto oficial em quadrado de 8 px de raio: ficha, não rede social (prancha "Lista")
-  if (item.foto_url) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element -- fotos oficiais de domínios externos variados
-      <img
-        src={item.foto_url}
-        alt=""
-        loading="lazy"
-        className="size-10 shrink-0 rounded-lg bg-grafite-claro object-cover object-top"
-      />
-    );
-  }
-  const iniciais = item.nome.split(" ").map((p) => p[0]).slice(0, 2).join("");
-  return (
-    <div aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-grafite-claro text-[13px] font-bold text-tinta">
-      {iniciais}
-    </div>
-  );
 }
 
 function Barra({ fracao, medianaFracao, rotulo }: { fracao: number; medianaFracao: number | null; rotulo: string }) {
@@ -209,7 +189,7 @@ export function RankingTable({
                   </td>
                   <td className="py-3 pr-3">
                     <div className="flex items-center gap-2.5 sm:gap-3">
-                      <Foto item={item} />
+                      <FotoPolitico url={item.foto_url} nome={item.nome} className="size-10 text-[13px]" />
                       <div className="min-w-0 flex-1">
                         <Link
                           href={`/politico/${item.id}`}

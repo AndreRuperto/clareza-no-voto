@@ -1,5 +1,23 @@
 # Próximos passos
 
+## 26/12/2026: três achados da banca do portfólio (branch `fix/banca-2026-12-26`)
+
+Relatório: `C:\projetos\_auditoria-profissional\banca\2026-12-26-portfolio-full-stack-python.md`; achados em `banca\rodadas\2026-12-26-portfolio-full-stack-python\tech-lead-backend.json` (R01, R02) e `frontend-senior.json` (E19). **O item 2 precisa estar no ar antes de 01/01/2027: depende do merge do PR.**
+
+- [x] **Ética de carga em massa rotulada** ([ADR 008](docs/adr/008-etica-de-carga-em-massa-rotulada-nao-oculta.md)): a API devolve `conferido` em cada registro, a aba mostra o selo "Não conferido" e o topo da ficha diz quantos não foram conferidos. Sem migration.
+- [x] **Rotina da Câmara relê o ano anterior de janeiro a março** ([ADR 009](docs/adr/009-rotina-da-camara-rele-o-ano-anterior-ate-marco.md)): `_anos_a_reler` em `backend/app/workers/sync_gastos.py`, na tarefa do Celery e no job em lotes.
+- [x] **Foto que falha vira iniciais**: componente `frontend/src/components/foto-politico.tsx`, usado na busca, em vereadores e no ranking, com um teste que barra `<img>` solto nesses três arquivos.
+- [x] README com a contagem de testes de 26/12 (388 no back-end, 69 no front, 8 no smoke).
+- [ ] Merge do PR (é do André) e conferir o deploy.
+- [ ] Depois do deploy: conferir em `/politicos/{id}/etica` que os registros de `curadoria_em_massa` saem com `conferido: false`, e ver a ficha no celular.
+- [ ] Em janeiro: conferir no log da primeira rodada que a rotina pediu 2026 e 2027.
+- [ ] **2025 continua diferente da fonte** (a banca cita 449 lançamentos do político de id 1 na Câmara): a releitura só vale daqui para a frente. Corrigir pede uma rodada do job de correção de 2025 em produção, só com o sim do André.
+- [ ] Acrescentar o estado "Não conferido" ao board "Estados do domínio" da prancha.
+- [ ] Texto do estudo: citar que parte dos registros de ética tem fonte de imprensa (o README já diz).
+- [ ] Na máquina local, dois testes do back-end falham por dependência (`redis` 5.3.1, o Celery pede 6.1 ou mais; falta `pytest-httpx`): `pip install -r backend/requirements-dev.txt`. No CI rodam.
+
+Pendentes da banca, fora deste trabalho: gastos do Senado, backup e restauração, `Literal` no admin.
+
 ## 23/12/2026: configuração do Railway em `.railway/railway.ts` (branch `chore/railway-iac`)
 
 O Railway deixa de ler `railway.toml` em 01/01/2027. O arquivo novo cobre só o Backend e o Frontend ([ADR 007](docs/adr/007-railway-como-codigo-so-para-api-e-site.md)). O plano de 23/12 mostra 4 alterações, nenhuma remoção. Aplicado em produção em 23/12, às 18h41 (Brasília).

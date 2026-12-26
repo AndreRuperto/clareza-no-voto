@@ -14,6 +14,7 @@ import { CARGO } from "@/lib/cargos";
 interface ApontamentoEtico {
   id: number;
   status: string;
+  conferido?: boolean;
 }
 
 interface EticaSummary {
@@ -23,6 +24,8 @@ interface EticaSummary {
   absolvido: number;
   arquivado: number;
   total: number;
+  /** Entre os que aparecem no topo (condenado, em andamento, concluído), quantos ninguém conferiu na fonte. */
+  naoConferidos: number;
 }
 
 interface RedeSocial {
@@ -76,13 +79,14 @@ function nomeLegivel(nome: string): string {
 }
 
 function computeEticaSummary(records: ApontamentoEtico[]): EticaSummary {
-  const summary: EticaSummary = { condenado: 0, em_andamento: 0, concluido: 0, absolvido: 0, arquivado: 0, total: records.length };
+  const summary: EticaSummary = { condenado: 0, em_andamento: 0, concluido: 0, absolvido: 0, arquivado: 0, total: records.length, naoConferidos: 0 };
   for (const r of records) {
     if (r.status === "condenado") summary.condenado++;
     else if (r.status === "em_andamento") summary.em_andamento++;
     else if (r.status === "concluido") summary.concluido++;
     else if (r.status === "absolvido") summary.absolvido++;
     else if (r.status === "arquivado") summary.arquivado++;
+    if (r.conferido === false && ["condenado", "em_andamento", "concluido"].includes(r.status)) summary.naoConferidos++;
   }
   return summary;
 }
@@ -238,6 +242,12 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
               {eticaSummary.concluido > 0 && (
                 <Estado tipo="processos">
                   {eticaSummary.concluido} {eticaSummary.concluido === 1 ? "caso de ética concluído" : "casos de ética concluídos"}
+                </Estado>
+              )}
+              {/* Registro de carga em massa conta no topo, mas com o aviso ao lado (ADR 008) */}
+              {eticaSummary.naoConferidos > 0 && (
+                <Estado tipo="nao-conferido">
+                  {eticaSummary.naoConferidos} {eticaSummary.naoConferidos === 1 ? "não conferido na fonte" : "não conferidos na fonte"}
                 </Estado>
               )}
             </div>
