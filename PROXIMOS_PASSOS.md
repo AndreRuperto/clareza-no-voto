@@ -8,12 +8,11 @@ Relatório: `C:\projetos\_auditoria-profissional\banca\2026-12-26-portfolio-full
 - [x] **Rotina da Câmara relê o ano anterior de janeiro a março** ([ADR 009](docs/adr/009-rotina-da-camara-rele-o-ano-anterior-ate-marco.md)): `_anos_a_reler` em `backend/app/workers/sync_gastos.py`, na tarefa do Celery e no job em lotes.
 - [x] **Foto que falha vira iniciais**: componente `frontend/src/components/foto-politico.tsx`, usado na busca, em vereadores e no ranking, com um teste que barra `<img>` solto nesses três arquivos.
 - [x] README com a contagem de testes de 26/12 (388 no back-end, 69 no front, 8 no smoke).
-- [ ] Merge do PR (é do André) e conferir o deploy.
-- [ ] Depois do deploy: conferir em `/politicos/{id}/etica` que os registros de `curadoria_em_massa` saem com `conferido: false`, e ver a ficha no celular.
+- [x] PR #95 mergeado em 26/12 (com o pedido do André) e publicado. Conferido em produção: 20 registros de `curadoria_em_massa` saem com `conferido: false`; o selo aparece no topo da ficha e na aba, em tela de celular; foto que falha vira iniciais.
+- [x] 2025 corrigido em produção em 26/12 (`_corrigir_sinal_gastos_camara(2025)` para os 1.253 com cadastro na Câmara, sem erro): de 257.765 para 257.846 linhas; o político de id 1 foi de 448 para 449. Cópia de antes e log em `C:\projetos\copias\clareza-no-voto\` (`2026-12-26-gastos-2025.csv.gz` e `2026-12-26-correcao-2025.log`).
+- [x] Estado "Não conferido" no board "Estados do domínio" da prancha.
 - [ ] Em janeiro: conferir no log da primeira rodada que a rotina pediu 2026 e 2027.
-- [ ] **2025 continua diferente da fonte** (a banca cita 449 lançamentos do político de id 1 na Câmara): a releitura só vale daqui para a frente. Corrigir pede uma rodada do job de correção de 2025 em produção, só com o sim do André.
-- [ ] Acrescentar o estado "Não conferido" ao board "Estados do domínio" da prancha.
-- [ ] Texto do estudo: citar que parte dos registros de ética tem fonte de imprensa (o README já diz).
+- [ ] Estudo de caso no portfólio: citar que parte dos registros de ética tem fonte de imprensa (o README já diz).
 - [ ] Na máquina local, dois testes do back-end falham por dependência (`redis` 5.3.1, o Celery pede 6.1 ou mais; falta `pytest-httpx`): `pip install -r backend/requirements-dev.txt`. No CI rodam.
 
 Pendentes da banca, fora deste trabalho: gastos do Senado, backup e restauração, `Literal` no admin.
