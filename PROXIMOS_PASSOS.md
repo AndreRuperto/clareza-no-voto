@@ -1,5 +1,23 @@
 # Próximos passos
 
+## 26/12/2026: três achados da banca do portfólio (branch `fix/banca-2026-12-26`, só o plano)
+
+A sessão de 26/12 (03h10) parou no plano porque a sessão de 5h da conta principal estava em 94%. Nenhum código mudou. Relatório: `C:\projetos\_auditoria-profissional\banca\2026-12-26-portfolio-full-stack-python.md`; achados com arquivo e linha em `banca\rodadas\2026-12-26-portfolio-full-stack-python\tech-lead-backend.json` (R01, R02) e `frontend-senior.json` (E19). Conferido no código em `cbb286f`. **Prazo: o item 2 precisa estar no ar antes de 01/01/2027.**
+
+- [ ] **1. Ética sem rótulo de "não conferido".** `backend/scripts/bulk_etica.py:245` grava `verificado_por="curadoria_em_massa"`; `backend/app/schemas/etica.py` devolve o campo cru e `frontend/src/components/tab-etica.tsx:254-300` não mostra nada. Na API pública de 26/12, 20 de 31 registros dos políticos 1 a 40 tinham essa origem.
+  - Proposta: **rotular, não ocultar**. Ocultar esconderia também registros corretos (2 dos 10 já conferidos estavam certos) e faria o topo da ficha dizer "nenhum registro". Campo calculado `conferido: bool` no `ApontamentoEticoResponse` (falso quando `verificado_por == "curadoria_em_massa"`), sem migration. Na tela, selo com cor + ícone + palavra ("Não conferido na fonte"). Conferir se o MCP (`mcp_server`) e o resumo do topo repassam o rótulo. Decisão vira ADR 008.
+  - Prova: teste da rota `/politicos/{id}/etica` com um registro de cada origem; `tab-etica.test.tsx` com o selo presente e ausente.
+- [ ] **2. Rotina da Câmara relê só o ano corrente.** `backend/app/workers/sync_gastos.py:16-17` (`_ano_corrente`) é usado nas linhas 491 e 533 (`_sync_gastos_camara` e a versão em lotes).
+  - Proposta: função `_anos_a_reler()` que devolve `[ano - 1, ano]` até o fim de março e `[ano]` depois (a Câmara aceita nota até 90 dias após a despesa), e as duas rotinas chamam `_sincronizar` para cada ano. Conferir como `QuedaSuspeita` se comporta com o ano fechado.
+  - Prova: teste com a data fixada em 15/01/2027 (padrão de `test_gastos_sinal.py:82`) em que uma nota de dezembro de 2026 entra; outro em julho que só relê o ano corrente.
+- [ ] **3. Foto que falha.** Sem `onError` em `frontend/src/app/busca/page.tsx:73-75`, `frontend/src/app/vereadores/page.tsx:251-253` e `frontend/src/components/ranking-table.tsx:55-63`; cada um repete o cálculo das iniciais.
+  - Proposta: componente único `FotoPolitico` (`"use client"`, estado `falhou`, `onError` troca pela caixa de iniciais) usado nos três lugares.
+  - Prova: teste com `fireEvent.error` na imagem mostrando as iniciais, e `ranking-table.test.tsx` cobrindo o uso.
+- [ ] Se sobrar tempo: contagem de testes do README (o CI de 23/12 contou 379; rodar a suíte).
+- [ ] Rodar a suíte do back-end e `npm test` no front, abrir o PR contra a `main` (sem merge) e conferir o CI.
+
+Pendentes da banca, fora deste trabalho: gastos do Senado, backup e restauração, `Literal` no admin.
+
 ## 23/12/2026: configuração do Railway em `.railway/railway.ts` (branch `chore/railway-iac`)
 
 O Railway deixa de ler `railway.toml` em 01/01/2027. O arquivo novo cobre só o Backend e o Frontend ([ADR 007](docs/adr/007-railway-como-codigo-so-para-api-e-site.md)). O plano de 23/12 mostra 4 alterações, nenhuma remoção. Aplicado em produção em 23/12, às 18h41 (Brasília).
