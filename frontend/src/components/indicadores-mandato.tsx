@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
 import { fetchIndicadoresMandato } from "@/lib/api";
+import { legislaturaEm, legislaturasComDados, PRIMEIRO_ANO, rotuloMandato } from "@/lib/legislatura";
 import { EXPLICACAO_VINCULO } from "@/lib/processos";
 import { Estado, estadoPorPercentil } from "@/components/ui/estado";
 import { Numero } from "@/components/ui/numero";
@@ -26,20 +27,26 @@ interface Indicador {
 
 interface Resposta {
   casa: "camara" | "senado";
-  periodo: { chave: string; inicio: string; fim: string };
+  periodo: { chave: string; inicio: string; fim: string; legislatura?: number | null };
   indicadores: Indicador[];
 }
 
 /* ---------- textos ---------- */
 
-const PRIMEIRO_ANO = 2023;
+interface OpcaoPeriodo {
+  valor: string;
+  rotulo: string;
+}
 
-function periodosDisponiveis(hoje = new Date()): { valor: string; rotulo: string }[] {
-  const anos: { valor: string; rotulo: string }[] = [];
+/** Grupos de botões: um só enquanto há um mandato com dados; mandatos e anos separados a partir do segundo. */
+function periodosDisponiveis(congresso: boolean, hoje = new Date()): OpcaoPeriodo[][] {
+  const anos: OpcaoPeriodo[] = [];
   for (let a = hoje.getFullYear(); a >= PRIMEIRO_ANO; a--) {
     anos.push({ valor: `ano:${a}`, rotulo: String(a) });
   }
-  return [{ valor: "mandato", rotulo: "Mandato" }, ...anos];
+  const legislaturas = legislaturasComDados(hoje);
+  if (!congresso || legislaturas.length < 2) return [[{ valor: "mandato", rotulo: "Mandato" }, ...anos]];
+  return [legislaturas.map((n) => ({ valor: `legislatura:${n}`, rotulo: rotuloMandato(n) })), anos];
 }
 
 const num = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
@@ -122,7 +129,7 @@ const COMO_CALCULAMOS: Record<string, string> = {
   gastos_atipicos:
     "Despesas entre as 1% de maior valor da mesma categoria, na mesma Casa e no mesmo ano (só categorias com pelo menos 100 despesas). Fora do padrão não quer dizer irregular: são as que vale abrir primeiro.",
   fidelidade_partido:
-    "Só votações nominais em que o partido orientou Sim ou Não e o parlamentar votou Sim ou Não. Abstenção, obstrução e ausência ficam fora da conta.",
+    "Só votações nominais em que o partido orientou Sim ou Não e o parlamentar votou Sim ou Não. Abstenção, obstrução e ausência ficam fora da conta. Vale o partido em que ele está hoje, também para votos de antes de uma troca.",
   alinhamento_governo:
     "Mesmo cálculo da fidelidade, usando a orientação do líder do governo. Votar com o governo não é bom nem ruim: é uma posição.",
   processos:
@@ -132,6 +139,9 @@ const COMO_CALCULAMOS: Record<string, string> = {
 function textoDetalhe(ind: Indicador): string[] {
   switch (ind.chave) {
     case "presenca":
+      // A Câmara só publica quem esteve presente: chamar a falta de "sem justificativa" seria inventar
+      if (typeof ind.detalhe.faltas_nao_justificadas !== "number")
+        return [`Faltas: ${d(ind, "sessoes") - d(ind, "presencas")}. A fonte que usamos não informa o motivo.`];
       return [
         `Faltas justificadas: ${d(ind, "faltas_justificadas")}`,
         `Faltas sem justificativa: ${d(ind, "faltas_nao_justificadas")}`,
@@ -302,7 +312,7 @@ function LinhaIndicador({
     corpo = (
       <p className="mt-1 text-base text-tinta-2">
         {motivo}
-        {periodo !== "mandato" && " Escolha “Mandato” para ver o período todo."}
+        {periodo.startsWith("ano:") && " Escolha o mandato para ver o período todo."}
       </p>
     );
   } else if (ind.chave === "processos") {
@@ -385,7 +395,7 @@ function LinhaIndicador({
 function lerPeriodoDaUrl(): string {
   if (typeof window === "undefined") return "mandato";
   const p = new URLSearchParams(window.location.search).get("periodo");
-  return p && (p === "mandato" || /^ano:\d{4}$/.test(p)) ? p : "mandato";
+  return p && (p === "mandato" || /^(ano:\d{4}|legislatura:\d{2})$/.test(p)) ? p : "mandato";
 }
 
 function formatarData(iso: string): string {
@@ -393,7 +403,7 @@ function formatarData(iso: string): string {
   return `${dia}/${m}/${a}`;
 }
 
-export function IndicadoresMandato({ politicoId }: { politicoId: number }) {
+export function IndicadoresMandato({ politicoId, congresso = true }: { politicoId: number; congresso?: boolean }) {
   // Monta só no cliente (o perfil carrega o político via fetch antes), então ler a URL aqui é seguro
   const [periodo, setPeriodo] = useState(lerPeriodoDaUrl);
   const [tentativa, setTentativa] = useState(0);
@@ -401,7 +411,13 @@ export function IndicadoresMandato({ politicoId }: { politicoId: number }) {
   // Último resultado recebido, marcado com o pedido que o gerou; "carregando" é derivado disso
   const [resultado, setResultado] = useState<{ pedido: string; dados?: Resposta; erro?: true } | null>(null);
   const [dados, setDados] = useState<Resposta | null>(null);
-  const periodos = periodosDisponiveis();
+  const grupos = periodosDisponiveis(congresso);
+  const temMandatos = grupos.length > 1;
+  // "mandato" é resolvido pela API: marca o botão da legislatura que ela usou
+  const legislaturaUsada = dados?.periodo.chave === "mandato" ? dados.periodo.legislatura : null;
+  const escolhido = temMandatos && periodo === "mandato" && legislaturaUsada ? `legislatura:${legislaturaUsada}` : periodo;
+  const usaMandatoAnterior =
+    periodo === "mandato" && !!legislaturaUsada && legislaturaUsada < legislaturaEm(new Date());
 
   useEffect(() => {
     let vivo = true;
@@ -447,29 +463,36 @@ export function IndicadoresMandato({ politicoId }: { politicoId: number }) {
               ? `De ${formatarData(dados.periodo.inicio)} a ${formatarData(dados.periodo.fim)}, com dados oficiais.`
               : "Dados oficiais da Câmara, do Senado e do CNJ."}
           </p>
+          {usaMandatoAnterior && (
+            <p className="mt-1 text-base text-tinta-2">
+              É o mandato mais recente com sessões suficientes para comparar.
+            </p>
+          )}
         </div>
-        <div role="group" aria-label="Período" className="w-full sm:w-auto">
-          <div className="flex w-full rounded border border-filete">
-            {periodos.map((p) => {
-              const ativo = p.valor === periodo;
-              return (
-                <button
-                  key={p.valor}
-                  type="button"
-                  aria-pressed={ativo}
-                  onClick={() => escolherPeriodo(p.valor)}
-                  className={
-                    "min-h-11 min-w-11 flex-auto px-1.5 text-[15px] tabular-nums sm:flex-none sm:px-3 sm:text-base first:rounded-l last:rounded-r focus-visible:relative " +
-                    (ativo
-                      ? "bg-tinta font-semibold text-folha"
-                      : "text-tinta hover:bg-papel")
-                  }
-                >
-                  {p.rotulo}
-                </button>
-              );
-            })}
-          </div>
+        <div role="group" aria-label="Período" className="flex w-full flex-col gap-2 sm:w-auto sm:items-end">
+          {grupos.map((periodos) => (
+            <div key={periodos[0].valor} className="flex w-full rounded border border-filete sm:w-auto">
+              {periodos.map((p) => {
+                const ativo = p.valor === escolhido;
+                return (
+                  <button
+                    key={p.valor}
+                    type="button"
+                    aria-pressed={ativo}
+                    onClick={() => escolherPeriodo(p.valor)}
+                    className={
+                      "min-h-11 min-w-11 flex-auto px-1.5 text-[15px] tabular-nums sm:flex-none sm:px-3 sm:text-base first:rounded-l last:rounded-r focus-visible:relative " +
+                      (ativo
+                        ? "bg-tinta font-semibold text-folha"
+                        : "text-tinta hover:bg-papel")
+                    }
+                  >
+                    {p.rotulo}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
         </div>
       </div>
 

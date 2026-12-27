@@ -2,7 +2,9 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { EmptyState } from "@/components/empty-state";
+import { FalhaConsulta } from "@/components/falha-consulta";
 import { fetchNoticias } from "@/lib/api";
+import { consultar } from "@/lib/consulta";
 import { Newspaper, ExternalLink } from "lucide-react";
 
 /**
@@ -79,20 +81,28 @@ export function TabNoticias({ politicoId, nome }: { politicoId: number; nome?: s
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [todas, setTodas] = useState(false);
+  const [falhou, setFalhou] = useState(false);
+  const [falhouMais, setFalhouMais] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
-    fetchNoticias(politicoId, 1)
-      .then((items: Noticia[]) => {
-        setData(items);
-        if (items.length < 20) setHasMore(false);
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, [politicoId]);
+    let ativo = true;
+    consultar<Noticia[]>(fetchNoticias(politicoId, 1)).then((r) => {
+      if (!ativo) return;
+      setFalhou(!r.ok);
+      if (r.ok) {
+        setData(r.dados);
+        setHasMore(r.dados.length >= 20);
+      }
+      setLoading(false);
+    });
+    return () => { ativo = false; };
+  }, [politicoId, tentativa]);
 
   const loadMore = useCallback(async () => {
     if (loadingMore || !hasMore) return;
     setLoadingMore(true);
+    setFalhouMais(false);
     const nextPage = page + 1;
     try {
       const items: Noticia[] = await fetchNoticias(politicoId, nextPage);
@@ -100,7 +110,7 @@ export function TabNoticias({ politicoId, nome }: { politicoId: number; nome?: s
       setPage(nextPage);
       if (items.length < 20) setHasMore(false);
     } catch {
-      // ignore
+      setFalhouMais(true);
     } finally {
       setLoadingMore(false);
     }
@@ -111,6 +121,17 @@ export function TabNoticias({ politicoId, nome }: { politicoId: number; nome?: s
       <div className="py-12 text-center text-muted-foreground animate-pulse-soft">
         Carregando notícias...
       </div>
+    );
+
+  if (falhou)
+    return (
+      <FalhaConsulta
+        texto="As notícias não responderam. Isso não quer dizer que não haja nenhuma."
+        onTentar={() => {
+          setLoading(true);
+          setTentativa((t) => t + 1);
+        }}
+      />
     );
 
   if (data.length === 0)
@@ -198,6 +219,11 @@ export function TabNoticias({ politicoId, nome }: { politicoId: number; nome?: s
       {/* Load more */}
       {hasMore && (
         <div className="text-center pt-4">
+          {falhouMais && (
+            <p role="status" className="mb-3 text-sm text-tinta">
+              Não foi possível carregar mais notícias agora. Tente de novo.
+            </p>
+          )}
           <button
             onClick={(e) => {
               e.preventDefault();

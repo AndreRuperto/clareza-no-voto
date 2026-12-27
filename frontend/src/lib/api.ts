@@ -1,5 +1,16 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
+/** Resposta de erro da API. O `status` separa "não existe" (404) de "não consegui consultar". */
+export class ErroApi extends Error {
+  readonly status: number;
+
+  constructor(mensagem: string, status: number) {
+    super(mensagem);
+    this.name = "ErroApi";
+    this.status = status;
+  }
+}
+
 async function apiFetch(path: string, options?: RequestInit) {
   const res = await fetch(`${API_URL}${path}`, {
     ...options,
@@ -13,7 +24,7 @@ async function apiFetch(path: string, options?: RequestInit) {
     const detail = error.detail;
     // detail pode ser texto ou objeto ({ mensagem, ... }) conforme a rota
     const msg = typeof detail === "string" ? detail : detail?.mensagem || "Erro na requisicao";
-    throw new Error(msg);
+    throw new ErroApi(msg, res.status);
   }
   return res.json();
 }

@@ -7,7 +7,6 @@ import { Numero } from "@/components/ui/numero";
 
 interface Destaques {
   top_gastador: { id: number; nome: string; partido: string; estado: string; total_gastos: number } | null;
-  mais_faltoso: { id: number; nome: string; partido: string; estado: string; faltas: number; total_sessoes: number } | null;
   votacao_recente: { descricao: string; data: string; resultado: string } | null;
 }
 
@@ -55,9 +54,9 @@ export function Destaques() {
       </h2>
       <p className="mt-1 text-base text-tinta-2">Números que chamam atenção, para abrir e conferir.</p>
 
-      <div className="mt-3 grid gap-3 md:grid-cols-3">
+      <div className="mt-3 grid gap-3 md:grid-cols-2">
         {carregando || !data ? (
-          [0, 1, 2].map((i) => <div key={i} className="skeleton h-40 rounded-xl" />)
+          [0, 1].map((i) => <div key={i} className="skeleton h-40 rounded-xl" />)
         ) : (
           <>
             {data.top_gastador && (
@@ -69,22 +68,6 @@ export function Destaques() {
                   {data.top_gastador.nome} · {data.top_gastador.partido}-{data.top_gastador.estado}
                 </span>
                 <LinkFicha id={data.top_gastador.id} />
-              </Cartao>
-            )}
-            {data.mais_faltoso && (
-              <Cartao rotulo="Mais faltas no plenário">
-                <span className="num text-[28px] font-semibold leading-tight tracking-tight text-tinta">
-                  {data.mais_faltoso.faltas.toLocaleString("pt-BR")} faltas
-                </span>
-                <span className="text-sm text-tinta">
-                  {data.mais_faltoso.nome} · {data.mais_faltoso.partido}-{data.mais_faltoso.estado}
-                  {data.mais_faltoso.total_sessoes > 0 && (
-                    <span className="text-tinta-2">
-                      {" "}· em {data.mais_faltoso.total_sessoes.toLocaleString("pt-BR")} sessões
-                    </span>
-                  )}
-                </span>
-                <LinkFicha id={data.mais_faltoso.id} />
               </Cartao>
             )}
             {data.votacao_recente && (

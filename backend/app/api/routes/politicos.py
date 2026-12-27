@@ -238,27 +238,31 @@ async def get_politico_indicadores(
 @router.get("/politicos/{politico_id}/indicadores-mandato", dependencies=FICHA)
 async def get_politico_indicadores_mandato(
     politico_id: int,
-    periodo: str = Query("mandato", description="'mandato' ou 'ano:AAAA'"),
+    periodo: str = Query("mandato", description="'mandato', 'legislatura:NN' ou 'ano:AAAA'"),
     db: AsyncSession = Depends(get_db),
 ):
     """Indicadores do mandato comparados com os colegas da mesma Casa. Sem nota composta."""
     from app.services.indicadores_mandato_service import (
         PeriodoInvalido,
         calcular_indicadores,
-        parse_periodo,
+        casa_do_politico,
+        resolver_periodo,
     )
 
     politico = await get_politico(db, politico_id)
     if not politico:
         raise HTTPException(status_code=404, detail="Político não encontrado")
     try:
-        p = parse_periodo(periodo, politico)
+        p = await resolver_periodo(db, periodo, politico)
     except PeriodoInvalido:
-        raise HTTPException(status_code=422, detail="Periodo invalido. Use 'mandato' ou 'ano:AAAA'.") from None
+        raise HTTPException(
+            status_code=422, detail="Periodo invalido. Use 'mandato', 'legislatura:NN' ou 'ano:AAAA'."
+        ) from None
     return {
         "politico_id": politico.id,
-        "casa": "senado" if politico.cargo_atual == "senador" else "camara",
-        "periodo": {"chave": p.chave, "inicio": p.inicio.isoformat(), "fim": p.fim.isoformat()},
+        "casa": casa_do_politico(politico) or "camara",
+        "periodo": {"chave": p.chave, "inicio": p.inicio.isoformat(), "fim": p.fim.isoformat(),
+                    "legislatura": p.legislatura},
         "indicadores": await calcular_indicadores(db, politico, p),
     }
 

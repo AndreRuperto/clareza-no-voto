@@ -1,5 +1,34 @@
 # Próximos passos
 
+## 27/12/2026: troca de legislatura em 01/02/2027 (branch `fix/virada-legislatura`)
+
+Precisa estar no ar **antes de 01/02/2027**. Decisões e motivos no [ADR 011](docs/adr/011-troca-de-legislatura.md). Sem migration.
+
+- [x] Ficha: o "Mandato" só passa para 2027 a 2030 quando a pessoa tiver 10 sessões nele; até lá mostra 2023 a 2026. Quem saiu mantém o mandato que teve.
+- [x] Medianas dos anos passados não mudam quando um colega deixa o cargo.
+- [x] Gastos (90 dias), votos e emendas de quem saiu continuam entrando.
+- [x] Rotina diária começa pelo cadastro e relê as votações do primeiro mês da legislatura, para não perder votos de deputado novo.
+- [x] "Mais faltas no plenário" saiu do painel, e falta de deputado não aparece mais como "sem justificativa": a Câmara não informa o motivo.
+- [x] Falha de rede não vira mais "Não achamos este parlamentar" nem aba vazia: a tela avisa e oferece "Tentar novamente".
+- [x] Troca simulada com as datas de 31/01, 01/02 e 15/03/2027 (`backend/tests/test_virada_legislatura.py`). Suítes verdes no SQLite, no Postgres com Redis e no Vitest; lint, tipos e build também.
+
+Não conferido: as telas num navegador, o smoke do Playwright (roda no CI do PR) e a API da Câmara de verdade, que o ambiente desta sessão não alcança.
+
+**Só dá para conferir na data:**
+- [ ] 01/02: a Câmara publica o rol da 58ª com os 513 em exercício? Enquanto faltar alguém, o cadastro é recusado inteiro e o site segue com o rol antigo (erro "Rol de deputados em exercício incompleto" na rotina).
+- [ ] 01/02: a lista do Senado traz os 54 novos ou reeleitos e marca os que saíram como ex-senador? Ali não há trava pelo número de 81.
+- [ ] Primeira semana de sessões: votos e presenças de um deputado novo gravados; ficha de um reeleito ainda no mandato 2023 a 2026.
+- [ ] Depois da décima sessão: a ficha do reeleito passa para 2027 a 2030, com as duas legislaturas nos botões.
+- [ ] Março: gastos de janeiro de alguém que não foi reeleito aparecem na ficha.
+
+**Decisões pendentes do André:**
+- [ ] Ranking de presença não tem mínimo de sessões: em fevereiro, um novato com 1 de 1 fica no topo com 100%. Sugestão: exigir 10 sessões, como na ficha. `test_ranking_presenca_ordena_por_percentual` fixa o comportamento atual.
+- [ ] Rankings somam tudo desde 2023. Sugestão: escolher a legislatura.
+- [ ] Governadores e deputados estaduais eleitos em 2022 seguem "no cargo" na base depois da posse de janeiro de 2027. `sync_eleitos_tse.py` só conhece 2022 e 2024: falta carregar os eleitos de 2026.
+- [ ] Trava no cadastro do Senado (81 cadeiras), como a de 513 na Câmara.
+
+`frontend/src/components/tab-emendas.tsx` não é usado em lugar nenhum (as emendas aparecem em `tab-impacto.tsx`); não mexi. A tabela `teto_cota` segue vazia, então "Uso da cota" continua indisponível, como antes.
+
 ## 27/12/2026: Next 16.1.6 → 16.5.3 (branch `fix/atualiza-next`)
 
 Fecha as falhas conhecidas do Next e do `sharp`. As abas de notícias e emendas deixaram de zerar o estado dentro do

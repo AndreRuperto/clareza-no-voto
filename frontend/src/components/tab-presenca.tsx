@@ -3,8 +3,10 @@
 import { useEffect, useState, useRef } from "react";
 import { CircularProgress } from "@/components/circular-progress";
 import { EmptyState } from "@/components/empty-state";
+import { FalhaConsulta } from "@/components/falha-consulta";
 import { Calendar } from "lucide-react";
 import { fetchPresenca, type Pagina } from "@/lib/api";
+import { consultar, type Consulta } from "@/lib/consulta";
 
 const POR_PAGINA = 1000;
 
@@ -79,27 +81,33 @@ function PresencaDot({ item }: { item: PresencaItem }) {
 }
 
 export function TabPresenca({ politicoId }: { politicoId: number }) {
-  const [data, setData] = useState<PresencaItem[]>([]);
-  // Carregando enquanto a última resposta não for a deste político
-  const [carregado, setCarregado] = useState<number | null>(null);
-  const loading = carregado !== politicoId;
+  const [tentativa, setTentativa] = useState(0);
+  // Carregando enquanto a última resposta não for a deste pedido
+  const pedido = `${politicoId}:${tentativa}`;
+  const [resposta, setResposta] = useState<{ pedido: string; r: Consulta<PresencaItem[]> } | null>(null);
 
   useEffect(() => {
     let ativo = true;
-    buscarTodasPresencas(politicoId)
-      .then((d) => { if (ativo) setData(d); })
-      .catch(() => {})
-      .finally(() => { if (ativo) setCarregado(politicoId); });
+    consultar(buscarTodasPresencas(politicoId)).then((r) => { if (ativo) setResposta({ pedido, r }); });
     return () => { ativo = false; };
-  }, [politicoId]);
+  }, [politicoId, pedido]);
 
-  if (loading)
+  if (resposta?.pedido !== pedido)
     return (
       <div className="py-12 text-center text-muted-foreground animate-pulse-soft">
         Carregando presença...
       </div>
     );
 
+  if (!resposta.r.ok)
+    return (
+      <FalhaConsulta
+        texto="Os registros de presença não responderam. Isso não quer dizer que não haja registros."
+        onTentar={() => setTentativa((t) => t + 1)}
+      />
+    );
+
+  const data = resposta.r.dados;
   if (data.length === 0)
     return (
       <EmptyState

@@ -33,6 +33,7 @@ outro roda mesmo assim, e o primeiro erro sobe no fim para a execução não fic
 
 - De janeiro a março a rotina faz o dobro de consultas à Câmara e leva cerca do dobro do tempo.
 - A releitura cobre só quem é deputado hoje: ex-deputado continua dependendo do job de correção por ano.
+  Desde 27/12/2026 ela inclui também quem saiu há até 90 dias ([ADR 011](011-troca-de-legislatura.md)).
 - Não corrige sozinha o que já ficou para trás: 2025 precisa de uma rodada do job de correção
   (`_corrigir_sinal_gastos_camara(2025)`), que é um comando em produção e depende do sim do André.
 - As travas da carga (queda suspeita, dados inconsistentes) valem para o ano anterior do mesmo jeito.

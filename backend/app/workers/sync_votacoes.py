@@ -7,8 +7,23 @@ import httpx
 from sqlalchemy import select
 
 from app.core.config import settings
+from app.services.legislatura import legislatura_em
 
 logger = logging.getLogger(__name__)
+
+# Nos primeiros dias da legislatura, a votação pode ser gravada antes de os deputados novos estarem no
+# cadastro, e os votos deles ficariam de fora para sempre se ela já contasse como completa (ADR 011).
+RELER_NO_INICIO = timedelta(days=30)
+
+
+def _hoje() -> date:
+    return date.today()
+
+
+def _inicio_de_legislatura(data: date) -> bool:
+    """Votação do primeiro mês da legislatura em curso, enquanto esse começo é recente."""
+    inicio = legislatura_em(data).inicio
+    return data - inicio < RELER_NO_INICIO and _hoje() - inicio < 2 * RELER_NO_INICIO
 
 
 def parse_votacao_camara(raw: dict, detalhe: dict | None = None) -> dict:
@@ -183,6 +198,7 @@ async def _sync_votacoes_chunk(
                 and v.resumo_simples
                 and v.resultado not in RESULTADOS_INCOMPLETOS
                 and votos_gravados.get(v.id)
+                and not _inicio_de_legislatura(v.data)
             )
 
         sem = asyncio.Semaphore(CONCORRENCIA)

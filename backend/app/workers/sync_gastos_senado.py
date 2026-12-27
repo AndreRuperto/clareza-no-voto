@@ -4,11 +4,14 @@ from collections import Counter
 from datetime import date, datetime
 
 import httpx
-from sqlalchemy import select, update
+from sqlalchemy import case, select, update
 
 logger = logging.getLogger(__name__)
 
 CEAPS_API_URL = "https://adm.senado.gov.br/adm-dadosabertos/api/v1/senadores/despesas_ceaps/{year}"
+# Quem saiu continua recebendo as notas lançadas com atraso. As duas consultas da carga (quem casar e o
+# que já está gravado) usam a mesma lista: se só a primeira incluísse os ex-senadores, tudo duplicaria.
+CARGOS_SENADO = ("senador", "ex-senador")
 
 
 def _normalize(name: str) -> str:
@@ -48,7 +51,9 @@ async def _sync_gastos_senado(ano: int = 2024) -> int:
     async with async_session() as db:
         result = await db.execute(
             select(Politico.id, Politico.nome, Politico.id_externo_senado)
-            .where(Politico.cargo_atual == "senador")
+            .where(Politico.cargo_atual.in_(CARGOS_SENADO))
+            # Quem está no cargo por último: num nome repetido, é dele que o mapa de nomes fica
+            .order_by(case((Politico.cargo_atual == "senador", 1), else_=0))
         )
         senadores = result.all()
 
@@ -79,7 +84,7 @@ async def _sync_gastos_senado(ano: int = 2024) -> int:
             select(Gasto.politico_id, Gasto.data, Gasto.valor, Gasto.fornecedor,
                    Gasto.id, Gasto.ano_competencia)
             .join(Politico, Politico.id == Gasto.politico_id)
-            .where(Politico.cargo_atual == "senador")
+            .where(Politico.cargo_atual.in_(CARGOS_SENADO))
         )
         # chave -> linhas gravadas com ela: (id, ano de competência gravado). Despesas idênticas são reais
         # (dois táxis iguais no mesmo dia): a n-ésima da carga corresponde à n-ésima gravada, como na ADR 005.
