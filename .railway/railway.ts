@@ -26,6 +26,7 @@ export default defineRailway(() => {
       restartPolicyType: "ON_FAILURE",
       restartPolicyMaxRetries: 3,
       preDeployTimeoutSeconds: 120,
+      sleepApplication: true, // dorme sem acesso; a rotina diária fica com o Celery Worker (ADR 010)
     },
     replicas: { [REGIAO]: 1 },
     networking: { privateNetworkEndpoint: "clareza-no-voto" },
@@ -36,7 +37,7 @@ export default defineRailway(() => {
     build: { builder: "DOCKERFILE", dockerfilePath: "Dockerfile" },
     healthcheck: "/",
     healthcheckTimeout: 30,
-    deploy: { restartPolicyType: "ON_FAILURE", restartPolicyMaxRetries: 3 },
+    deploy: { restartPolicyType: "ON_FAILURE", restartPolicyMaxRetries: 3, sleepApplication: true },
     replicas: { [REGIAO]: 1 },
     networking: { privateNetworkEndpoint: "jubilant-adventure" },
   });

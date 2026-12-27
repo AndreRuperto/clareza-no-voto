@@ -95,6 +95,14 @@ async def health_check():
     return {"status": "healthy"}
 
 
+@app.get("/robots.txt", include_in_schema=False)
+async def robots_txt():
+    """Só o meta-webindexer fica de fora (ADR 010). O Googlebot precisa da API para montar as páginas do site."""
+    from fastapi.responses import PlainTextResponse
+
+    return PlainTextResponse("User-agent: meta-webindexer\nDisallow: /\n\nUser-agent: *\nAllow: /\n")
+
+
 @app.get("/ready")
 async def readiness_check(db: AsyncSession = Depends(get_db)):
     """Readiness: confere o banco com SELECT 1 e prazo curto; 503 se ele não responder."""
