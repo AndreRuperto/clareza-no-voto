@@ -1,5 +1,13 @@
 # Próximos passos
 
+## 27/12/2026: pendências da revisão de código de 18/12
+
+Conferidas lendo a branch principal em 27/12, sem rodar testes. As de impacto baixo não entram aqui.
+
+- [ ] Emendas podem ir para o homônimo (`backend/app/workers/sync_emendas.py:130`). O worker ainda aceita a emenda se só o último nome aparecer no resultado do ilike, então um homônimo parcial recebe emendas de outro na ficha pública. Esforço pequeno.
+- [ ] Erro de ranking fica em cache e nunca é refeito (`frontend/src/app/rankings/page.tsx:148`). 'erro' é truthy no cache, então o mesmo filtro nunca é refeito e não há botão de tentar de novo. Esforço pequeno.
+- [ ] Falha de rede na renovação apaga a sessão (`frontend/src/lib/api.ts:75`). O catch da renovação apaga os tokens em qualquer erro, inclusive falha de rede ou 502. Esforço pequeno.
+
 ## 27/12/2026: troca de legislatura em 01/02/2027 (branch `fix/virada-legislatura`)
 
 Precisa estar no ar **antes de 01/02/2027**. Decisões e motivos no [ADR 011](docs/adr/011-troca-de-legislatura.md). Sem migration.
