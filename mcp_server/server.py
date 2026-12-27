@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Literal
 
 try:
@@ -85,10 +86,8 @@ async def consultar_dados_politico(
     require_range("politico_id", politico_id, 1, 2_147_483_647)
     params: dict = {}
     if recurso == "indicadores-mandato":
-        if periodo != "mandato" and not (
-            periodo.startswith("ano:") and len(periodo) == 8 and periodo[4:].isdigit()
-        ):
-            raise ValueError("periodo deve ser 'mandato' ou 'ano:AAAA'")
+        if not re.fullmatch(r"mandato|legislatura:[0-9]{2}|ano:[0-9]{4}", periodo):
+            raise ValueError("periodo deve ser 'mandato', 'legislatura:NN' ou 'ano:AAAA'")
         params["periodo"] = periodo
     if recurso in ("financiamento", "emendas") and ano is not None:
         require_range("ano", ano, 1900, 2100)

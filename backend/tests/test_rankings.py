@@ -95,7 +95,7 @@ async def test_destaques_empty(async_client: AsyncClient):
     assert response.status_code == 200
     data = response.json()
     assert data["top_gastador"] is None
-    assert data["mais_faltoso"] is None
+    assert "mais_faltoso" not in data  # faltas somadas não comparam mandatos de tamanhos diferentes (ADR 011)
     assert data["votacao_recente"] is None
 
 
@@ -107,7 +107,6 @@ async def test_destaques_with_data(async_client: AsyncClient, db_session):
     await db_session.refresh(p)
 
     db_session.add(Gasto(politico_id=p.id, data=date(2024, 1, 1), valor=50000.0))
-    db_session.add(Presenca(politico_id=p.id, data=date(2024, 1, 1), presente=False))
     db_session.add(Votacao(data=date(2024, 1, 15), descricao="PL importante", casa="camara", resultado="aprovado"))
     await db_session.commit()
 
@@ -115,7 +114,6 @@ async def test_destaques_with_data(async_client: AsyncClient, db_session):
     assert response.status_code == 200
     data = response.json()
     assert data["top_gastador"] is not None
-    assert data["mais_faltoso"] is not None
     assert data["votacao_recente"] is not None
 
 

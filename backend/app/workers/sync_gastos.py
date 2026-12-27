@@ -2,7 +2,7 @@ import asyncio
 import hashlib
 import logging
 from collections import Counter
-from datetime import date
+from datetime import date, timedelta
 
 import httpx
 from sqlalchemy import delete, func, select, update
@@ -16,6 +16,7 @@ logger = logging.getLogger(__name__)
 # A cota aceita nota até 90 dias depois da despesa, e a Câmara ainda corrige lançamentos do ano
 # que fechou. Até o fim de março a rotina diária relê também o ano anterior (ADR 009).
 ULTIMO_MES_DE_RELEITURA = 3
+PRAZO_DAS_NOTAS = timedelta(days=90)
 
 
 def _hoje() -> date:
@@ -512,6 +513,27 @@ async def _sincronizar_anos(deputados: list[tuple[int, str]]) -> tuple[int, int]
     return novos, corrigidos
 
 
+def deputados_a_reler():
+    """Condição de quem entra na rotina de gastos: os deputados e quem deixou o cargo há pouco.
+
+    A nota pode chegar até 90 dias depois da despesa (ADR 009). Sem isto, os gastos dos últimos meses
+    de quem não foi reeleito nunca entrariam (ADR 011). A Câmara não diz o dia em que alguém se
+    afastou no meio do mandato: esse ex-deputado é relido até 90 dias depois do fim da legislatura.
+    """
+    from sqlalchemy import and_, or_
+
+    from app.models.politico import Politico
+
+    return and_(
+        Politico.id_externo_camara.isnot(None),
+        or_(
+            Politico.cargo_atual == "deputado",
+            and_(Politico.cargo_atual == "ex-deputado",
+                 Politico.data_fim_mandato >= _hoje() - PRAZO_DAS_NOTAS),
+        ),
+    )
+
+
 async def _sync_gastos_batch(offset: int = 0, limit: int = 50) -> int:
     """Sync gastos for a batch of deputados. Returns count of deputados processed."""
     from app.core.database import async_session
@@ -520,8 +542,7 @@ async def _sync_gastos_batch(offset: int = 0, limit: int = 50) -> int:
     async with async_session() as db:
         result = await db.execute(
             select(Politico.id, Politico.id_externo_camara).where(
-                Politico.cargo_atual == "deputado",
-                Politico.id_externo_camara.isnot(None),
+                deputados_a_reler(),
             ).order_by(Politico.id).offset(offset).limit(limit)
         )
         deputados = [tuple(r) for r in result.all()]
@@ -562,8 +583,7 @@ async def _sync_gastos_camara():
     async with async_session() as db:
         result = await db.execute(
             select(Politico.id, Politico.id_externo_camara).where(
-                Politico.cargo_atual == "deputado",
-                Politico.id_externo_camara.isnot(None),
+                deputados_a_reler(),
             )
         )
         deputados = [tuple(r) for r in result.all()]

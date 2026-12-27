@@ -139,12 +139,11 @@ async def _gastos(p: Passos):
 
     from app.core.database import async_session
     from app.models.politico import Politico
-    from app.workers.sync_gastos import _sync_gastos_batch
+    from app.workers.sync_gastos import _sync_gastos_batch, deputados_a_reler
     from app.workers.sync_gastos_senado import _sync_gastos_senado
 
     async with async_session() as db:
-        total = await db.scalar(select(func.count()).select_from(Politico).where(
-            Politico.cargo_atual == "deputado", Politico.id_externo_camara.isnot(None)))
+        total = await db.scalar(select(func.count()).select_from(Politico).where(deputados_a_reler()))
     for off in range(0, total or 0, 50):
         await p(f"Gastos da Câmara: deputados {off + 1}–{min(off + 50, total)} de {total}",
                 lambda off=off: _sync_gastos_batch(offset=off, limit=50))
@@ -214,13 +213,15 @@ async def _fidelidade(p: Passos):
 
 async def job_rotina_diaria(progresso: Progresso, dias: int | None = None) -> dict:
     p = Passos(progresso)
+    # Primeiro quem está no cargo: na troca de legislatura, os votos e as presenças da primeira
+    # sessão só são gravados para quem já está no cadastro (ADR 011).
+    await _cadastro(p)
     await _camara(p, None)
     await _senado(p, None)
     await _orientacoes(p, None)
     await _gastos(p)
     from app.workers.sync_etica import _sync_etica_camara
     await p("Ética (representações na Câmara)", _sync_etica_camara)
-    await _cadastro(p)
     await _noticias(p)
     await _emendas(p, [date.today().year])
     await _fidelidade(p)
@@ -436,8 +437,8 @@ async def job_tudo(progresso: Progresso, dias: int | None = None) -> dict:
 
 JOBS: dict[str, Job] = {j.chave: j for j in (
     Job("rotina_diaria", "Atualização diária",
-        "Votações e presença dos últimos 30 dias (Câmara) e 60 dias (Senado), orientações recentes, "
-        "gastos do ano, ética, cadastro, notícias, emendas do ano e o ranking de fidelidade. Roda sozinha uma vez por dia.", job_rotina_diaria),
+        "Cadastro, votações e presença dos últimos 30 dias (Câmara) e 60 dias (Senado), orientações recentes, "
+        "gastos do ano, ética, notícias, emendas do ano e o ranking de fidelidade. Roda sozinha uma vez por dia.", job_rotina_diaria),
     Job("camara", "Câmara: votações e presença",
         "Votações nominais, votos de cada deputado e presença em plenário.", job_camara,
         aceita_periodo=True, periodo_padrao=30),

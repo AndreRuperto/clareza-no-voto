@@ -97,8 +97,9 @@ async def test_presenca_compara_com_pares(async_client, db_session):
     assert pres["mediana"] == 75.0
     assert pres["percentil"] == 0
     assert pres["n_pares"] == 2
-    assert pres["detalhe"] == {"sessoes": 20, "presencas": 10, "faltas_justificadas": 1,
-                               "faltas_nao_justificadas": 9}
+    # A Câmara não publica o motivo da falta: não dá para dizer quantas foram justificadas (ADR 011)
+    assert pres["detalhe"] == {"sessoes": 20, "presencas": 10, "faltas": 10, "faltas_justificadas": None,
+                               "faltas_nao_justificadas": None}
 
 
 @pytest.mark.asyncio

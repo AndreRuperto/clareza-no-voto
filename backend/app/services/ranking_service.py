@@ -129,35 +129,6 @@ async def get_destaques(db: AsyncSession) -> dict:
     # Top gastador
     top_gasto = await top_gastadores(db, limit=1)
 
-    # Most absent politician
-    faltas_expr = func.sum(case((Presenca.presente == False, 1), else_=0)).label("faltas")  # noqa: E712
-    mais_faltoso_stmt = (
-        select(
-            Politico.id,
-            Politico.nome,
-            Politico.partido,
-            Politico.estado,
-            func.count(Presenca.id).label("total_sessoes"),
-            faltas_expr,
-        )
-        .join(Presenca, Presenca.politico_id == Politico.id)
-        .group_by(Politico.id, Politico.nome, Politico.partido, Politico.estado)
-        .order_by(faltas_expr.desc())
-        .limit(1)
-    )
-    result = await db.execute(mais_faltoso_stmt)
-    mais_faltoso_rows = [
-        {
-            "id": row.id,
-            "nome": row.nome,
-            "partido": row.partido,
-            "estado": row.estado,
-            "total_sessoes": row.total_sessoes,
-            "faltas": row.faltas,
-        }
-        for row in result.all()
-    ]
-
     # Latest votacao
     votacao_result = await db.execute(
         select(Votacao).order_by(Votacao.data.desc()).limit(1)
@@ -166,7 +137,6 @@ async def get_destaques(db: AsyncSession) -> dict:
 
     return {
         "top_gastador": top_gasto[0] if top_gasto else None,
-        "mais_faltoso": mais_faltoso_rows[0] if mais_faltoso_rows else None,
         "votacao_recente": {
             "id": votacao_recente.id,
             "descricao": votacao_recente.descricao,

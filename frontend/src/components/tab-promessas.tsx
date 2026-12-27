@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
+import { FalhaConsulta } from "@/components/falha-consulta";
 import { fetchPromessas } from "@/lib/api";
+import { consultar, type Consulta } from "@/lib/consulta";
 import { ScrollText, ExternalLink } from "lucide-react";
 
 const STATUS_CONFIG: Record<string, { label: string; border: string; badge: string; order: number }> = {
@@ -54,27 +56,33 @@ interface Promessa {
 }
 
 export function TabPromessas({ politicoId }: { politicoId: number }) {
-  const [data, setData] = useState<Promessa[]>([]);
-  // Carregando enquanto a última resposta não for a deste político
-  const [carregado, setCarregado] = useState<number | null>(null);
-  const loading = carregado !== politicoId;
+  const [tentativa, setTentativa] = useState(0);
+  // Carregando enquanto a última resposta não for a deste pedido
+  const pedido = `${politicoId}:${tentativa}`;
+  const [resposta, setResposta] = useState<{ pedido: string; r: Consulta<Promessa[]> } | null>(null);
 
   useEffect(() => {
     let ativo = true;
-    fetchPromessas(politicoId)
-      .then((d) => { if (ativo) setData(d); })
-      .catch(() => {})
-      .finally(() => { if (ativo) setCarregado(politicoId); });
+    consultar<Promessa[]>(fetchPromessas(politicoId)).then((r) => { if (ativo) setResposta({ pedido, r }); });
     return () => { ativo = false; };
-  }, [politicoId]);
+  }, [politicoId, pedido]);
 
-  if (loading)
+  if (resposta?.pedido !== pedido)
     return (
       <div className="py-12 text-center text-muted-foreground animate-pulse-soft">
         Carregando promessas...
       </div>
     );
 
+  if (!resposta.r.ok)
+    return (
+      <FalhaConsulta
+        texto="As promessas não responderam. Isso não quer dizer que não haja nenhuma cadastrada."
+        onTentar={() => setTentativa((t) => t + 1)}
+      />
+    );
+
+  const data = resposta.r.dados;
   if (data.length === 0)
     return (
       <EmptyState

@@ -44,7 +44,7 @@ const ABAS: Record<Aba, {
     rotulo: "Presença",
     titulo: "Presença em plenário",
     nota: "Sessões deliberativas do plenário em que o parlamentar registrou presença, sobre o total de sessões. "
-      + "Faltas justificadas aparecem separadas, porque licença médica não é falta.",
+      + "As faltas justificadas só aparecem separadas no Senado: a fonte da Câmara que usamos não informa o motivo da falta.",
     fonte: "Câmara dos Deputados e Senado Federal, dados abertos de presença",
     valueKey: "percentual",
     valueLabel: "Presença",
@@ -66,6 +66,7 @@ const ABAS: Record<Aba, {
     titulo: "Fidelidade ao partido",
     nota: "Quanto o deputado vota igual à orientação do partido ou da federação, contando só votos Sim e Não. "
       + "Orientações de blocos não entram, porque a Câmara publica o nome do bloco abreviado. "
+      + "Vale o partido em que o deputado está hoje, também para votos de antes de uma troca. "
       + "Só Câmara: o Senado não publica orientações. Quem tem menos de 10 votos comparáveis fica de fora.",
     fonte: "Câmara dos Deputados, votações nominais e orientações de bancada",
     valueKey: "fidelidade",

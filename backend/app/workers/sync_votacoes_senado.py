@@ -164,8 +164,8 @@ async def _sync_votacoes_senado_chunk(data_inicio: str, data_fim: str) -> int:
         # Build id_externo_senado -> politico_id map
         result = await db.execute(
             select(Politico.id, Politico.id_externo_senado).where(
+                # Inclui quem já saiu: o voto é de quem estava lá no dia, não de quem está hoje
                 Politico.id_externo_senado.isnot(None),
-                Politico.cargo_atual == "senador",
             )
         )
         politico_map = {row.id_externo_senado: row.id for row in result.all()}

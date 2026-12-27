@@ -51,12 +51,12 @@ async def main():
         pol = (await db.execute(text("select id from politicos limit 1"))).scalar()
         politico = await db.get(Politico, pol)
         periodo = novo.Periodo("mandato", date(2023, 2, 1), date(2026, 12, 31)) if hasattr(novo, "Periodo") else None
-        for nome, mod in (("antigo", antigo), ("novo", novo)):
+        for nome, mod, casa in (("antigo", antigo, "deputado"), ("novo", novo, "camara")):
             tempos = []
             for _ in range(3):
                 t = time.perf_counter()
-                r1 = await mod._alinhamento(db, politico, periodo, "deputado", governo=False)
-                r2 = await mod._alinhamento(db, politico, periodo, "deputado", governo=True)
+                r1 = await mod._alinhamento(db, politico, periodo, casa, governo=False)
+                r2 = await mod._alinhamento(db, politico, periodo, casa, governo=True)
                 tempos.append(time.perf_counter() - t)
             print(nome, " ".join(f"{t:.2f}s" for t in tempos), r1["detalhe"], r1.get("percentil"), r2["detalhe"])
     await eng.dispose()

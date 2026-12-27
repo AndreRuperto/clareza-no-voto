@@ -9,9 +9,9 @@ import { DetalhesPolitico } from "@/components/detalhes-politico";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { SkeletonProfile } from "@/components/skeleton";
-import { fetchPolitico } from "@/lib/api";
-import { ArrowLeft, UserX } from "lucide-react";
-import { AvisoPagina, BOTAO_PRIMARIO } from "@/components/aviso-pagina";
+import { ErroApi, fetchPolitico } from "@/lib/api";
+import { ArrowLeft, CloudOff, RotateCw, UserX } from "lucide-react";
+import { AvisoPagina, BOTAO_PRIMARIO, BOTAO_SECUNDARIO } from "@/components/aviso-pagina";
 
 interface Politico {
   id: number;
@@ -23,21 +23,57 @@ interface Politico {
   foto_url: string | null;
 }
 
+// Só a Câmara e o Senado têm legislatura; os outros cargos usam as datas do próprio mandato
+const CONGRESSO = new Set(["deputado", "ex-deputado", "senador", "ex-senador"]);
+
 export default function PoliticoPage() {
   const params = useParams();
   const id = Number(params.id);
   const [politico, setPolitico] = useState<Politico | null>(null);
-  const [error, setError] = useState("");
+  const [tentativa, setTentativa] = useState(0);
+  // Só o 404 (ou um endereço sem número) quer dizer que a ficha não existe. O resto é falha de consulta.
+  const pedido = `${id}:${tentativa}`;
+  const [falha, setFalha] = useState<{ pedido: string; inexistente: boolean } | null>(null);
+  const erro = falha?.pedido === pedido ? falha : null;
 
   useEffect(() => {
-    if (id) {
-      fetchPolitico(id)
-        .then(setPolitico)
-        .catch(() => setError("Político não encontrado"));
-    }
-  }, [id]);
+    if (!id) return;
+    let ativo = true;
+    fetchPolitico(id)
+      .then((p: Politico) => { if (ativo) setPolitico(p); })
+      .catch((e: unknown) => {
+        if (ativo) setFalha({ pedido, inexistente: e instanceof ErroApi && e.status === 404 });
+      });
+    return () => { ativo = false; };
+  }, [id, pedido]);
 
-  if (error) {
+  if (erro && !erro.inexistente) {
+    return (
+      <div className="flex min-h-screen flex-col bg-papel">
+        <Navbar />
+        <AvisoPagina
+          Icone={CloudOff}
+          sobretitulo="Falha na consulta"
+          titulo="Não foi possível abrir esta ficha agora"
+          texto="A consulta aos nossos dados falhou. Isso não quer dizer que o parlamentar não esteja na base. Tente de novo em instantes."
+          acoes={
+            <>
+              <button type="button" onClick={() => setTentativa((t) => t + 1)} className={BOTAO_PRIMARIO}>
+                <RotateCw aria-hidden className="size-4" />
+                Tentar novamente
+              </button>
+              <Link href="/busca" className={BOTAO_SECUNDARIO}>
+                Ir para a busca
+              </Link>
+            </>
+          }
+        />
+        <Footer />
+      </div>
+    );
+  }
+
+  if (erro || !id) {
     return (
       <div className="flex min-h-screen flex-col bg-papel">
         <Navbar />
@@ -77,7 +113,7 @@ export default function PoliticoPage() {
       <div className="max-w-5xl mx-auto py-8 px-4">
         <PerfilHeader politico={politico} />
 
-        {!isVereador && <IndicadoresMandato politicoId={id} />}
+        {!isVereador && <IndicadoresMandato politicoId={id} congresso={CONGRESSO.has(politico.cargo_atual)} />}
 
         <DetalhesPolitico politicoId={id} vereador={isVereador} nome={politico.nome} />
       </div>

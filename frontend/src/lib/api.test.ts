@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchFeed, loginUser } from "./api";
+import { ErroApi, fetchFeed, fetchPolitico, loginUser } from "./api";
 
 const resposta = (status: number, corpo: unknown) =>
   new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json" } });
@@ -15,6 +15,13 @@ describe("apiFetch", () => {
   it("aceita detail em objeto ({ mensagem })", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(resposta(409, { detail: { mensagem: "Job já rodando" } })));
     await expect(loginUser({ email: "a@b.com", senha: "x" })).rejects.toThrow("Job já rodando");
+  });
+
+  it("o erro leva o status HTTP, para a tela separar 404 de falha", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(resposta(404, { detail: "Político não encontrado" })));
+    const erro = await fetchPolitico(1).catch((e: unknown) => e);
+    expect(erro).toBeInstanceOf(ErroApi);
+    expect((erro as ErroApi).status).toBe(404);
   });
 
   it("com token vencido, renova uma vez e repete o pedido", async () => {

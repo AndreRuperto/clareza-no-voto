@@ -168,12 +168,12 @@ cd frontend && npm run lint                                     # ESLint
 cd frontend && NEXT_PUBLIC_API_URL=http://api.teste npm run build && npx playwright test   # smoke da busca
 ```
 
-Quantos testes existem hoje (contagem de 26/12/2026, tirada dos próprios comandos):
+Quantos testes existem hoje (contagem de 27/12/2026, tirada dos próprios comandos):
 
 | Parte | Testes | Como contar |
 | --- | --- | --- |
-| Back-end (pytest) | 388, em 43 arquivos | `cd backend && python -m pytest --collect-only -q` |
-| Front-end (Vitest) | 69, em 17 arquivos | `cd frontend && npx vitest list` |
+| Back-end (pytest) | 419, em 45 arquivos | `cd backend && python -m pytest --collect-only -q` |
+| Front-end (Vitest) | 89, em 22 arquivos | `cd frontend && npx vitest list` |
 | Smoke (Playwright) | 8 (4 cenários, no desktop e no celular) | `cd frontend && npx playwright test --list` |
 
 Dois testes do back-end precisam de um Redis (`TEST_REDIS_URL=redis://...`); sem ele, aparecem como pulados. No CI

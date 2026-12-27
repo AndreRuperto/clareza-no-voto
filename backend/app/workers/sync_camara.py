@@ -5,6 +5,7 @@ from datetime import date
 import httpx
 
 from app.core.config import settings
+from app.services.legislatura import legislatura_em
 
 logger = logging.getLogger(__name__)
 
@@ -59,15 +60,12 @@ async def _sync_deputados():
     from app.core.database import async_session
     from app.models.politico import Politico
 
-    # A legislatura federal muda em 1º de fevereiro, a cada 4 anos.
-    # 57ª: fev/2023 - jan/2027; 58ª: fev/2027 - jan/2031.
-    ano_referencia = date.today().year - (date.today().month == 1)
-    CURRENT_LEG = 57 + (ano_referencia - 2023) // 4
+    hoje = date.today()
+    atual = legislatura_em(hoje)
+    CURRENT_LEG = atual.numero
     HISTORICAL_LEGS = [CURRENT_LEG, CURRENT_LEG - 1, CURRENT_LEG - 2]
-    inicio = date(2023 + (CURRENT_LEG - 57) * 4, 2, 1)
-    fim = date(inicio.year + 4, 1, 31)
 
-    current_deps = await fetch_deputados(CURRENT_LEG, em_exercicio=date.today())
+    current_deps = await fetch_deputados(CURRENT_LEG, em_exercicio=hoje)
     ids = [dep["id_externo_camara"] for dep in current_deps]
     # A Câmara tem 513 cadeiras. Falha fechada se a fonte estiver incompleta,
     # duplicada ou ignorar o filtro diário; nunca reclassificar o banco assim.
@@ -75,8 +73,8 @@ async def _sync_deputados():
         raise ValueError("Rol de deputados em exercício incompleto ou duplicado; nada foi alterado")
     logger.info("Fetched %d deputados from legislature %d", len(current_deps), CURRENT_LEG)
     for dep in current_deps:
-        dep["data_inicio_mandato"] = inicio
-        dep["data_fim_mandato"] = fim
+        dep["data_inicio_mandato"] = atual.inicio
+        dep["data_fim_mandato"] = atual.fim
 
     async with async_session() as db:
         # Upsert current deputies

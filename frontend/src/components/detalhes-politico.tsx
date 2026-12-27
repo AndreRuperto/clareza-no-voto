@@ -95,7 +95,8 @@ export function DetalhesPolitico({ politicoId, vereador, nome }: { politicoId: n
     let vivo = true;
     fetchPromessas(politicoId)
       .then((r: unknown[]) => vivo && setTemPromessas(Array.isArray(r) && r.length > 0))
-      .catch(() => {});
+      // Sem resposta não dá para dizer que não há promessas: a seção aparece e avisa da falha ao abrir
+      .catch(() => vivo && setTemPromessas(true));
     return () => {
       vivo = false;
     };

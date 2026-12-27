@@ -1,9 +1,10 @@
 import asyncio
 import logging
 import re
+from datetime import date
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 
 from app.core.config import settings
 
@@ -82,7 +83,13 @@ async def _sync_emendas(anos: list[int] | None = None) -> int:
     async with async_session() as db:
         result = await db.execute(
             select(Politico.id, Politico.nome, Politico.cargo_atual).where(
-                Politico.cargo_atual.in_(["deputado", "senador"]),
+                # A emenda do ano da troca foi proposta por quem estava no cargo no ano anterior: sem os
+                # deputados que saíram nesse ano, as emendas deles não entrariam (ADR 011)
+                or_(
+                    Politico.cargo_atual.in_(["deputado", "senador"]),
+                    and_(Politico.cargo_atual == "ex-deputado",
+                         Politico.data_fim_mandato >= date(min(anos), 1, 1)),
+                ),
             )
         )
         politicos = result.all()
