@@ -1,0 +1,7 @@
+# O meta-webindexer varria o site sem trazer visita e não o deixava hibernar (ADR 010).
+# A prévia de link do WhatsApp e do Facebook usa outro robô (facebookexternalhit) e segue liberada.
+User-agent: meta-webindexer
+Disallow: /
+
+User-agent: *
+Allow: /

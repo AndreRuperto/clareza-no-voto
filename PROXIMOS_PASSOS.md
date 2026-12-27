@@ -1,5 +1,11 @@
 # Próximos passos
 
+## 27/12/2026: hibernação do site e da API (branch `chore/hibernacao-e-robo-da-meta`)
+
+- [x] Hibernação ligada em produção no Frontend e no Backend, direto no Railway; `.railway/railway.ts` passa a registrá-la ([ADR 010](docs/adr/010-site-e-api-hibernam-sem-acesso.md)).
+- [x] `robots.txt` no site e na API, só contra o `meta-webindexer`.
+- [ ] Depois do merge: abrir `/robots.txt` nos dois endereços e, em alguns dias, conferir se o robô parou e quanto caiu o gasto.
+
 ## 26/12/2026: três achados da banca do portfólio (branch `fix/banca-2026-12-26`)
 
 Relatório: `C:\projetos\_auditoria-profissional\banca\2026-12-26-portfolio-full-stack-python.md`; achados em `banca\rodadas\2026-12-26-portfolio-full-stack-python\tech-lead-backend.json` (R01, R02) e `frontend-senior.json` (E19). **O item 2 precisa estar no ar antes de 01/01/2027: depende do merge do PR.**
