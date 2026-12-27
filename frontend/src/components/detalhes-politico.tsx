@@ -79,7 +79,8 @@ function ItemDetalhe({ secao, politicoId, nome, inicial }: { secao: Secao; polit
       </h3>
       {montado && (
         <div id={idPainel} hidden={!aberto} className="border-t border-grafite-claro bg-papel/60 px-4 py-5 sm:px-5">
-          <Conteudo politicoId={politicoId} nome={nome} />
+          {/* A key remonta a seção ao trocar de político: ela recomeça em "carregando", sem os dados do anterior */}
+          <Conteudo key={politicoId} politicoId={politicoId} nome={nome} />
         </div>
       )}
     </li>

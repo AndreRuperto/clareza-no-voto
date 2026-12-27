@@ -81,10 +81,6 @@ export function TabNoticias({ politicoId, nome }: { politicoId: number; nome?: s
   const [todas, setTodas] = useState(false);
 
   useEffect(() => {
-    setLoading(true);
-    setData([]);
-    setPage(1);
-    setHasMore(true);
     fetchNoticias(politicoId, 1)
       .then((items: Noticia[]) => {
         setData(items);

@@ -48,7 +48,6 @@ export function TabEmendas({ politicoId }: { politicoId: number }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setLoading(true);
     fetchEmendas(politicoId)
       .then(setData)
       .catch(() => {})

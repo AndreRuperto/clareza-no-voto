@@ -1,5 +1,14 @@
 # Próximos passos
 
+## 27/12/2026: Next 16.1.6 → 16.5.3 (branch `fix/atualiza-next`)
+
+Fecha as falhas conhecidas do Next e do `sharp`. As abas de notícias e emendas deixaram de zerar o estado dentro do
+efeito (regra nova do lint): a seção remonta ao trocar de político.
+
+- [ ] Depois do deploy: abrir a ficha de um político, as notícias e a prévia do link.
+- [ ] `npm audit --omit=dev` ainda acusa 24 pacotes, quase todos trazidos pelo `shadcn` (ferramenta de linha de comando
+  listada em `dependencies`). Ver se ele pode ir para `devDependencies`: o CSS dele é usado no build.
+
 ## 27/12/2026: hibernação do site e da API (branch `chore/hibernacao-e-robo-da-meta`)
 
 - [x] Hibernação ligada em produção no Frontend e no Backend, direto no Railway; `.railway/railway.ts` passa a registrá-la ([ADR 010](docs/adr/010-site-e-api-hibernam-sem-acesso.md)).
