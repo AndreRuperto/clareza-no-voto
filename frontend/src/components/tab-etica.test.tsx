@@ -109,6 +109,16 @@ it("o resumo conta os casos concluídos", async () => {
   );
 });
 
+it("sem decisão final achada, o cartão diz isso em vez de afirmar que o caso está em andamento", async () => {
+  etica.mockResolvedValue([{ ...REGISTRO, status: "sem_desfecho" }] as never);
+  processos.mockResolvedValue([] as never);
+  render(<TabEtica politicoId={1} />);
+  expect(await screen.findByText("Desfecho não localizado")).toBeInTheDocument();
+  expect(screen.getByText(/Não encontramos a decisão final/)).toBeInTheDocument();
+  expect(screen.getByText(/registro de ética e Justiça/)).toHaveTextContent("1 registro de ética e Justiça: 1 sem desfecho localizado");
+  expect(screen.queryByText(/em andamento/i)).not.toBeInTheDocument();
+});
+
 describe("TabEtica: tentar de novo e troca de parlamentar", () => {
   it("tentar novamente refaz as consultas e mostra o resultado novo", async () => {
     etica.mockRejectedValueOnce(new Error("HTTP 502")).mockResolvedValue([REGISTRO] as never);
