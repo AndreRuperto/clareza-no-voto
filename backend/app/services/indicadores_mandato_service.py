@@ -165,7 +165,10 @@ def comparar(valor: float, valores_pares: list[float]) -> dict:
     }
 
 
-def _indicador(chave, titulo, unidade, fonte_url, status="ok", valor=None, pares=None, detalhe=None):
+def _indicador(chave, titulo, unidade, fonte_url, status="ok", valor=None, pares=None, detalhe=None,
+               colegas=frozenset()):
+    """`pares` é politico_id -> valor. Quem está em `colegas` e não em `pares` não tem dado suficiente:
+    fica fora da mediana, nunca entra como zero, e é contado em `n_sem_dado`."""
     base = {
         "chave": chave,
         "titulo": titulo,
@@ -175,12 +178,14 @@ def _indicador(chave, titulo, unidade, fonte_url, status="ok", valor=None, pares
         "mediana": None,
         "percentil": None,
         "n_pares": 0,
+        "n_sem_dado": 0,
         "distribuicao": [],
         "detalhe": detalhe or {},
         "fonte_url": fonte_url,
     }
     if status == "ok" and valor is not None and pares is not None:
-        base.update(comparar(valor, pares))
+        base.update(comparar(valor, list(pares.values())))
+        base["n_sem_dado"] = len(colegas - pares.keys())
     return base
 
 
@@ -192,7 +197,10 @@ def _sessoes_da_casa(politico: Politico):
     return or_(Presenca.sessao_id.is_(None), Presenca.sessao_id.notlike(SESSAO_SENADO))
 
 
-async def _presenca(db: AsyncSession, politico: Politico, periodo: Periodo, casa: str | None) -> dict:
+async def _presenca(
+    db: AsyncSession, politico: Politico, periodo: Periodo, casa: str | None
+) -> tuple[dict, set[int]]:
+    """O indicador e quem esteve em pelo menos uma sessão da Casa no período: os colegas dos outros indicadores."""
     presentes = func.sum(case((Presenca.presente.is_(True), 1), else_=0))
     justificadas = func.sum(
         case((and_(Presenca.presente.is_(False), Presenca.justificativa.isnot(None)), 1), else_=0)
@@ -205,30 +213,33 @@ async def _presenca(db: AsyncSession, politico: Politico, periodo: Periodo, casa
         .group_by(Presenca.politico_id)
     )
     linhas = {r[0]: (r[1], r[2] or 0, r[3] or 0) for r in (await db.execute(stmt)).all()}
+    # Quem não tem nenhuma presença no período pode ter só faltas gravadas fora do exercício
+    # (carga antiga, ver "Corrigir presença na Câmara"): não serve de comparação para os outros.
+    colegas = {pid for pid, (_, p, _) in linhas.items() if p}
     fonte = FONTE_SENADO if casa == "senado" else FONTE_CAMARA
     titulo = "Presença em plenário"
     meu = linhas.get(politico.id)
     if not meu or meu[0] < MIN_SESSOES:
         return _indicador("presenca", titulo, "%", fonte, status="insuficiente",
-                          detalhe={"sessoes": meu[0] if meu else 0, "minimo": MIN_SESSOES})
+                          detalhe={"sessoes": meu[0] if meu else 0, "minimo": MIN_SESSOES}), colegas
     total, pres, just = meu
-    # Quem não tem nenhuma presença no período pode ter só faltas gravadas fora do exercício
-    # (carga antiga, ver "Corrigir presença na Câmara"): não serve de comparação para os outros.
-    pares = [p / t * 100 for pid, (t, p, _) in linhas.items()
-             if t >= MIN_SESSOES and (p or pid == politico.id)]
+    pares = {pid: p / t * 100 for pid, (t, p, _) in linhas.items()
+             if t >= MIN_SESSOES and (pid in colegas or pid == politico.id)}
     faltas = total - pres
     # A Câmara só publica quem esteve presente: não diz o motivo da falta, então nenhuma falta de
     # deputado pode ser chamada de "sem justificativa". O Senado informa licença, missão etc.
     com_motivo = casa == "senado"
     return _indicador(
-        "presenca", titulo, "%", fonte, valor=pres / total * 100, pares=pares,
+        "presenca", titulo, "%", fonte, valor=pres / total * 100, pares=pares, colegas=colegas,
         detalhe={"sessoes": total, "presencas": pres, "faltas": faltas,
                  "faltas_justificadas": just if com_motivo else None,
                  "faltas_nao_justificadas": faltas - just if com_motivo else None},
-    )
+    ), colegas
 
 
-async def _uso_cota(db: AsyncSession, politico: Politico, periodo: Periodo, casa: str | None) -> dict:
+async def _uso_cota(
+    db: AsyncSession, politico: Politico, periodo: Periodo, casa: str | None, colegas: set[int]
+) -> dict:
     titulo = "Uso da cota parlamentar"
     if casa != "camara":
         return _indicador("uso_cota", titulo, "%", FONTE_SENADO, status="indisponivel",
@@ -260,16 +271,22 @@ async def _uso_cota(db: AsyncSession, politico: Politico, periodo: Periodo, casa
         if uf in teto_por_uf:
             usos[pid] = soma / teto_por_uf[uf] * 100
             gastos[pid] = soma
-    meu_gasto = gastos.get(politico.id, 0.0)
+    if politico.id not in gastos:
+        # Sem despesa gravada não dá para saber se gastou zero ou se falta o dado
+        return _indicador("uso_cota", titulo, "%", FONTE_CAMARA, status="insuficiente",
+                          detalhe={"motivo": "Nenhuma despesa registrada no período."})
+    meu_gasto = gastos[politico.id]
     teto = teto_por_uf[politico.estado]
     meu_uso = meu_gasto / teto * 100
     return _indicador(
-        "uso_cota", titulo, "%", FONTE_CAMARA, valor=meu_uso, pares=list(usos.values()),
+        "uso_cota", titulo, "%", FONTE_CAMARA, valor=meu_uso, pares=usos, colegas=colegas,
         detalhe={"gasto": round(meu_gasto, 2), "teto_periodo": round(teto, 2)},
     )
 
 
-async def _gastos_atipicos(db: AsyncSession, politico: Politico, periodo: Periodo, casa: str | None) -> dict:
+async def _gastos_atipicos(
+    db: AsyncSession, politico: Politico, periodo: Periodo, casa: str | None, colegas: set[int]
+) -> dict:
     stmt = (
         select(Gasto.politico_id, func.sum(case((Gasto.flag_atipico.is_(True), 1), else_=0)),
                func.sum(case((Gasto.flag_atipico.is_(True), Gasto.valor), else_=0.0)))
@@ -286,7 +303,7 @@ async def _gastos_atipicos(db: AsyncSession, politico: Politico, periodo: Period
     qtd, valor = linhas[politico.id]
     return _indicador(
         "gastos_atipicos", titulo, "despesas", fonte, valor=float(qtd),
-        pares=[float(q) for q, _ in linhas.values()], detalhe={"valor_total": round(valor, 2)},
+        pares={pid: float(q) for pid, (q, _) in linhas.items()}, colegas=colegas, detalhe={"valor_total": round(valor, 2)},
     )
 
 
@@ -355,7 +372,7 @@ async def _contagem_alinhamento(
 
 
 async def _alinhamento(
-    db: AsyncSession, politico: Politico, periodo: Periodo, casa: str | None, *, governo: bool
+    db: AsyncSession, politico: Politico, periodo: Periodo, casa: str | None, colegas: set[int], *, governo: bool
 ) -> dict:
     chave = "alinhamento_governo" if governo else "fidelidade_partido"
     titulo = "Alinhamento ao governo" if governo else "Fidelidade ao partido"
@@ -374,9 +391,9 @@ async def _alinhamento(
     if not meu or meu[1] < MIN_VOTOS_ORIENTADOS:
         return _indicador(chave, titulo, "%", FONTE_CAMARA, status="insuficiente",
                           detalhe={"votos_comparaveis": meu[1] if meu else 0, "minimo": MIN_VOTOS_ORIENTADOS})
-    pares = [i / n * 100 for i, n, _, _ in contagem.values() if n >= MIN_VOTOS_ORIENTADOS]
+    pares = {pid: i / n * 100 for pid, (i, n, _, _) in contagem.items() if n >= MIN_VOTOS_ORIENTADOS}
     return _indicador(
-        chave, titulo, "%", FONTE_CAMARA, valor=meu[0] / meu[1] * 100, pares=pares,
+        chave, titulo, "%", FONTE_CAMARA, valor=meu[0] / meu[1] * 100, pares=pares, colegas=colegas,
         detalhe={"votos_iguais": meu[0], "votos_comparaveis": meu[1],
                  "obstrucoes": meu[2], "abstencoes": meu[3]},
     )
@@ -408,11 +425,12 @@ async def _processos(db: AsyncSession, politico: Politico) -> dict:
 
 async def calcular_indicadores(db: AsyncSession, politico: Politico, periodo: Periodo) -> list[dict]:
     casa = casa_do_politico(politico)
+    presenca, colegas = await _presenca(db, politico, periodo, casa)
     return [
-        await _presenca(db, politico, periodo, casa),
-        await _uso_cota(db, politico, periodo, casa),
-        await _gastos_atipicos(db, politico, periodo, casa),
-        await _alinhamento(db, politico, periodo, casa, governo=False),
-        await _alinhamento(db, politico, periodo, casa, governo=True),
+        presenca,
+        await _uso_cota(db, politico, periodo, casa, colegas),
+        await _gastos_atipicos(db, politico, periodo, casa, colegas),
+        await _alinhamento(db, politico, periodo, casa, colegas, governo=False),
+        await _alinhamento(db, politico, periodo, casa, colegas, governo=True),
         await _processos(db, politico),
     ]

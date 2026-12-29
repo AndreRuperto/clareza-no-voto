@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { FileText } from "lucide-react";
 import { Navbar } from "@/components/navbar";
+import { ForaDoRanking } from "@/components/fora-do-ranking";
 import { Footer } from "@/components/footer";
 import { ESTADOS, Filters } from "@/components/filters";
 import { RankingTable, type RankingItem, type Vista } from "@/components/ranking-table";
@@ -279,6 +280,8 @@ function Rankings() {
           </p>
         </div>
       </aside>
+
+      <ForaDoRanking consulta={chave} lista={lista} valueKey={cfg.valueKey} />
 
       <section aria-live="polite" className="mt-5">
         {lista === undefined ? (

@@ -8,6 +8,7 @@ from app.services.rankings_extras import (
     ranking_fidelidade,
     ranking_financiamento,
     ranking_processos,
+    universo_dos_rankings,
 )
 
 router = APIRouter(tags=["rankings"])
@@ -37,6 +38,19 @@ async def get_ranking_presenca(
     db: AsyncSession = Depends(get_db),
 ):
     return await ranking_presenca(db, limit, casa, uf, partido, nome, cargo)
+
+
+@router.get("/rankings/universo")
+async def get_universo_dos_rankings(
+    casa: str | None = None,
+    cargo: str | None = None,
+    uf: str | None = None,
+    partido: str | None = None,
+    nome: str | None = None,
+    db: AsyncSession = Depends(get_db),
+):
+    """Deputados e senadores em exercício com estes filtros, para contar quem não tem dado num ranking."""
+    return await universo_dos_rankings(db, casa, uf, partido, nome, cargo)
 
 
 def _rota_extra(caminho: str, funcao):
