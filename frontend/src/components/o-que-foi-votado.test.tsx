@@ -21,6 +21,13 @@ describe("OQueFoiVotado", () => {
     expect(screen.queryByText(/não dizem/)).not.toBeInTheDocument();
   });
 
+  it("quando só há o registro do resultado, chama de registro oficial", () => {
+    const registro = "Aprovado o Projeto de Lei nº 4.035, de 2023.";
+    render(<OQueFoiVotado votacao={{ ...base, em_votacao: registro, registro_oficial: registro, em_votacao_situacao: "informado" }} />);
+    expect(screen.getByText("Registro oficial:")).toBeInTheDocument();
+    expect(screen.queryByText("Em votação:")).not.toBeInTheDocument();
+  });
+
   it("fonte sem o texto: diz isso e mostra só o registro oficial", () => {
     render(<OQueFoiVotado votacao={base} />);
     expect(screen.getByText(/dados abertos da Câmara não dizem o que estava em votação/)).toHaveTextContent(

@@ -15,12 +15,14 @@ export function OQueFoiVotado({ votacao }: { votacao: Partial<ObjetoVotacao> & {
   // API anterior a esta tela: sem a situação não há o que afirmar
   if (!em_votacao_situacao) return null;
   const naCasa = votacao.casa === "camara" ? "da Câmara" : "do Senado";
+  // Na Câmara o registro já traz o resultado ("Aprovado o Projeto…"): "Em votação" na frente ficaria sem sentido
+  const rotulo = votacao.casa === "camara" && em_votacao === registro_oficial ? "Registro oficial:" : "Em votação:";
 
   return (
     <div className="mt-3 max-w-prose space-y-1.5 text-[15px] leading-relaxed text-tinta-2">
       {em_votacao ? (
         <p className="[overflow-wrap:anywhere]">
-          <span className="font-semibold text-tinta">Em votação:</span> {em_votacao}
+          <span className="font-semibold text-tinta">{rotulo}</span> {em_votacao}
         </p>
       ) : (
         <p>
