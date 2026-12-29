@@ -1,13 +1,13 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { FileText } from "lucide-react";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
-import { Filters } from "@/components/filters";
-import { RankingTable, type RankingItem } from "@/components/ranking-table";
+import { ESTADOS, Filters } from "@/components/filters";
+import { RankingTable, type RankingItem, type Vista } from "@/components/ranking-table";
 import { SkeletonTable } from "@/components/skeleton";
 import { fetchRankingExtra, fetchRankingGastos, fetchRankingPresenca, type RankingExtra } from "@/lib/api";
 
@@ -118,33 +118,62 @@ const ABAS: Record<Aba, {
 const ORDEM: Aba[] = ["gastos", "presenca", "fidelidade", "emendas", "processos", "financiamento"];
 const ehAba = (v: string | null): v is Aba => !!v && (ORDEM as string[]).includes(v);
 
+/** Ordem da tabela no endereço (?ordem=…); sem ela, do maior para o menor. */
+const ORDENS: Record<string, Pick<Vista, "ordem" | "dir">> = {
+  menor: { ordem: "value", dir: "asc" },
+  nome: { ordem: "nome", dir: "asc" },
+  "nome-desc": { ordem: "nome", dir: "desc" },
+};
+const MAIOR_PRIMEIRO: Pick<Vista, "ordem" | "dir"> = { ordem: "value", dir: "desc" };
+/** Espera depois da última tecla antes de buscar. */
+const ESPERA_DIGITACAO = 300;
+
+type Parametro = "estado" | "partido" | "cargo" | "nome" | "ordem" | "pagina";
+
+function lerVista(params: URLSearchParams): Vista {
+  const pagina = Number(params.get("pagina"));
+  return {
+    ...(ORDENS[params.get("ordem") ?? ""] ?? MAIOR_PRIMEIRO),
+    pagina: Number.isInteger(pagina) && pagina > 0 ? pagina : 1,
+  };
+}
+
 function Rankings() {
   const params = useSearchParams();
   const pathname = usePathname();
+  const router = useRouter();
   const abaUrl = params.get("aba");
   const tab: Aba = ehAba(abaUrl) ? abaUrl : "gastos";
   const cfg = ABAS[tab];
 
-  const [estado, setEstado] = useState("all");
-  const [partido, setPartido] = useState("all");
-  const [casa, setCasa] = useState("all");
-  const [cargo, setCargo] = useState("all");
-  const [nome, setNome] = useState("");
+  // O endereço é a única fonte dos filtros. Valor que os seletores não oferecem é ignorado, em vez de a
+  // tela mostrar uma lista vazia sem explicação
+  const estadoUrl = params.get("estado")?.toUpperCase() ?? "";
+  const estado = ESTADOS.includes(estadoUrl) ? estadoUrl : "all";
+  const partido = params.get("partido") || "all";
+  const cargoUrl = params.get("cargo") ?? "";
+  const cargo = ["deputado", "senador"].includes(cargoUrl) ? cargoUrl : "all";
+  const nomeUrl = (params.get("nome") ?? "").trim();
+  const vista = useMemo(() => lerVista(new URLSearchParams(params.toString())), [params]);
+
+  const [nome, setNome] = useState(nomeUrl);
+  // O endereço mudou por fora (voltar do navegador): o campo acompanha. Se veio da digitação, fica como está
+  const [nomeAnterior, setNomeAnterior] = useState(nomeUrl);
+  if (nomeUrl !== nomeAnterior) {
+    setNomeAnterior(nomeUrl);
+    if (nome.trim() !== nomeUrl) setNome(nomeUrl);
+  }
   // Cada ranking carrega só quando aberto; a chave inclui os filtros
   const [dados, setDados] = useState<Record<string, RankingItem[] | "erro">>({});
 
-  const buildParams = useCallback(() => {
-    const p = new URLSearchParams();
-    if (estado !== "all") p.set("uf", estado);
-    if (partido !== "all") p.set("partido", partido);
-    if (casa !== "all") p.set("casa", casa);
-    if (cargo !== "all") p.set("cargo", cargo);
-    if (nome.trim()) p.set("nome", nome.trim());
-    p.set("limit", "1000");
-    return p.toString();
-  }, [estado, partido, casa, cargo, nome]);
+  const paramsApi = new URLSearchParams();
+  if (estado !== "all") paramsApi.set("uf", estado);
+  if (partido !== "all") paramsApi.set("partido", partido);
+  if (cargo !== "all") paramsApi.set("cargo", cargo);
+  if (nomeUrl) paramsApi.set("nome", nomeUrl);
+  paramsApi.set("limit", "1000");
 
-  const chave = `${tab}|${buildParams()}`;
+  const chave = `${tab}|${paramsApi.toString()}`;
   useEffect(() => {
     if (dados[chave]) return;
     const [tipo, qs] = chave.split("|") as [Aba, string];
@@ -161,8 +190,37 @@ function Rankings() {
 
   const lista = dados[chave];
 
+  function irPara(mudancas: Partial<Record<Parametro, string | null>>) {
+    const p = new URLSearchParams(params.toString());
+    // Filtro novo é lista nova: volta para a página 1
+    p.delete("pagina");
+    // O nome ainda na espera da digitação vai junto, senão a troca de outro filtro o apagaria
+    for (const [k, v] of Object.entries({ nome: nome.trim(), ...mudancas })) {
+      if (v && v !== "all") p.set(k, v);
+      else p.delete(k);
+    }
+    const s = p.toString();
+    router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false });
+  }
+
+  function mudarVista(v: Vista) {
+    const ordem = Object.keys(ORDENS).find((o) => ORDENS[o].ordem === v.ordem && ORDENS[o].dir === v.dir);
+    irPara({ ordem: ordem ?? null, pagina: v.pagina > 1 ? String(v.pagina) : null });
+  }
+
+  const nomeDigitado = nome.trim();
+  useEffect(() => {
+    if (nomeDigitado === nomeUrl) return;
+    const t = setTimeout(() => irPara({ nome: nomeDigitado }), ESPERA_DIGITACAO);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- irPara lê o endereço atual a cada chamada
+  }, [nomeDigitado, nomeUrl]);
+
+  // Trocar de ranking mantém os filtros; a página e a ordem são da lista anterior
   function hrefAba(a: Aba) {
     const p = new URLSearchParams(params.toString());
+    p.delete("pagina");
+    p.delete("ordem");
     if (a === "gastos") p.delete("aba"); else p.set("aba", a);
     const qs = p.toString();
     return qs ? `${pathname}?${qs}` : pathname;
@@ -199,14 +257,16 @@ function Rankings() {
         <Filters
           estado={estado}
           partido={partido}
-          casa={casa}
           cargo={cargo}
           nome={nome}
-          onEstadoChange={(v) => setEstado(v || "all")}
-          onPartidoChange={(v) => setPartido(v || "all")}
-          onCasaChange={(v) => setCasa(v || "all")}
-          onCargoChange={(v) => setCargo(v || "all")}
+          onEstadoChange={(v) => irPara({ estado: v })}
+          onPartidoChange={(v) => irPara({ partido: v })}
+          onCargoChange={(v) => irPara({ cargo: v })}
           onNomeChange={setNome}
+          onLimpar={() => {
+            setNome("");
+            irPara({ estado: null, partido: null, cargo: null, nome: null });
+          }}
         />
       </section>
 
@@ -237,6 +297,8 @@ function Rankings() {
             formatValue={cfg.formatValue}
             formatDetail={cfg.formatDetail}
             fonte={cfg.fonte}
+            vista={vista}
+            onVistaChange={mudarVista}
           />
         )}
       </section>

@@ -7,7 +7,7 @@ import {
   SelectTrigger,
 } from "@/components/ui/select";
 
-const ESTADOS = [
+export const ESTADOS = [
   "AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG",
   "PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO",
 ];
@@ -20,37 +20,28 @@ const PARTIDOS = [
 interface FiltersProps {
   estado: string;
   partido: string;
-  casa: string;
   cargo?: string;
   nome?: string;
   onEstadoChange: (v: string | null) => void;
   onPartidoChange: (v: string | null) => void;
-  onCasaChange: (v: string | null) => void;
   onCargoChange?: (v: string | null) => void;
   onNomeChange?: (v: string) => void;
+  /** Tira todos de uma vez: um por um, cada troca do endereço apagaria a anterior. */
+  onLimpar: () => void;
 }
 
 export function Filters({
   estado,
   partido,
-  casa,
   cargo,
   nome,
   onEstadoChange,
   onPartidoChange,
-  onCasaChange,
   onCargoChange,
   onNomeChange,
+  onLimpar,
 }: FiltersProps) {
-  const hasAnyFilter = estado !== "all" || partido !== "all" || casa !== "all" || (cargo && cargo !== "all") || (nome && nome.length > 0);
-
-  function clearAll() {
-    onEstadoChange("all");
-    onPartidoChange("all");
-    onCasaChange("all");
-    onCargoChange?.("all");
-    onNomeChange?.("");
-  }
+  const hasAnyFilter = estado !== "all" || partido !== "all" || (cargo && cargo !== "all") || (nome && nome.length > 0);
 
   return (
     <div className="flex flex-wrap items-end gap-4">
@@ -129,7 +120,7 @@ export function Filters({
       {/* Clear filters */}
       {hasAnyFilter && (
         <button
-          onClick={clearAll}
+          onClick={onLimpar}
           type="button"
           className="inline-flex min-h-11 items-center text-sm font-semibold text-azul-doc underline underline-offset-4"
         >

@@ -19,6 +19,15 @@ export interface RankingItem {
 type SortKey = "nome" | "value";
 type SortDir = "asc" | "desc";
 
+/** Ordem e página da tabela. Quem quiser guardá-las no endereço passa `vista` e `onVistaChange`. */
+export interface Vista {
+  ordem: SortKey;
+  dir: SortDir;
+  pagina: number;
+}
+
+const VISTA_INICIAL: Vista = { ordem: "value", dir: "desc", pagina: 1 };
+
 const PER_PAGE = 20;
 
 interface RankingTableProps {
@@ -32,8 +41,9 @@ interface RankingTableProps {
   formatDetail?: (item: RankingItem) => string | null;
   /** De onde vêm os dados, mostrado abaixo da tabela. */
   fonte?: string;
+  vista?: Vista;
+  onVistaChange?: (vista: Vista) => void;
 }
-
 
 const valorFormatado = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 
@@ -75,25 +85,26 @@ export function RankingTable({
   maxValue,
   formatDetail,
   fonte,
+  vista,
+  onVistaChange,
 }: RankingTableProps) {
-  const [sortKey, setSortKey] = useState<SortKey>("value");
-  const [sortDir, setSortDir] = useState<SortDir>("desc");
-  const [page, setPage] = useState(1);
+  const [vistaInterna, setVistaInterna] = useState(VISTA_INICIAL);
+  const { ordem: sortKey, dir: sortDir, pagina } = vista ?? vistaInterna;
+  const mudarVista = onVistaChange ?? setVistaInterna;
+  const totalPages = Math.ceil(data.length / PER_PAGE);
+  // Página do endereço além do fim da lista (link antigo, lista que encolheu): fica na última
+  const page = Math.max(1, Math.min(pagina, totalPages));
+  const setPage = (p: number) => mudarVista({ ordem: sortKey, dir: sortDir, pagina: p });
   // Lista nova (outro filtro): volta para a página 1, senão a página antiga pode passar do total e ficar vazia
   const [dataAnterior, setDataAnterior] = useState(data);
   if (data !== dataAnterior) {
     setDataAnterior(data);
-    setPage(1);
+    if (!vista) setVistaInterna((v) => ({ ...v, pagina: 1 }));
   }
 
   function toggleSort(key: SortKey) {
-    if (sortKey === key) {
-      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
-    } else {
-      setSortKey(key);
-      setSortDir(key === "nome" ? "asc" : "desc");
-    }
-    setPage(1);
+    const inversa: SortDir = sortDir === "asc" ? "desc" : "asc";
+    mudarVista({ ordem: key, dir: sortKey === key ? inversa : key === "nome" ? "asc" : "desc", pagina: 1 });
   }
 
   const sorted = useMemo(() => {
@@ -114,7 +125,6 @@ export function RankingTable({
   }, [data, valueKey, maxValue]);
   const medianaFracao = escala && med !== null ? med / escala : null;
 
-  const totalPages = Math.ceil(sorted.length / PER_PAGE);
   const paginated = sorted.slice((page - 1) * PER_PAGE, page * PER_PAGE);
 
   const ariaSort = (k: SortKey) =>
@@ -230,7 +240,7 @@ export function RankingTable({
         <nav aria-label="Páginas do ranking" className="flex items-center justify-between gap-2 pt-4">
           <button
             type="button"
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            onClick={() => setPage(page - 1)}
             disabled={page === 1}
             className={botaoPagina}
           >
@@ -242,7 +252,7 @@ export function RankingTable({
           </span>
           <button
             type="button"
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            onClick={() => setPage(page + 1)}
             disabled={page === totalPages}
             className={botaoPagina}
           >

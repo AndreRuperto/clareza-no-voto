@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, useMemo, useRef, useCallback } from "react";
+import { Suspense, useEffect, useState, useMemo, useRef } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronRight, MapPin } from "lucide-react";
 import Link from "next/link";
 import { FotoPolitico } from "@/components/foto-politico";
@@ -54,15 +55,29 @@ function Passo({ n, children }: { n: number; children: React.ReactNode }) {
   );
 }
 
-export default function VereadoresPage() {
-  const [uf, setUf] = useState("");
-  const [municipios, setMunicipios] = useState<string[]>([]);
-  const [municipio, setMunicipio] = useState("");
-  const [vereadores, setVereadores] = useState<Politico[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [loadingMunicipios, setLoadingMunicipios] = useState(false);
-  const [partido, setPartido] = useState("");
-  const [sort, setSort] = useState<SortOption>("nome");
+const SEM_MUNICIPIOS: string[] = [];
+const SEM_VEREADORES: Politico[] = [];
+
+function Vereadores() {
+  const params = useSearchParams();
+  const pathname = usePathname();
+  const router = useRouter();
+
+  // O endereço é a única fonte das escolhas: dá para compartilhar e voltar
+  const ufUrl = params.get("estado")?.toUpperCase() ?? "";
+  const uf = ESTADOS.some((e) => e.uf === ufUrl) ? ufUrl : "";
+  const municipio = uf ? params.get("municipio") ?? "" : "";
+  const partido = municipio ? params.get("partido") ?? "" : "";
+  const sort: SortOption = params.get("ordem") === "bens" ? "bens" : "nome";
+
+  // Cada resposta guarda de que lugar ela é: nada de um município aparece sob outro
+  const [respostaMunicipios, setRespostaMunicipios] = useState<{ uf: string; lista: string[] } | null>(null);
+  const [respostaVereadores, setRespostaVereadores] = useState<{ local: string; lista: Politico[] } | null>(null);
+  const local = municipio ? `${uf}|${municipio}` : "";
+  const loadingMunicipios = !!uf && respostaMunicipios?.uf !== uf;
+  const loading = !!local && respostaVereadores?.local !== local;
+  const municipios = respostaMunicipios?.uf === uf ? respostaMunicipios.lista : SEM_MUNICIPIOS;
+  const vereadores = local && respostaVereadores?.local === local ? respostaVereadores.lista : SEM_VEREADORES;
   const [stateData, setStateData] = useState<Record<string, number>>({});
 
   const selectorRef = useRef<HTMLDivElement>(null);
@@ -74,34 +89,34 @@ export default function VereadoresPage() {
       .catch(() => setStateData({}));
   }, []);
 
-  // Trocar o estado limpa o município e a lista; a busca dos municípios fica no efeito abaixo
-  const trocarUf = useCallback((nova: string) => {
-    if (nova === uf) return;
-    setUf(nova);
-    setMunicipios([]);
-    setMunicipio("");
-    setVereadores([]);
-    setPartido("");
-    setLoading(false);
-    setLoadingMunicipios(Boolean(nova));
-  }, [uf]);
+  function irPara(mudancas: Partial<Record<"estado" | "municipio" | "partido" | "ordem", string>>) {
+    const p = new URLSearchParams(params.toString());
+    // O município depende do estado, e o partido, da lista do município
+    if ("estado" in mudancas) p.delete("municipio");
+    if ("estado" in mudancas || "municipio" in mudancas) p.delete("partido");
+    for (const [k, v] of Object.entries(mudancas)) {
+      if (v) p.set(k, v);
+      else p.delete(k);
+    }
+    const s = p.toString();
+    router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false });
+  }
 
-  const trocarMunicipio = useCallback((novo: string) => {
-    if (novo === municipio) return;
-    setMunicipio(novo);
-    setVereadores([]);
-    setPartido("");
-    setLoading(Boolean(uf && novo));
-  }, [uf, municipio]);
+  function trocarUf(nova: string) {
+    if (nova !== uf) irPara({ estado: nova });
+  }
+
+  function trocarMunicipio(novo: string) {
+    if (novo !== municipio) irPara({ municipio: novo });
+  }
 
   // Load municipios when UF changes
   useEffect(() => {
     if (!uf) return;
     let ativo = true;
     fetchMunicipios(uf)
-      .then((data: string[]) => { if (ativo) setMunicipios(data); })
-      .catch(() => { if (ativo) setMunicipios([]); })
-      .finally(() => { if (ativo) setLoadingMunicipios(false); });
+      .then((lista: string[]) => { if (ativo) setRespostaMunicipios({ uf, lista }); })
+      .catch(() => { if (ativo) setRespostaMunicipios({ uf, lista: [] }); });
     return () => { ativo = false; };
   }, [uf]);
 
@@ -109,22 +124,22 @@ export default function VereadoresPage() {
   useEffect(() => {
     if (!uf || !municipio) return;
     let ativo = true;
-    const params = `cargo=vereador&estado=${encodeURIComponent(uf)}&municipio=${encodeURIComponent(municipio)}&per_page=100`;
-    fetchPoliticos(params)
-      .then((data: Politico[]) => { if (ativo) setVereadores(data); })
-      .catch(() => { if (ativo) setVereadores([]); })
-      .finally(() => { if (ativo) setLoading(false); });
+    const consulta = `cargo=vereador&estado=${encodeURIComponent(uf)}&municipio=${encodeURIComponent(municipio)}&per_page=100`;
+    const pedido = `${uf}|${municipio}`;
+    fetchPoliticos(consulta)
+      .then((lista: Politico[]) => { if (ativo) setRespostaVereadores({ local: pedido, lista }); })
+      .catch(() => { if (ativo) setRespostaVereadores({ local: pedido, lista: [] }); });
     return () => { ativo = false; };
   }, [uf, municipio]);
 
   // Handle map state click
-  const handleMapSelectUf = useCallback((selectedUf: string) => {
+  function handleMapSelectUf(selectedUf: string) {
     trocarUf(selectedUf);
     // Scroll to the selector area
     setTimeout(() => {
       selectorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 100);
-  }, [trocarUf]);
+  }
 
   // Unique partidos for filter
   const partidos = useMemo(() => {
@@ -154,8 +169,6 @@ export default function VereadoresPage() {
     `min-h-10 rounded-md px-3 text-sm ${ativo ? "bg-folha font-semibold text-tinta shadow-[0_1px_2px_rgba(20,33,61,.12)]" : "font-medium text-tinta-2"}`;
 
   return (
-    <>
-      <Navbar />
       <main className="mx-auto max-w-5xl px-4 pb-16 pt-8">
         <h1 className="text-[32px] font-extrabold leading-tight tracking-tight text-tinta sm:text-[40px]">
           Vereadores
@@ -222,7 +235,7 @@ export default function VereadoresPage() {
                       <select
                         id="filtro-partido-vereadores"
                         value={partido}
-                        onChange={(e) => setPartido(e.target.value)}
+                        onChange={(e) => irPara({ partido: e.target.value })}
                         className="min-h-11 rounded-lg border border-input bg-folha px-3 text-sm text-tinta"
                       >
                         <option value="">Todos os partidos</option>
@@ -233,10 +246,10 @@ export default function VereadoresPage() {
                     </>
                   )}
                   <div role="group" aria-label="Ordenar por" className="flex rounded-lg bg-grafite-claro p-0.5">
-                    <button type="button" aria-pressed={sort === "nome"} onClick={() => setSort("nome")} className={botaoOrdem(sort === "nome")}>
+                    <button type="button" aria-pressed={sort === "nome"} onClick={() => irPara({ ordem: "" })} className={botaoOrdem(sort === "nome")}>
                       Nome
                     </button>
-                    <button type="button" aria-pressed={sort === "bens"} onClick={() => setSort("bens")} className={botaoOrdem(sort === "bens")}>
+                    <button type="button" aria-pressed={sort === "bens"} onClick={() => irPara({ ordem: "bens" })} className={botaoOrdem(sort === "bens")}>
                       Bens declarados
                     </button>
                   </div>
@@ -276,6 +289,16 @@ export default function VereadoresPage() {
           ) : null}
         </section>
       </main>
+  );
+}
+
+export default function VereadoresPage() {
+  return (
+    <>
+      <Navbar />
+      <Suspense fallback={<main className="mx-auto max-w-5xl px-4 pt-8"><ListaCarregando /></main>}>
+        <Vereadores />
+      </Suspense>
       <Footer />
     </>
   );
