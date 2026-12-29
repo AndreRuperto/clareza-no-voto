@@ -12,6 +12,7 @@ vi.mock("@/lib/api", () => ({
   fetchRankingGastos: vi.fn(),
   fetchRankingPresenca: vi.fn(),
   fetchRankingExtra: vi.fn(),
+  fetchUniversoRankings: vi.fn().mockResolvedValue({ deputado: 0, senador: 0 }),
 }));
 
 const gastos = vi.mocked(fetchRankingGastos);
