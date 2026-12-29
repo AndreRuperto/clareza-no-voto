@@ -263,7 +263,7 @@ export function TabEtica({ politicoId }: { politicoId: number }) {
                     className={`border border-filete rounded-xl p-4 bg-card card-hover ${statusCfg?.border || ""}`}
                   >
                     {/* Header: type + status badge */}
-                    <div className="flex items-start justify-between gap-3">
+                    <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
                       <span className="text-sm font-semibold text-foreground">
                         {capitalize(a.tipo)}
                       </span>
