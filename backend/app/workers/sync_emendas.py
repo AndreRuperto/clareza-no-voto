@@ -1,21 +1,35 @@
 import asyncio
 import logging
-import re
 from datetime import date
 
 import httpx
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, or_, select, update
 
 from app.core.config import settings
+from app.workers.sync_processos import normalizar_nome
 
 logger = logging.getLogger(__name__)
 
 PAGE_SIZE = 15
 
 
-def _normalize_name(name: str) -> str:
-    """Normalize name for comparison: uppercase, strip, collapse spaces."""
-    return re.sub(r"\s+", " ", name.strip().upper())
+# O TransfereGov às vezes põe o tratamento na frente do nome ("Dep. Roseana Sarney")
+_TRATAMENTOS = {"DEP", "DEPUTADO", "DEPUTADA", "SEN", "SENADOR", "SENADORA", "DR", "DRA"}
+
+
+def achar_dono(autor: str | None, ids_por_nome: dict[str, set[int]]) -> int | None:
+    """Id do parlamentar com o nome igual ao do autor da emenda, ou None se não houver um só.
+
+    Parte do nome não basta: "Otto Alencar" está dentro de "Otto Alencar Filho", que é outra pessoa.
+    Sem ninguém com o nome igual, tenta de novo sem o tratamento da frente.
+    """
+    nome = normalizar_nome(autor)
+    ids = ids_por_nome.get(nome)
+    if not ids:
+        primeiro, _, resto = nome.partition(" ")
+        if primeiro in _TRATAMENTOS:
+            ids = ids_por_nome.get(resto)
+    return next(iter(ids)) if ids and len(ids) == 1 else None
 
 
 async def fetch_emendas_por_autor(nome: str, ano: int, pagina: int = 1) -> list[dict]:
@@ -96,43 +110,49 @@ async def _sync_emendas(anos: list[int] | None = None) -> int:
 
     logger.info("Found %d politicos to sync emendas", len(politicos))
 
+    ids_por_nome: dict[str, set[int]] = {}
+    for politico in politicos:
+        ids_por_nome.setdefault(normalizar_nome(politico.nome), set()).add(politico.id)
+
     async with async_session() as db:
-        # Load existing id_plano_acao to avoid duplicates
+        # id_plano_acao -> dono gravado: evita duplicata e permite corrigir emenda ligada à pessoa errada
         existing_result = await db.execute(
-            select(EmendaParlamentar.id_plano_acao).where(
+            select(EmendaParlamentar.id_plano_acao, EmendaParlamentar.politico_id).where(
                 EmendaParlamentar.id_plano_acao.isnot(None)
             )
         )
-        existing_ids = {r[0] for r in existing_result.all()}
+        dono_gravado = {r.id_plano_acao: r.politico_id for r in existing_result.all()}
 
-        count = 0
-        for politico_id, nome, _cargo_atual in politicos:
+        count = corrigidas = 0
+        sem_dono: set[str] = set()
+        for _id, nome, _cargo_atual in politicos:
             for ano in anos:
                 try:
                     raw_emendas = await fetch_all_emendas_autor(nome, ano)
 
                     for raw in raw_emendas:
                         id_plano = raw.get("id_plano_acao")
-                        if id_plano in existing_ids:
+                        autor = raw.get("nome_parlamentar_emenda_plano_acao")
+                        # O ilike traz todo nome que contém o buscado: quem decide é o nome inteiro
+                        dono = achar_dono(autor, ids_por_nome)
+                        if dono is None:
+                            if autor:
+                                sem_dono.add(autor)
                             continue
 
-                        # Verify the name actually matches (ilike is fuzzy)
-                        nome_parlamentar = raw.get(
-                            "nome_parlamentar_emenda_plano_acao", ""
-                        )
-                        if not nome_parlamentar:
+                        if id_plano in dono_gravado:
+                            if dono_gravado[id_plano] != dono:
+                                await db.execute(
+                                    update(EmendaParlamentar)
+                                    .where(EmendaParlamentar.id_plano_acao == id_plano)
+                                    .values(politico_id=dono)
+                                )
+                                dono_gravado[id_plano] = dono
+                                corrigidas += 1
                             continue
 
-                        # Check that at least the surname matches
-                        nome_parts = _normalize_name(nome).split()
-                        parlamentar_parts = _normalize_name(nome_parlamentar).split()
-                        sobrenome = nome_parts[-1] if nome_parts else ""
-                        if sobrenome not in parlamentar_parts:
-                            continue
-
-                        parsed = parse_emenda(raw, politico_id)
-                        db.add(EmendaParlamentar(**parsed))
-                        existing_ids.add(id_plano)
+                        db.add(EmendaParlamentar(**parse_emenda(raw, dono)))
+                        dono_gravado[id_plano] = dono
                         count += 1
 
                 except httpx.HTTPError as e:
@@ -146,8 +166,10 @@ async def _sync_emendas(anos: list[int] | None = None) -> int:
 
         await db.commit()
 
-    logger.info("Emendas sync complete: %d new records", count)
-    return count
+    if sem_dono:
+        logger.warning("Emendas sem um parlamentar único de nome igual, não ligadas: %s", ", ".join(sorted(sem_dono)))
+    logger.info("Emendas sync complete: %d new records, %d moved to the right author", count, corrigidas)
+    return count + corrigidas
 
 
 try:
