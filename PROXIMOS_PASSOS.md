@@ -14,10 +14,10 @@ Mergeados com o sim do André e publicados. API, prontidão e site responderam 2
 - [x] Senado: 448 votações receberam o código da matéria; nenhuma das 452 está sem ele.
 - [x] 309 votações antigas da Câmara, gravadas sem o identificador oficial, foram ligadas por data e descrição iguais, só quando havia um único candidato.
 - [ ] 106 votações da Câmara continuam sem identificador: 72 têm mais de um candidato, 25 apontam para um já usado e 9 não foram achadas. Ligar à mão ou deixar sem o texto.
-- [ ] O teste da carga em março de 2025 usou a rotina normal e criou 239 votações sem voto nominal (`id` 37889 a 38127). Não aparecem nas fichas. Decidir se ficam.
+- [x] O teste da carga em março de 2025 usou a rotina normal e criou 239 votações sem voto nominal (`id` 37889 a 38127). Não aparecem nas fichas. O André decidiu deixar.
 - [ ] Um deploy reinicia o Celery Worker e derruba o que estiver rodando nele: não mergear durante uma carga.
 
-**Ética, decisão pendente do André:** as fontes das revisões aprovadas em 20/12 foram conferidas em 29/12, e parte das propostas precisa mudar antes de ser aplicada. Nenhum registro foi alterado. O relatório está fora do repositório, com as cópias do projeto.
+**Ética, decisão pendente do André:** as fontes das revisões aprovadas em 20/12 foram conferidas em 29/12, e parte das propostas precisa mudar antes de ser aplicada. Nenhum registro foi alterado. As propostas foram reescritas e esperam o sim dele; estão fora do repositório, com as cópias do projeto.
 
 ## 27/12/2026: pendências da revisão de código de 18/12
 
