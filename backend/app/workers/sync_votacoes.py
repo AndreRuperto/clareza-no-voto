@@ -49,6 +49,8 @@ def parse_votacao_camara(raw: dict, detalhe: dict | None = None) -> dict:
         "proposicao_id": str(raw["proposicao"]["id"]) if raw.get("proposicao") and raw["proposicao"].get("id") else None,
         "data": date.fromisoformat(raw.get("data", "").split("T")[0]) if raw.get("data") else None,
         "descricao": raw.get("descricao"),
+        # Sem o detalhe não dá para saber se a fonte informa: fica None e a próxima rodada tenta de novo
+        "texto_abertura": (detalhe.get("descUltimaAberturaVotacao") or "").strip() if detalhe else None,
         "resumo_simples": resumo,
         "resultado": resultado,
         "casa": "camara",
@@ -137,7 +139,7 @@ async def _sync_votacoes_chunk(
     """Sync votacoes for a single date range chunk.
 
     Busca detalhe e votos de várias votações em paralelo e grava em lotes. Votação que já
-    está completa no banco (resumo, resultado e votos) não é buscada de novo.
+    está completa no banco (resumo, resultado, texto de abertura e votos) não é buscada de novo.
     `progresso(feitas, total)` é chamado a cada lote, se informado.
     """
     from app.core.database import async_session
@@ -197,6 +199,7 @@ async def _sync_votacoes_chunk(
                 v is not None
                 and v.resumo_simples
                 and v.resultado not in RESULTADOS_INCOMPLETOS
+                and v.texto_abertura is not None
                 and votos_gravados.get(v.id)
                 and not _inicio_de_legislatura(v.data)
             )
@@ -236,6 +239,8 @@ async def _sync_votacoes_chunk(
                             votacao.id_externo = parsed["id_externo"]
                         if not votacao.resumo_simples and parsed.get("resumo_simples"):
                             votacao.resumo_simples = parsed["resumo_simples"]
+                        if votacao.texto_abertura is None:
+                            votacao.texto_abertura = parsed["texto_abertura"]
                         if votacao.resultado in RESULTADOS_INCOMPLETOS and parsed.get("resultado"):
                             votacao.resultado = parsed["resultado"]
                     else:

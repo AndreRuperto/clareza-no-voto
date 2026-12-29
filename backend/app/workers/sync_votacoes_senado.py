@@ -113,6 +113,8 @@ def _parse_senado_votacao(votacao_raw: dict) -> dict | None:
 
     return {
         "id_externo": id_externo,
+        # Código da matéria no Senado: leva à página oficial dela
+        "proposicao_id": str(votacao_raw.get("CodigoMateria") or "") or None,
         "data": sessao_date,
         "descricao": descricao or None,
         "resumo_simples": resumo,
@@ -186,6 +188,8 @@ async def _sync_votacoes_senado_chunk(data_inicio: str, data_fim: str) -> int:
                 # Update fields if they were missing
                 if not votacao.resumo_simples and parsed.get("resumo_simples"):
                     votacao.resumo_simples = parsed["resumo_simples"]
+                if not votacao.proposicao_id and parsed.get("proposicao_id"):
+                    votacao.proposicao_id = parsed["proposicao_id"]
                 if votacao.resultado in (None, "") and parsed.get("resultado"):
                     votacao.resultado = parsed["resultado"]
             else:

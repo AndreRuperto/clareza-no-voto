@@ -11,6 +11,8 @@ class Votacao(Base):
     proposicao_id = Column(String(100), nullable=True)
     data = Column(Date, nullable=False)
     descricao = Column(Text, nullable=True)
+    # O que a Câmara diz que abriu para votação. NULL = ainda não buscado; "" = a fonte não informou (ADR 013)
+    texto_abertura = Column(Text, nullable=True)
     resumo_simples = Column(Text, nullable=True)
     resultado = Column(String(50), nullable=True)
     casa = Column(String(20), nullable=False)
