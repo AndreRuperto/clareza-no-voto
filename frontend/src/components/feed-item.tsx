@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Receipt, Scale, Vote, type LucideIcon } from "lucide-react";
 import { VotosBar } from "@/components/votos-bar";
 import { Numero } from "@/components/ui/numero";
-import { VOTO_CONFIG, parseDescricao, formatDate } from "@/lib/votacao-utils";
+import { configDoVoto, parseDescricao, formatDate } from "@/lib/votacao-utils";
 import { cn } from "@/lib/utils";
 
 export interface FeedEntry {
@@ -104,7 +104,7 @@ export function FeedItem({ tipo, data, politico_nome, politico_id, valor, descri
 }
 
 function Votacao({ valor, descricao }: { valor: string; descricao: string | null }) {
-  const config = VOTO_CONFIG[valor?.toLowerCase() || ""];
+  const config = configDoVoto(valor);
   const { titulo, votos } = parseDescricao(descricao || "");
   return (
     <>
@@ -112,11 +112,11 @@ function Votacao({ valor, descricao }: { valor: string; descricao: string | null
       <span
         className={cn(
           "mt-2 inline-flex w-fit items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-semibold",
-          config?.color ?? "border-filete bg-grafite-claro text-tinta",
+          config?.color,
         )}
       >
         {config && <config.icon aria-hidden className="size-3" strokeWidth={2.25} />}
-        {config?.label ?? valor}
+        {config?.label}
       </span>
       {(votos.sim != null || votos.nao != null) && (
         <div className="mt-2">
