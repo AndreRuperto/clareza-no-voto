@@ -21,7 +21,8 @@ Mergeados com o sim do André e publicados. API, prontidão e site responderam 2
 - [x] 37 reescritos, 20 apagados (repetidos ou sem procedimento formal), 3 criados e 3 da rotina com texto novo. O total foi de 177 para 160.
 - [x] Estado novo "Desfecho não localizado" (`sem_desfecho`), no ar pelo [112](https://github.com/AndreRuperto/clareza-no-voto/pull/112).
 - [x] Regra: fica só o que virou procedimento num órgão oficial contra a própria pessoa. Absolvição e arquivamento ficam, com o resultado escrito. Fonte de imprensa é aceita, com link.
-- [ ] Registro 45: falta consultar o processo no STJ. Continua como "Não conferido".
+- [x] Registro 45: decisão do STJ localizada e gravada em 29/12. Nenhum registro da carga em massa segue sem conferência.
+- [ ] Registro 45: ver no site do STJ se houve recurso contra a decisão de abril de 2026 (a consulta automática é barrada; a leitura foi pelo Jusbrasil).
 - Cópia dos registros de antes, propostas e script: fora do repositório, com as cópias do projeto.
 
 ## 27/12/2026: pendências da revisão de código de 18/12
