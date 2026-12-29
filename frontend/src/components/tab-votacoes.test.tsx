@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TabVotacoes } from "./tab-votacoes";
@@ -73,5 +73,39 @@ describe("TabVotacoes: erro não vira ausência", () => {
 
     expect(screen.queryByText("Voto do primeiro")).not.toBeInTheDocument();
     expect(screen.getByText("Carregando votações...")).toBeInTheDocument();
+  });
+});
+
+describe("TabVotacoes: resumo", () => {
+  function comResumo(por_voto: { sim: number; nao: number; abstencao: number; outro: number }) {
+    const total = Object.values(por_voto).reduce((a, b) => a + b, 0);
+    votacoes.mockResolvedValueOnce({ ...pagina(1, "Matéria X", total), resumo: { por_voto } } as never);
+    render(<TabVotacoes politicoId={1} />);
+    return screen.findByText("Matéria X");
+  }
+
+  it("a legenda soma o total: a faixa cinza também tem nome", async () => {
+    await comResumo({ sim: 132, nao: 43, abstencao: 2, outro: 277 });
+
+    const legenda = screen.getByRole("list", { name: "Resumo dos registros" });
+    const numeros = within(legenda).getAllByRole("listitem").map((li) => Number(li.textContent?.match(/\d+$/)?.[0]));
+    expect(numeros).toEqual([132, 43, 2, 277]);
+    expect(screen.getByText("454")).toBeInTheDocument();
+    expect(within(legenda).getByText(/Outros: 277/)).toBeInTheDocument();
+    expect(screen.getByText(/voto secreto/)).toBeInTheDocument();
+  });
+
+  it("não chama de voto o que inclui ausência e licença", async () => {
+    await comResumo({ sim: 1, nao: 0, abstencao: 0, outro: 1 });
+
+    expect(screen.getByText(/registros no total/)).toBeInTheDocument();
+    expect(screen.queryByText(/votos no total/)).not.toBeInTheDocument();
+  });
+
+  it("sem outros registros, a legenda não fala deles", async () => {
+    await comResumo({ sim: 685, nao: 392, abstencao: 0, outro: 0 });
+
+    expect(screen.queryByText(/Outros/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/voto secreto/)).not.toBeInTheDocument();
   });
 });

@@ -85,7 +85,7 @@ export function TabVotacoes({ politicoId }: { politicoId: number }) {
       />
     );
 
-  // Contagem de todos os votos (vem do servidor), não só da página
+  // Contagem de todos os registros (vem do servidor), não só da página; "outro" é o que não é sim, não nem abstenção
   const voteCounts = pagina.resumo.por_voto;
   const totalVotos = pagina.total;
   const data = cartoesDaPagina ? pagina.itens : [];
@@ -96,7 +96,7 @@ export function TabVotacoes({ politicoId }: { politicoId: number }) {
       <div className="rounded-xl border border-muted/40 bg-card p-4">
         <p className="text-sm font-medium text-muted-foreground mb-2">
           <span className="text-lg font-bold text-foreground tabular-nums">{totalVotos}</span>{" "}
-          votos no total
+          {totalVotos === 1 ? "registro" : "registros"} no total
         </p>
         <div className="flex h-2.5 rounded-full overflow-hidden bg-muted/30">
           {voteCounts.sim > 0 && (
@@ -124,19 +124,29 @@ export function TabVotacoes({ politicoId }: { politicoId: number }) {
             />
           )}
         </div>
-        <div className="flex gap-4 mt-2 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1">
+        <ul aria-label="Resumo dos registros" className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-muted-foreground">
+          <li className="inline-flex items-center gap-1">
             <span className="w-2 h-2 rounded-full bg-azul-doc" /> Sim: {voteCounts.sim}
-          </span>
-          <span className="inline-flex items-center gap-1">
+          </li>
+          <li className="inline-flex items-center gap-1">
             <span className="w-2 h-2 rounded-full bg-tijolo" /> Não: {voteCounts.nao}
-          </span>
+          </li>
           {voteCounts.abstencao > 0 && (
-            <span className="inline-flex items-center gap-1">
+            <li className="inline-flex items-center gap-1">
               <span className="w-2 h-2 rounded-full bg-muted-foreground" /> Abstenção: {voteCounts.abstencao}
-            </span>
+            </li>
           )}
-        </div>
+          {voteCounts.outro > 0 && (
+            <li className="inline-flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-muted-foreground/60" /> Outros: {voteCounts.outro}
+            </li>
+          )}
+        </ul>
+        {voteCounts.outro > 0 && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            &quot;Outros&quot; inclui voto secreto, presença sem voto, ausência, licença e missão oficial.
+          </p>
+        )}
       </div>
 
       {!cartoesDaPagina &&
