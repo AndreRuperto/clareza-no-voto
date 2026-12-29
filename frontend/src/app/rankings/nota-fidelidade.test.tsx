@@ -15,6 +15,7 @@ vi.mock("@/lib/api", () => ({
   fetchRankingGastos: vi.fn().mockResolvedValue([]),
   fetchRankingPresenca: vi.fn().mockResolvedValue([]),
   fetchRankingExtra: vi.fn().mockResolvedValue([]),
+  fetchUniversoRankings: vi.fn().mockResolvedValue({ deputado: 0, senador: 0 }),
 }));
 
 describe("nota do ranking de fidelidade", () => {
