@@ -28,6 +28,13 @@ it("caso decidido sem condenação continua no topo, sem virar condenação nem 
   expect(screen.queryByText(/condenaç|em andamento/)).not.toBeInTheDocument();
 });
 
+it("caso sem desfecho localizado aparece no topo sem virar andamento", async () => {
+  registros("sem_desfecho");
+  render(<PerfilHeader politico={POLITICO} />);
+  expect(await screen.findByText("1 caso sem desfecho localizado")).toBeInTheDocument();
+  expect(screen.queryByText(/condenaç|em andamento/)).not.toBeInTheDocument();
+});
+
 it("registro de carga em massa conta no topo com o aviso de não conferido ao lado", async () => {
   etica.mockResolvedValue([
     { id: 1, status: "condenado", conferido: false },

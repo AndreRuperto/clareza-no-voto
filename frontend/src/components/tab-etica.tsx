@@ -63,6 +63,13 @@ const STATUS_CONFIG: Record<string, { label: string; border: string; badge: stri
     badge: "bg-muted/50 text-muted-foreground",
     iconBg: "bg-muted/50 text-muted-foreground",
   },
+  // A fonte prova o caso, mas a decisão final não foi achada: "Em andamento" afirmaria o que não se sabe
+  sem_desfecho: {
+    label: "Desfecho não localizado",
+    border: "",
+    badge: "bg-muted/50 text-muted-foreground",
+    iconBg: "bg-muted/50 text-muted-foreground",
+  },
   // O Conselho terminou a parte dele; arquivamento ou punição, o resultado está na ficha da Câmara
   encerrado_conselho: {
     label: "Encerrado no Conselho",
@@ -198,6 +205,7 @@ export function TabEtica({ politicoId }: { politicoId: number }) {
         const conta = (st: string) => data.filter((a) => a.status === st).length;
         const partes = [
           conta("em_andamento") > 0 && plural(conta("em_andamento"), "em andamento", "em andamento"),
+          conta("sem_desfecho") > 0 && `${conta("sem_desfecho")} sem desfecho localizado`,
           conta("condenado") > 0 && plural(conta("condenado"), "condenação", "condenações"),
           conta("concluido") > 0 && plural(conta("concluido"), "concluído", "concluídos"),
           conta("encerrado_conselho") > 0 &&
@@ -277,6 +285,12 @@ export function TabEtica({ politicoId }: { politicoId: number }) {
                     {a.descricao && (
                       <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
                         {a.descricao}
+                      </p>
+                    )}
+
+                    {a.status === "sem_desfecho" && (
+                      <p className="mt-3 text-xs text-muted-foreground">
+                        Não encontramos a decisão final. O caso pode já ter terminado, inclusive a favor da pessoa.
                       </p>
                     )}
 
