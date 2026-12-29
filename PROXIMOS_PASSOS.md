@@ -17,7 +17,12 @@ Mergeados com o sim do André e publicados. API, prontidão e site responderam 2
 - [x] O teste da carga em março de 2025 usou a rotina normal e criou 239 votações sem voto nominal (`id` 37889 a 38127). Não aparecem nas fichas. O André decidiu deixar.
 - [ ] Um deploy reinicia o Celery Worker e derruba o que estiver rodando nele: não mergear durante uma carga.
 
-**Ética, decisão pendente do André:** as fontes das revisões aprovadas em 20/12 foram conferidas em 29/12, e parte das propostas precisa mudar antes de ser aplicada. Nenhum registro foi alterado. As propostas foram reescritas e esperam o sim dele; estão fora do repositório, com as cópias do projeto.
+**Ética: 58 registros da carga em massa revisados e gravados em produção em 29/12, com o sim do André.**
+- [x] 37 reescritos, 20 apagados (repetidos ou sem procedimento formal), 3 criados e 3 da rotina com texto novo. O total foi de 177 para 160.
+- [x] Estado novo "Desfecho não localizado" (`sem_desfecho`), no ar pelo [112](https://github.com/AndreRuperto/clareza-no-voto/pull/112).
+- [x] Regra: fica só o que virou procedimento num órgão oficial contra a própria pessoa. Absolvição e arquivamento ficam, com o resultado escrito. Fonte de imprensa é aceita, com link.
+- [ ] Registro 45: falta consultar o processo no STJ. Continua como "Não conferido".
+- Cópia dos registros de antes, propostas e script: fora do repositório, com as cópias do projeto.
 
 ## 27/12/2026: pendências da revisão de código de 18/12
 
