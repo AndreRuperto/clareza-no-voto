@@ -14,6 +14,7 @@ from app.models.presenca import Presenca
 from app.models.processo import VINCULO_CONFIRMADO, ProcessoJudicial
 from app.models.promessa import Promessa
 from app.models.votacao import Votacao, VotoPolitico
+from app.services.o_que_foi_votado import o_que_foi_votado
 
 
 def _mediana(valores: list[float]) -> float | None:
@@ -76,6 +77,8 @@ async def get_votacoes(
             Votacao.resumo_simples,
             Votacao.resultado,
             Votacao.casa,
+            Votacao.id_externo,
+            Votacao.texto_abertura,
             VotoPolitico.voto,
         )
         .join(VotoPolitico, VotoPolitico.votacao_id == Votacao.id)
@@ -85,7 +88,12 @@ async def get_votacoes(
         .limit(per_page)
     )
     result = await db.execute(stmt)
-    itens = [dict(row._mapping) for row in result.all()]
+    itens = []
+    for row in result.all():
+        v = dict(row._mapping)
+        objeto = o_que_foi_votado(
+            v["casa"], v["descricao"], v.pop("texto_abertura"), v.pop("id_externo"), v["proposicao_id"])
+        itens.append({**v, **objeto})
     return _pagina(itens, total, page, per_page, {"por_voto": por_voto})
 
 

@@ -131,7 +131,7 @@ const COMO_CALCULAMOS: Record<string, string> = {
   gastos_atipicos:
     "Despesas entre as 1% de maior valor da mesma categoria, na mesma Casa e no mesmo ano (só categorias com pelo menos 100 despesas). Fora do padrão não quer dizer irregular: são as que vale abrir primeiro.",
   fidelidade_partido:
-    "Só votações nominais em que o partido orientou Sim ou Não e o parlamentar votou Sim ou Não. Abstenção, obstrução e ausência ficam fora da conta. Vale o partido em que ele está hoje, também para votos de antes de uma troca.",
+    "Só votações nominais em que o partido orientou Sim ou Não e o parlamentar votou Sim ou Não. Abstenção, obstrução e ausência ficam fora da conta. O cálculo usa o partido atual. Para quem trocou de partido, o número sai distorcido: os votos dados no partido antigo são comparados com a orientação do partido de hoje.",
   alinhamento_governo:
     "Mesmo cálculo da fidelidade, usando a orientação do líder do governo. Votar com o governo não é bom nem ruim: é uma posição.",
   processos:

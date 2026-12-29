@@ -67,6 +67,18 @@ describe("IndicadoresMandato: períodos na troca de legislatura", () => {
   });
 });
 
+describe("IndicadoresMandato: fidelidade ao partido", () => {
+  it("avisa que usa o partido atual e que a troca de partido distorce o número", async () => {
+    const r = resposta("mandato", 57, { votos_iguais: 18, votos_comparaveis: 20 });
+    r.indicadores[0].chave = "fidelidade_partido";
+    r.indicadores[0].titulo = "Fidelidade ao partido";
+    buscar.mockResolvedValue(r as never);
+    render(<IndicadoresMandato politicoId={1} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Ver de onde vem" }));
+    expect(screen.getByText(/usa o partido atual/)).toHaveTextContent(/quem trocou de partido, o número sai distorcido/);
+  });
+});
+
 describe("IndicadoresMandato: motivo da falta", () => {
   it("Câmara: conta as faltas e diz que a fonte não informa o motivo", async () => {
     buscar.mockResolvedValue(
