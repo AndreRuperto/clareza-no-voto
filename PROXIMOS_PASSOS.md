@@ -5,7 +5,9 @@
 Conferidas lendo a branch principal em 27/12, sem rodar testes. As de impacto baixo não entram aqui.
 
 - [x] Emendas podem ir para o homônimo. **Corrigido em 29/12 (branch `fix/emendas-homonimo`):** só liga com o nome inteiro igual, e corrige o dono da emenda já gravada quando a relê. Nas fontes públicas, 245 emendas de 2023 e 2024 (12 autores) também casavam com outro parlamentar; quantas estão erradas no banco de produção não foi medido.
-- [ ] Depois do deploy, com o sim do André (muda dados de produção): rodar `_sync_emendas([2023, 2024, 2025, 2026])` uma vez. A rotina diária só relê o ano corrente e o botão do painel, o ano anterior e o corrente, então os erros antigos não se corrigem sozinhos.
+- [x] **Corrigido em produção em 29/12, com o sim do André:** 361 emendas (2023 a 2026) mudaram para a ficha certa, numa transação. Conferido relendo o banco: nenhuma na ficha errada pela regra. Donos antigos, para desfazer: `docs/operations/2026-12-29-emendas-dono-antes-da-correcao.csv`.
+- [ ] Decidir de onde a coleta de emendas roda: o TransfereGov responde 403 (Cloudflare) ao servidor do Railway e 200 ao PC (29/12, não se sabe desde quando). Desde a branch `fix/emendas-fonte-bloqueada`, o passo falha e aparece na execução, em vez de terminar como sucesso. Faltam 385 emendas de autores do cadastro (200 do Rogério Marinho).
+- [x] Tratamento só no cadastro ("Dr. Ismael Alexandrino") também é ignorado na comparação (branch `fix/emendas-fonte-bloqueada`).
 - [ ] Emenda antiga cujo autor não está no cadastro (ex.: Vavá Martins, 4 emendas, que casava com Vavá) continua com o dono errado: a rotina avisa no log, mas não apaga. "Professora Dorinha Seabra Rezende" (19) também não liga mais, porque o cadastro usa o nome sem "Rezende".
 - [ ] Erro de ranking fica em cache e nunca é refeito (`frontend/src/app/rankings/page.tsx:148`). 'erro' é truthy no cache, então o mesmo filtro nunca é refeito e não há botão de tentar de novo. Esforço pequeno.
 - [ ] Falha de rede na renovação apaga a sessão (`frontend/src/lib/api.ts:75`). O catch da renovação apaga os tokens em qualquer erro, inclusive falha de rede ou 502. Esforço pequeno.

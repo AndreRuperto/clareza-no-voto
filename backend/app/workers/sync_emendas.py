@@ -13,22 +13,34 @@ logger = logging.getLogger(__name__)
 PAGE_SIZE = 15
 
 
-# O TransfereGov às vezes põe o tratamento na frente do nome ("Dep. Roseana Sarney")
+# O tratamento na frente do nome pode estar só na fonte ("Dep. Roseana Sarney") ou só no cadastro ("Dr. Ismael")
 _TRATAMENTOS = {"DEP", "DEPUTADO", "DEPUTADA", "SEN", "SENADOR", "SENADORA", "DR", "DRA"}
+
+
+# Buscas seguidas com erro, sem nenhuma resposta boa, para desistir: a fonte está fora ou bloqueou o servidor
+_DESISTIR_APOS = 10
+
+
+class FonteIndisponivel(RuntimeError):
+    """Nenhuma busca no TransfereGov funcionou."""
+
+
+def _sem_tratamento(nome: str) -> str:
+    primeiro, _, resto = nome.partition(" ")
+    return resto if resto and primeiro in _TRATAMENTOS else nome
 
 
 def achar_dono(autor: str | None, ids_por_nome: dict[str, set[int]]) -> int | None:
     """Id do parlamentar com o nome igual ao do autor da emenda, ou None se não houver um só.
 
     Parte do nome não basta: "Otto Alencar" está dentro de "Otto Alencar Filho", que é outra pessoa.
-    Sem ninguém com o nome igual, tenta de novo sem o tratamento da frente.
+    Sem ninguém com o nome igual, compara de novo sem o tratamento da frente, dos dois lados.
     """
     nome = normalizar_nome(autor)
     ids = ids_por_nome.get(nome)
-    if not ids:
-        primeiro, _, resto = nome.partition(" ")
-        if primeiro in _TRATAMENTOS:
-            ids = ids_por_nome.get(resto)
+    if nome and not ids:
+        curto = _sem_tratamento(nome)
+        ids = {i for n, do_nome in ids_por_nome.items() if _sem_tratamento(n) == curto for i in do_nome}
     return next(iter(ids)) if ids and len(ids) == 1 else None
 
 
@@ -125,10 +137,15 @@ async def _sync_emendas(anos: list[int] | None = None) -> int:
 
         count = corrigidas = 0
         sem_dono: set[str] = set()
+        buscas_ok = falhas = 0
+        ultimo_erro: httpx.HTTPError | None = None
         for _id, nome, _cargo_atual in politicos:
+            if not buscas_ok and falhas >= _DESISTIR_APOS:
+                break
             for ano in anos:
                 try:
                     raw_emendas = await fetch_all_emendas_autor(nome, ano)
+                    buscas_ok += 1
 
                     for raw in raw_emendas:
                         id_plano = raw.get("id_plano_acao")
@@ -156,6 +173,8 @@ async def _sync_emendas(anos: list[int] | None = None) -> int:
                         count += 1
 
                 except httpx.HTTPError as e:
+                    falhas += 1
+                    ultimo_erro = e
                     logger.warning(
                         "Failed to fetch emendas for %s (%d): %s", nome, ano, e
                     )
@@ -165,6 +184,12 @@ async def _sync_emendas(anos: list[int] | None = None) -> int:
                 await asyncio.sleep(1.0)
 
         await db.commit()
+
+    # Sem isto, a fonte bloqueada (403 da Cloudflare ao servidor) terminava como sucesso com zero emendas
+    if falhas and not buscas_ok:
+        raise FonteIndisponivel(f"TransfereGov: as {falhas} buscas feitas falharam ({ultimo_erro})") from ultimo_erro
+    if falhas:
+        logger.warning("Emendas: %d de %d buscas falharam", falhas, falhas + buscas_ok)
 
     if sem_dono:
         logger.warning("Emendas sem um parlamentar único de nome igual, não ligadas: %s", ", ".join(sorted(sem_dono)))
