@@ -8,6 +8,7 @@ import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { Filters } from "@/components/filters";
 import { RankingTable, type RankingItem } from "@/components/ranking-table";
+import { ForaDoRanking } from "@/components/fora-do-ranking";
 import { SkeletonTable } from "@/components/skeleton";
 import { fetchRankingExtra, fetchRankingGastos, fetchRankingPresenca, type RankingExtra } from "@/lib/api";
 
@@ -218,6 +219,8 @@ function Rankings() {
           </p>
         </div>
       </aside>
+
+      <ForaDoRanking consulta={chave} lista={lista} valueKey={cfg.valueKey} />
 
       <section aria-live="polite" className="mt-5">
         {lista === undefined ? (

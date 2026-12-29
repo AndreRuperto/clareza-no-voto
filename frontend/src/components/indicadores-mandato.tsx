@@ -20,6 +20,8 @@ interface Indicador {
   mediana: number | null;
   percentil: number | null;
   n_pares: number;
+  /** Colegas do período sem dado suficiente: fora da mediana. */
+  n_sem_dado?: number;
   distribuicao: number[];
   detalhe: Record<string, unknown>;
   fonte_url: string;
@@ -373,6 +375,14 @@ function LinhaIndicador({
             </ul>
           )}
           <p>{COMO_CALCULAMOS[ind.chave]}</p>
+          {ind.mediana !== null && ind.n_sem_dado !== undefined && (
+            <p>
+              A mediana usa {num.format(ind.n_pares)} parlamentares com dado suficiente no período.{" "}
+              {ind.n_sem_dado === 0
+                ? "Ninguém ficou de fora."
+                : `${num.format(ind.n_sem_dado)} ${ind.n_sem_dado === 1 ? "ficou" : "ficaram"} de fora: sem dado não conta como zero.`}
+            </p>
+          )}
           <p>
             Fonte:{" "}
             <a

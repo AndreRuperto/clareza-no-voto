@@ -67,6 +67,20 @@ describe("IndicadoresMandato: períodos na troca de legislatura", () => {
   });
 });
 
+describe("IndicadoresMandato: quem ficou fora da mediana", () => {
+  it.each([
+    [2, "2 ficaram de fora: sem dado não conta como zero."],
+    [1, "1 ficou de fora: sem dado não conta como zero."],
+    [0, "Ninguém ficou de fora."],
+  ])("com %i sem dado, diz quantos", async (n_sem_dado, texto) => {
+    const r = resposta("mandato", 57);
+    buscar.mockResolvedValue({ ...r, indicadores: [{ ...r.indicadores[0], n_sem_dado }] } as never);
+    render(<IndicadoresMandato politicoId={1} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Ver de onde vem" }));
+    expect(screen.getByText(/A mediana usa 3 parlamentares/)).toHaveTextContent(texto);
+  });
+});
+
 describe("IndicadoresMandato: motivo da falta", () => {
   it("Câmara: conta as faltas e diz que a fonte não informa o motivo", async () => {
     buscar.mockResolvedValue(

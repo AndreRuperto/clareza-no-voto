@@ -26,6 +26,9 @@ pouquíssimas sessões no período (suplentes, quem assumiu há pouco).
   não ganha percentil. Sem fonte (por exemplo, o Senado não publica orientação de bancada), fica
   `indisponivel`.
 
+- (29/12/2026) Quem não tem dado fica fora da mediana e nunca conta como zero. A ficha e os rankings mostram quantos
+  ficaram de fora. Zero que vem da fonte continua valendo zero.
+
 ## Alternativas consideradas
 
 | Alternativa | Por que não |

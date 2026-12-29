@@ -35,6 +35,14 @@ interface RankingTableProps {
 }
 
 
+/** O número do item, ou null quando a fonte não tem o dado. Ausente nunca vira zero. */
+export function valorDoItem(item: RankingItem, chave: string): number | null {
+  const bruto = item[chave];
+  if (bruto === null || bruto === undefined || bruto === "") return null;
+  const n = Number(bruto);
+  return Number.isFinite(n) ? n : null;
+}
+
 const valorFormatado = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 
 function mediana(valores: number[]): number | null {
@@ -99,9 +107,11 @@ export function RankingTable({
   const sorted = useMemo(() => {
     const arr = [...data];
     arr.sort((a, b) => {
-      const cmp = sortKey === "nome"
-        ? a.nome.localeCompare(b.nome, "pt-BR")
-        : (Number(a[valueKey]) || 0) - (Number(b[valueKey]) || 0);
+      const va = valorDoItem(a, valueKey);
+      const vb = valorDoItem(b, valueKey);
+      // Sem dado vai para o fim nas duas direções: não é o menor nem o maior
+      if (sortKey === "value" && (va === null || vb === null)) return Number(va === null) - Number(vb === null);
+      const cmp = sortKey === "nome" ? a.nome.localeCompare(b.nome, "pt-BR") : va! - vb!;
       return sortDir === "asc" ? cmp : -cmp;
     });
     return arr;
@@ -109,7 +119,7 @@ export function RankingTable({
 
   // Escala e mediana usam a lista inteira (todas as páginas), para a barra significar o mesmo em qualquer página
   const { escala, med } = useMemo(() => {
-    const valores = data.map((d) => Number(d[valueKey]) || 0);
+    const valores = data.map((d) => valorDoItem(d, valueKey)).filter((v) => v !== null);
     return { escala: maxValue ?? Math.max(0, ...valores), med: mediana(valores) };
   }, [data, valueKey, maxValue]);
   const medianaFracao = escala && med !== null ? med / escala : null;
@@ -173,15 +183,15 @@ export function RankingTable({
           <tbody>
             {paginated.map((item, i) => {
               const posicao = (page - 1) * PER_PAGE + i + 1;
-              const valor = Number(item[valueKey]) || 0;
-              const fracao = escala ? valor / escala : 0;
-              const textoValor = formatValue(item[valueKey]);
+              const valor = valorDoItem(item, valueKey);
+              const fracao = escala && valor !== null ? valor / escala : 0;
+              const textoValor = valor === null ? "Sem dado" : formatValue(item[valueKey]);
               const detalhe = formatDetail?.(item) ?? null;
               const cargo = typeof item.cargo_atual === "string" ? CARGO[item.cargo_atual] ?? item.cargo_atual : null;
               const rotuloBarra =
                 `${textoValor}` +
                 (med !== null ? `; mediana da lista ${valorFormatado(med)}` : "") +
-                `; ${Math.round(fracao * 100)}% do maior da lista`;
+                (valor !== null ? `; ${Math.round(fracao * 100)}% do maior da lista` : "");
               return (
                 <tr key={item.id} className="border-b border-grafite-claro last:border-0 hover:bg-papel">
                   <td className="num py-3 pl-3 pr-1 align-middle text-sm text-tinta-2 sm:pl-5">

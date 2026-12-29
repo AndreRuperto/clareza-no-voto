@@ -91,6 +91,9 @@ export const fetchPoliticos = (params?: string, signal?: AbortSignal) =>
 export const fetchPolitico = (id: number) => apiFetch(`/politicos/${id}`);
 export const fetchRankingGastos = (params?: string) => apiFetch(`/rankings/gastos${params ? `?${params}` : ""}`);
 export const fetchRankingPresenca = (params?: string) => apiFetch(`/rankings/presenca${params ? `?${params}` : ""}`);
+export type UniversoRankings = Record<"deputado" | "senador", number>;
+export const fetchUniversoRankings = (params?: string): Promise<UniversoRankings> =>
+  apiFetch(`/rankings/universo${params ? `?${params}` : ""}`);
 export type RankingExtra = "fidelidade" | "emendas" | "processos" | "financiamento";
 export const fetchRankingExtra = (tipo: RankingExtra, params?: string) =>
   apiFetch(`/rankings/${tipo}${params ? `?${params}` : ""}`);

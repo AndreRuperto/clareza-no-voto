@@ -35,6 +35,20 @@ def _filtrar(stmt, casa, uf, partido, nome, cargo):
     return stmt
 
 
+async def universo_dos_rankings(db: AsyncSession, casa=None, uf=None, partido=None, nome=None, cargo=None) -> dict:
+    """Quantos estão em exercício com estes filtros, tenham dado no ranking ou não.
+
+    Os rankings só trazem quem tem registro. Sem este número a tela não sabe dizer quantos ficaram de fora.
+    """
+    stmt = (
+        select(Politico.cargo_atual, func.count(Politico.id))
+        .where(Politico.cargo_atual.in_(("deputado", "senador")))
+        .group_by(Politico.cargo_atual)
+    )
+    contagem = dict((await db.execute(_filtrar(stmt, casa, uf, partido, nome, cargo))).tuples().all())
+    return {"deputado": contagem.get("deputado", 0), "senador": contagem.get("senador", 0)}
+
+
 def _base(row) -> dict:
     return {
         "id": row.id, "nome": row.nome, "partido": row.partido, "estado": row.estado,
@@ -120,6 +134,7 @@ async def _ranking_fidelidade_ao_vivo(db, limit, casa, uf, partido, nome, cargo)
 
 
 async def ranking_emendas(db: AsyncSession, limit=1000, casa=None, uf=None, partido=None, nome=None, cargo=None):
+    # O TransfereGov sempre informa os dois valores (29/12/2026: nenhum nulo em 57.827 planos): zero é zero mesmo
     total = func.sum(
         func.coalesce(EmendaParlamentar.valor_custeio, 0) + func.coalesce(EmendaParlamentar.valor_investimento, 0)
     ).label("total")
