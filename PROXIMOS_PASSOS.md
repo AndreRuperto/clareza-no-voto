@@ -7,7 +7,7 @@ Cada um sai da `main` e não depende dos outros. Nada foi publicado nem rodado e
 - [ ] [106](https://github.com/AndreRuperto/clareza-no-voto/pull/106): o ranking e a ficha avisam que a fidelidade usa o partido atual.
 - [ ] [107](https://github.com/AndreRuperto/clareza-no-voto/pull/107): o que estava em votação, com explicação e link oficial. Traz migration (`c4e8a1f6d2b9`, só acrescenta).
 - [ ] [108](https://github.com/AndreRuperto/clareza-no-voto/pull/108): filtros, ordem e página dos rankings e dos vereadores no endereço.
-- [ ] Mediana sem dado ausente (branch `fix/mediana-sem-dado-ausente`): a tela mostra quantos ficaram de fora.
+- [ ] [109](https://github.com/AndreRuperto/clareza-no-voto/pull/109): mediana sem dado ausente: a tela mostra quantos ficaram de fora.
 
 **Depois do merge do 107, com o sim do André:**
 - [ ] Rodar "Câmara: votações e presença" com período maior, para buscar o texto das votações antigas.
@@ -162,7 +162,7 @@ foram mergeados, e o Railway publicou o backend e o front. Conferi no ar o site,
 - [ ] (65) Apagar os 6.658 processos `sem_partes`, com cópia em JSON antes. Só depois do item 64.
 - [ ] (66) Objeto votado e link da deliberação oficial nas votações: [107](https://github.com/AndreRuperto/clareza-no-voto/pull/107), aberto.
 - [ ] (67) Filtros do ranking no endereço da página: [108](https://github.com/AndreRuperto/clareza-no-voto/pull/108), aberto.
-- [ ] (68) Mediana separando ausente de zero: branch `fix/mediana-sem-dado-ausente`.
+- [ ] (68) Mediana separando ausente de zero: [109](https://github.com/AndreRuperto/clareza-no-voto/pull/109), aberto.
 - [ ] (69) PR 6: pilotos de execução financeira e de cobertura municipal.
 - [ ] Logo: busca de anterioridade no WIPO e no INPI (ver `docs/marca/MARCA.md`).
 - [x] (62) Contagem do Playwright no README (8 testes) — feito neste commit.
