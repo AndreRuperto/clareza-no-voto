@@ -35,14 +35,6 @@ interface RankingTableProps {
 }
 
 
-/** O número do item, ou null quando a fonte não tem o dado. Ausente nunca vira zero. */
-export function valorDoItem(item: RankingItem, chave: string): number | null {
-  const bruto = item[chave];
-  if (bruto === null || bruto === undefined || bruto === "") return null;
-  const n = Number(bruto);
-  return Number.isFinite(n) ? n : null;
-}
-
 const valorFormatado = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 
 function mediana(valores: number[]): number | null {
@@ -265,4 +257,12 @@ export function RankingTable({
       {fonte && <p className="mt-4 text-xs text-tinta-2">Fonte: {fonte}</p>}
     </div>
   );
+}
+
+/** O número do item, ou null quando a fonte não tem o dado. Ausente nunca vira zero. */
+export function valorDoItem(item: RankingItem, chave: string): number | null {
+  const bruto = item[chave];
+  if (bruto === null || bruto === undefined || bruto === "") return null;
+  const n = Number(bruto);
+  return Number.isFinite(n) ? n : null;
 }

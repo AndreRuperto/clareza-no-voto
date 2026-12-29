@@ -5,10 +5,10 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { FileText } from "lucide-react";
 import { Navbar } from "@/components/navbar";
+import { ForaDoRanking } from "@/components/fora-do-ranking";
 import { Footer } from "@/components/footer";
 import { Filters } from "@/components/filters";
 import { RankingTable, type RankingItem } from "@/components/ranking-table";
-import { ForaDoRanking } from "@/components/fora-do-ranking";
 import { SkeletonTable } from "@/components/skeleton";
 import { fetchRankingExtra, fetchRankingGastos, fetchRankingPresenca, type RankingExtra } from "@/lib/api";
 
