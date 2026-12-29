@@ -18,5 +18,6 @@ aponta para a que veio depois.
 | [010](010-site-e-api-hibernam-sem-acesso.md) | Site e API hibernam quando ninguém acessa | Aceita | 2026-12-27 |
 | [011](011-troca-de-legislatura.md) | Na troca de legislatura, a ficha segue os registros da pessoa, não o cargo de hoje | Aceita | 2026-12-27 |
 | [012](012-emendas-coletadas-pelo-pc.md) | Emendas coletadas pelo PC, não pelo servidor | Aceita | 2026-12-29 |
+| [013](013-o-que-estava-em-votacao-vem-da-fonte.md) | O que estava em votação vem da fonte, com explicação fixa por tipo | Aceita | 2026-12-29 |
 
 Modelo para uma nova: [000-modelo.md](000-modelo.md).
