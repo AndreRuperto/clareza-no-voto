@@ -8,7 +8,7 @@ import { FalhaConsulta } from "@/components/falha-consulta";
 import { consultar } from "@/lib/consulta";
 import { fetchVotacoes, type Pagina } from "@/lib/api";
 import { OQueFoiVotado, type ObjetoVotacao } from "@/components/o-que-foi-votado";
-import { VOTO_CONFIG, parseDescricao, formatDate, tituloDaVotacao } from "@/lib/votacao-utils";
+import { configDoVoto, parseDescricao, formatDate, tituloDaVotacao } from "@/lib/votacao-utils";
 import { Vote, ChevronLeft, ChevronRight } from "lucide-react";
 
 const PER_PAGE = 10;
@@ -154,8 +154,7 @@ export function TabVotacoes({ politicoId }: { politicoId: number }) {
 
       {/* Votacao cards (paginated) */}
       {data.map((v) => {
-        const votoKey = v.voto?.toLowerCase() || "";
-        const config = VOTO_CONFIG[votoKey];
+        const config = configDoVoto(v.voto);
         const Icon = config?.icon;
         const { titulo, votos } = parseDescricao(v.descricao || "");
         const tituloCartao = tituloDaVotacao(v.resumo_simples, v.em_votacao) ?? titulo;
@@ -184,9 +183,6 @@ export function TabVotacoes({ politicoId }: { politicoId: number }) {
                   {Icon && <Icon className="w-3.5 h-3.5" />}
                   {config.label}
                 </span>
-              )}
-              {!config && v.voto && (
-                <Badge variant="secondary" className="text-xs">{v.voto}</Badge>
               )}
               <ResultadoBadge resultado={votos.resultado} />
             </div>
