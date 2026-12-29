@@ -1,19 +1,23 @@
 # Próximos passos
 
-## 29/12/2026: quatro PRs abertos, esperando o merge do André
+## 29/12/2026: quatro PRs no ar e carga das votações antigas
 
-Cada um sai da `main` e não depende dos outros. Nada foi publicado nem rodado em produção.
+Mergeados com o sim do André e publicados. API, prontidão e site responderam 200 depois do último deploy.
 
-- [ ] [106](https://github.com/AndreRuperto/clareza-no-voto/pull/106): o ranking e a ficha avisam que a fidelidade usa o partido atual.
-- [ ] [107](https://github.com/AndreRuperto/clareza-no-voto/pull/107): o que estava em votação, com explicação e link oficial. Traz migration (`c4e8a1f6d2b9`, só acrescenta).
-- [ ] [108](https://github.com/AndreRuperto/clareza-no-voto/pull/108): filtros, ordem e página dos rankings e dos vereadores no endereço.
-- [ ] [109](https://github.com/AndreRuperto/clareza-no-voto/pull/109): mediana sem dado ausente: a tela mostra quantos ficaram de fora.
+- [x] [106](https://github.com/AndreRuperto/clareza-no-voto/pull/106): o ranking e a ficha avisam que a fidelidade usa o partido atual.
+- [x] [107](https://github.com/AndreRuperto/clareza-no-voto/pull/107): o que estava em votação, com explicação e link oficial. Trouxe migration (`c4e8a1f6d2b9`, só acrescenta).
+- [x] [108](https://github.com/AndreRuperto/clareza-no-voto/pull/108): filtros, ordem e página dos rankings e dos vereadores no endereço.
+- [x] [109](https://github.com/AndreRuperto/clareza-no-voto/pull/109): mediana sem dado ausente: a tela mostra quantos ficaram de fora.
 
-**Depois do merge do 107, com o sim do André:**
-- [ ] Rodar "Câmara: votações e presença" com período maior, para buscar o texto das votações antigas.
-- [ ] Rodar o job de votações do Senado, para gravar o código da matéria nas antigas (sem ele, o link vai para a pauta da sessão).
+**Carga em produção, com o sim do André.** Só as votações com voto nominal, que são as que o site mostra, e só em campo vazio. Não usou o job do painel, porque ele também apaga e regrava presenças.
+- [x] Câmara: das 1.692 votações, 1.007 ficaram com o texto da abertura. Em 579 a Câmara não publica esse texto.
+- [x] Senado: 448 votações receberam o código da matéria; nenhuma das 452 está sem ele.
+- [x] 309 votações antigas da Câmara, gravadas sem o identificador oficial, foram ligadas por data e descrição iguais, só quando havia um único candidato.
+- [ ] 106 votações da Câmara continuam sem identificador: 72 têm mais de um candidato, 25 apontam para um já usado e 9 não foram achadas. Ligar à mão ou deixar sem o texto.
+- [ ] O teste da carga em março de 2025 usou a rotina normal e criou 239 votações sem voto nominal (`id` 37889 a 38127). Não aparecem nas fichas. Decidir se ficam.
+- [ ] Um deploy reinicia o Celery Worker e derruba o que estiver rodando nele: não mergear durante uma carga.
 
-**Ética, decisão pendente do André:** as revisões aprovadas em 20/12 ainda não foram aplicadas no banco. Nenhum registro foi alterado.
+**Ética, decisão pendente do André:** as fontes das revisões aprovadas em 20/12 foram conferidas em 29/12, e parte das propostas precisa mudar antes de ser aplicada. Nenhum registro foi alterado. O relatório está fora do repositório, com as cópias do projeto.
 
 ## 27/12/2026: pendências da revisão de código de 18/12
 
@@ -160,9 +164,9 @@ foram mergeados, e o Railway publicou o backend e o front. Conferi no ar o site,
 **Pendências.** Estão no Tico com a etiqueta "clareza"; o número entre parênteses é o id. Marcar como feita no Tico ao concluir.
 - [ ] (64) Processos: achar uma fonte com as partes do processo e preencher `politicos.cpf`, que está vazio nos 594 deputados e senadores.
 - [ ] (65) Apagar os 6.658 processos `sem_partes`, com cópia em JSON antes. Só depois do item 64.
-- [ ] (66) Objeto votado e link da deliberação oficial nas votações: [107](https://github.com/AndreRuperto/clareza-no-voto/pull/107), aberto.
-- [ ] (67) Filtros do ranking no endereço da página: [108](https://github.com/AndreRuperto/clareza-no-voto/pull/108), aberto.
-- [ ] (68) Mediana separando ausente de zero: [109](https://github.com/AndreRuperto/clareza-no-voto/pull/109), aberto.
+- [x] (66) Objeto votado e link da deliberação oficial nas votações: [107](https://github.com/AndreRuperto/clareza-no-voto/pull/107), no ar em 29/12.
+- [x] (67) Filtros do ranking no endereço da página: [108](https://github.com/AndreRuperto/clareza-no-voto/pull/108), no ar em 29/12.
+- [x] (68) Mediana separando ausente de zero: [109](https://github.com/AndreRuperto/clareza-no-voto/pull/109), no ar em 29/12.
 - [ ] (69) PR 6: pilotos de execução financeira e de cobertura municipal.
 - [ ] Logo: busca de anterioridade no WIPO e no INPI (ver `docs/marca/MARCA.md`).
 - [x] (62) Contagem do Playwright no README (8 testes) — feito neste commit.
