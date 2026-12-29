@@ -13,6 +13,13 @@ export const VOTO_CONFIG: Record<
   "obstrução": { label: "Obstrução", color: "bg-muted text-muted-foreground border-border", bgCard: "border-l-border", icon: MinusCircle },
 };
 
+/** Título do cartão: no Senado o resumo repete o texto da votação, que já aparece em "Em votação". */
+export function tituloDaVotacao(resumo: string | null | undefined, emVotacao: string | null | undefined) {
+  if (!resumo) return null;
+  if (emVotacao && resumo.endsWith(`: ${emVotacao}`)) return resumo.slice(0, -(emVotacao.length + 2));
+  return resumo === emVotacao ? null : resumo;
+}
+
 export interface ParsedVotos {
   sim?: number;
   nao?: number;

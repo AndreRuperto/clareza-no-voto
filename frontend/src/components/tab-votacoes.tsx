@@ -7,12 +7,13 @@ import { EmptyState } from "@/components/empty-state";
 import { FalhaConsulta } from "@/components/falha-consulta";
 import { consultar } from "@/lib/consulta";
 import { fetchVotacoes, type Pagina } from "@/lib/api";
-import { VOTO_CONFIG, parseDescricao, formatDate } from "@/lib/votacao-utils";
+import { OQueFoiVotado, type ObjetoVotacao } from "@/components/o-que-foi-votado";
+import { VOTO_CONFIG, parseDescricao, formatDate, tituloDaVotacao } from "@/lib/votacao-utils";
 import { Vote, ChevronLeft, ChevronRight } from "lucide-react";
 
 const PER_PAGE = 10;
 
-interface Votacao {
+interface Votacao extends Partial<ObjetoVotacao> {
   id: number;
   descricao: string;
   resumo_simples?: string;
@@ -157,7 +158,7 @@ export function TabVotacoes({ politicoId }: { politicoId: number }) {
         const config = VOTO_CONFIG[votoKey];
         const Icon = config?.icon;
         const { titulo, votos } = parseDescricao(v.descricao || "");
-
+        const tituloCartao = tituloDaVotacao(v.resumo_simples, v.em_votacao) ?? titulo;
 
         return (
           <div
@@ -167,12 +168,14 @@ export function TabVotacoes({ politicoId }: { politicoId: number }) {
             {/* Header: description + date badge */}
             <div className="flex items-start justify-between gap-3">
               <p className="font-semibold text-foreground leading-snug flex-1 min-w-0">
-                {v.resumo_simples || titulo}
+                {tituloCartao}
               </p>
               <span className="shrink-0 text-xs font-medium text-muted-foreground bg-muted/50 px-2 py-0.5 rounded-full tabular-nums">
                 {formatDate(v.data)}
               </span>
             </div>
+
+            <OQueFoiVotado votacao={v} />
 
             {/* Vote badge */}
             <div className="flex items-center gap-2 mt-2">
