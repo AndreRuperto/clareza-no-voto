@@ -223,7 +223,7 @@ async def job_rotina_diaria(progresso: Progresso, dias: int | None = None) -> di
     from app.workers.sync_etica import _sync_etica_camara
     await p("Ética (representações na Câmara)", _sync_etica_camara)
     await _noticias(p)
-    await _emendas(p, [date.today().year])
+    # As emendas não entram aqui: a fonte bloqueia o servidor, e quem coleta é o PC, toda semana (ADR 012)
     await _fidelidade(p)
     await p("Conferir se os dados de hoje chegaram", _conferir_frescor)
     return p.resultado()
@@ -438,7 +438,7 @@ async def job_tudo(progresso: Progresso, dias: int | None = None) -> dict:
 JOBS: dict[str, Job] = {j.chave: j for j in (
     Job("rotina_diaria", "Atualização diária",
         "Cadastro, votações e presença dos últimos 30 dias (Câmara) e 60 dias (Senado), orientações recentes, "
-        "gastos do ano, ética, notícias, emendas do ano e o ranking de fidelidade. Roda sozinha uma vez por dia.", job_rotina_diaria),
+        "gastos do ano, ética, notícias e o ranking de fidelidade. Roda sozinha uma vez por dia.", job_rotina_diaria),
     Job("camara", "Câmara: votações e presença",
         "Votações nominais, votos de cada deputado e presença em plenário.", job_camara,
         aceita_periodo=True, periodo_padrao=30),
@@ -458,7 +458,8 @@ JOBS: dict[str, Job] = {j.chave: j for j in (
     Job("cadastro", "Cadastro de parlamentares",
         "Dados pessoais, partido, foto e mandato de deputados e senadores.", job_cadastro),
     Job("etica", "Ética", "Representações e processos no Conselho de Ética da Câmara.", job_etica),
-    Job("emendas", "Emendas parlamentares", "Emendas do ano corrente e do anterior.", job_emendas),
+    Job("emendas", "Emendas parlamentares", "Emendas do ano corrente e do anterior. Chegam toda semana por uma tarefa no PC (origem \"pc\"). Rodar por aqui "
+        "só funciona se o TransfereGov voltar a aceitar o servidor.", job_emendas),
     Job("noticias", "Notícias", "Notícias recentes sobre deputados e senadores.", job_noticias),
     Job("presenca_exercicio", "Corrigir presença na Câmara",
         "Apaga registros de reuniões de comissão (só o Plenário conta) e faltas de deputados que não "

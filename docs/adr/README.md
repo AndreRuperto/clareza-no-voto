@@ -17,5 +17,6 @@ aponta para a que veio depois.
 | [009](009-rotina-da-camara-rele-o-ano-anterior-ate-marco.md) | A rotina diária de gastos da Câmara relê o ano anterior de janeiro a março | Aceita | 2026-12-26 |
 | [010](010-site-e-api-hibernam-sem-acesso.md) | Site e API hibernam quando ninguém acessa | Aceita | 2026-12-27 |
 | [011](011-troca-de-legislatura.md) | Na troca de legislatura, a ficha segue os registros da pessoa, não o cargo de hoje | Aceita | 2026-12-27 |
+| [012](012-emendas-coletadas-pelo-pc.md) | Emendas coletadas pelo PC, não pelo servidor | Aceita | 2026-12-29 |
 
 Modelo para uma nova: [000-modelo.md](000-modelo.md).

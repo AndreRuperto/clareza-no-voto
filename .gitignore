@@ -38,3 +38,4 @@ coverage.xml
 
 # Configuração local de agentes (skills, comandos, launch.json)
 .claude/
+logs/

@@ -44,6 +44,32 @@ def achar_dono(autor: str | None, ids_por_nome: dict[str, set[int]]) -> int | No
     return next(iter(ids)) if ids and len(ids) == 1 else None
 
 
+def indexar_nomes(politicos) -> dict[str, set[int]]:
+    """Nome normalizado -> ids, no formato que achar_dono espera."""
+    ids_por_nome: dict[str, set[int]] = {}
+    for politico in politicos:
+        ids_por_nome.setdefault(normalizar_nome(politico.nome), set()).add(politico.id)
+    return ids_por_nome
+
+
+async def parlamentares_dos_anos(db, anos: list[int]):
+    """Quem pode ser dono de emenda desses anos: id, nome e cargo."""
+    from app.models.politico import Politico
+
+    result = await db.execute(
+        select(Politico.id, Politico.nome, Politico.cargo_atual).where(
+            # A emenda do ano da troca foi proposta por quem estava no cargo no ano anterior: sem os
+            # deputados que saíram nesse ano, as emendas deles não entrariam (ADR 011)
+            or_(
+                Politico.cargo_atual.in_(["deputado", "senador"]),
+                and_(Politico.cargo_atual == "ex-deputado",
+                     Politico.data_fim_mandato >= date(min(anos), 1, 1)),
+            ),
+        )
+    )
+    return result.all()
+
+
 async def fetch_emendas_por_autor(nome: str, ano: int, pagina: int = 1) -> list[dict]:
     """Fetch parliamentary amendments by author name from TransfereGov API."""
     url = f"{settings.TRANSFEREGOV_API_BASE_URL}/transferenciasespeciais/plano_acao_especial"
@@ -99,7 +125,6 @@ async def _sync_emendas(anos: list[int] | None = None) -> int:
     """Sync parliamentary amendments from TransfereGov for all politicians."""
     from app.core.database import async_session
     from app.models.emenda import EmendaParlamentar
-    from app.models.politico import Politico
 
     if anos is None:
         anos = [2024, 2023]
@@ -107,24 +132,11 @@ async def _sync_emendas(anos: list[int] | None = None) -> int:
     logger.info("Starting emendas sync for anos: %s", anos)
 
     async with async_session() as db:
-        result = await db.execute(
-            select(Politico.id, Politico.nome, Politico.cargo_atual).where(
-                # A emenda do ano da troca foi proposta por quem estava no cargo no ano anterior: sem os
-                # deputados que saíram nesse ano, as emendas deles não entrariam (ADR 011)
-                or_(
-                    Politico.cargo_atual.in_(["deputado", "senador"]),
-                    and_(Politico.cargo_atual == "ex-deputado",
-                         Politico.data_fim_mandato >= date(min(anos), 1, 1)),
-                ),
-            )
-        )
-        politicos = result.all()
+        politicos = await parlamentares_dos_anos(db, anos)
 
     logger.info("Found %d politicos to sync emendas", len(politicos))
 
-    ids_por_nome: dict[str, set[int]] = {}
-    for politico in politicos:
-        ids_por_nome.setdefault(normalizar_nome(politico.nome), set()).add(politico.id)
+    ids_por_nome = indexar_nomes(politicos)
 
     async with async_session() as db:
         # id_plano_acao -> dono gravado: evita duplicata e permite corrigir emenda ligada à pessoa errada
