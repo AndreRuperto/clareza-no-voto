@@ -24,7 +24,9 @@ Mergeados com o sim do André e publicados. API, prontidão e site responderam 2
 - [x] Estado novo "Desfecho não localizado" (`sem_desfecho`), no ar pelo [112](https://github.com/AndreRuperto/clareza-no-voto/pull/112).
 - [x] Regra: fica só o que virou procedimento num órgão oficial contra a própria pessoa. Absolvição e arquivamento ficam, com o resultado escrito. Fonte de imprensa é aceita, com link.
 - [x] Registro 45: decisão do STJ localizada e gravada em 29/12. Nenhum registro da carga em massa segue sem conferência.
-- [ ] Registro 45: ver no site do STJ se houve recurso contra a decisão de abril de 2026 (a consulta automática é barrada; a leitura foi pelo Jusbrasil).
+- [x] Registro 45: o andamento oficial do STJ, de 29/12, mostra recurso pendente contra a decisão de abril de 2026. O registro foi corrigido para "em andamento".
+- [ ] Registro 45: acompanhar o julgamento do agravo interno no REsp 2269010 (Segunda Turma; retirado de pauta em 03/12/2026) e atualizar o registro com o resultado.
+- [ ] Coleta de processos judiciais: o DataJud recusa a chave do site (401), que é diferente da publicada hoje pelo CNJ. Trocar `DATAJUD_API_KEY` no Railway e testar a coleta.
 - Cópia dos registros de antes, propostas e script: fora do repositório, com as cópias do projeto.
 
 ## 27/12/2026: pendências da revisão de código de 18/12
