@@ -13,7 +13,9 @@ Mergeados com o sim do André e publicados. API, prontidão e site responderam 2
 - [x] Câmara: das 1.692 votações, 1.007 ficaram com o texto da abertura. Em 579 a Câmara não publica esse texto.
 - [x] Senado: 448 votações receberam o código da matéria; nenhuma das 452 está sem ele.
 - [x] 309 votações antigas da Câmara, gravadas sem o identificador oficial, foram ligadas por data e descrição iguais, só quando havia um único candidato.
-- [ ] 106 votações da Câmara continuam sem identificador: 72 têm mais de um candidato, 25 apontam para um já usado e 9 não foram achadas. Ligar à mão ou deixar sem o texto.
+- [x] As 106 votações da Câmara que tinham ficado sem identificador foram comparadas voto a voto com o arquivo anual de 2025 da Câmara (`votacoesVotos-2025.csv`). 39 foram ligadas (16 com texto; nas outras 23 a Câmara não publica).
+- [x] 62 delas eram repetição de uma votação já gravada. Foram apagadas em 29/12, com o sim do André: 16.469 votos contados em dobro em 528 parlamentares. Cada voto foi conferido na votação que ficou. A cópia de antes está fora do repositório.
+- [ ] 5 votações de comissão, de julho e setembro de 2025, não batem com nenhuma oficial e seguem sem identificador (`id` 4061, 4091, 4093, 4120 e 4144).
 - [x] O teste da carga em março de 2025 usou a rotina normal e criou 239 votações sem voto nominal (`id` 37889 a 38127). Não aparecem nas fichas. O André decidiu deixar.
 - [ ] Um deploy reinicia o Celery Worker e derruba o que estiver rodando nele: não mergear durante uma carga.
 
