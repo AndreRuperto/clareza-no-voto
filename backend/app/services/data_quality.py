@@ -212,10 +212,13 @@ async def calcular_cobertura(db: AsyncSession, uf: str | None = None) -> dict:
 # Quanto tempo sem dado novo é aceitável. A Câmara lança despesas com semanas de atraso, e no
 # recesso (fim de dezembro a 1º de fevereiro) não há votação.
 FRESCOR_DIAS = {"gastos da Câmara": 45, "votações": 60, "presenças": 60}
+# A coleta de emendas roda toda semana no PC (ADR 012): três semanas sem ela é a tarefa parada, não atraso
+EMENDAS_SEM_COLETA_DIAS = 21
 
 
 async def conferir_frescor(db: AsyncSession, hoje: date | None = None) -> list[str]:
     """Problemas de frescor: fontes cujo dado mais novo no banco ficou velho demais."""
+    from app.models.sync_execution import SyncExecution
     from app.models.votacao import Votacao
 
     hoje = hoje or date.today()
@@ -231,4 +234,10 @@ async def conferir_frescor(db: AsyncSession, hoje: date | None = None) -> list[s
         elif (hoje - ultimo).days > FRESCOR_DIAS[fonte]:
             problemas.append(f"{fonte}: o mais novo é de {ultimo.strftime('%d/%m/%Y')} "
                              f"({(hoje - ultimo).days} dias; o limite é {FRESCOR_DIAS[fonte]})")
+    # Só cobra depois da primeira coleta: antes dela, não há tarefa instalada para ter parado
+    coleta = await db.scalar(select(func.max(SyncExecution.finished_at)).where(
+        SyncExecution.source == "emendas", SyncExecution.origin == "pc", SyncExecution.status == "sucesso"))
+    if coleta and (hoje - coleta.date()).days > EMENDAS_SEM_COLETA_DIAS:
+        problemas.append(f"emendas: a última coleta do PC foi em {coleta.strftime('%d/%m/%Y')} "
+                         f"({(hoje - coleta.date()).days} dias; o limite é {EMENDAS_SEM_COLETA_DIAS})")
     return problemas

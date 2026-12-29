@@ -58,8 +58,9 @@ const STATUS: Record<string, { rotulo: string; tipo: TipoEstado; cor: string }> 
 };
 const ORIGEM: Record<string, string> = {
   painel: "Botão do painel", agendado: "Agendamento diário", cron: "Cron do Railway", manual: "Manual",
+  pc: "Tarefa no PC",
 };
-const EXECUTOR: Record<string, string> = { celery: "Worker", api: "API", cron: "Cron" };
+const EXECUTOR: Record<string, string> = { celery: "Worker", api: "API", cron: "Cron", pc: "PC" };
 
 function StatusTag({ status }: { status: string }) {
   const s = STATUS[status] ?? { rotulo: status, tipo: "atualizando" as const };
