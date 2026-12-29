@@ -25,6 +25,7 @@ const TIPOS: Record<string, { Icone: LucideIcon; rotulo: string; classe: string 
 
 const STATUS_ETICA: Record<string, string> = {
   em_andamento: "Em andamento",
+  sem_desfecho: "Desfecho não localizado",
   condenado: "Condenado",
   absolvido: "Absolvido",
   arquivado: "Arquivado",

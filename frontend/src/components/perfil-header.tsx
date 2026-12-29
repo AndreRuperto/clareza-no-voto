@@ -20,11 +20,12 @@ interface ApontamentoEtico {
 interface EticaSummary {
   condenado: number;
   em_andamento: number;
+  sem_desfecho: number;
   concluido: number;
   absolvido: number;
   arquivado: number;
   total: number;
-  /** Entre os que aparecem no topo (condenado, em andamento, concluído), quantos ninguém conferiu na fonte. */
+  /** Entre os que aparecem no topo (condenado, em andamento, sem desfecho, concluído), quantos ninguém conferiu na fonte. */
   naoConferidos: number;
 }
 
@@ -79,14 +80,15 @@ function nomeLegivel(nome: string): string {
 }
 
 function computeEticaSummary(records: ApontamentoEtico[]): EticaSummary {
-  const summary: EticaSummary = { condenado: 0, em_andamento: 0, concluido: 0, absolvido: 0, arquivado: 0, total: records.length, naoConferidos: 0 };
+  const summary: EticaSummary = { condenado: 0, em_andamento: 0, sem_desfecho: 0, concluido: 0, absolvido: 0, arquivado: 0, total: records.length, naoConferidos: 0 };
   for (const r of records) {
     if (r.status === "condenado") summary.condenado++;
     else if (r.status === "em_andamento") summary.em_andamento++;
+    else if (r.status === "sem_desfecho") summary.sem_desfecho++;
     else if (r.status === "concluido") summary.concluido++;
     else if (r.status === "absolvido") summary.absolvido++;
     else if (r.status === "arquivado") summary.arquivado++;
-    if (r.conferido === false && ["condenado", "em_andamento", "concluido"].includes(r.status)) summary.naoConferidos++;
+    if (r.conferido === false && ["condenado", "em_andamento", "sem_desfecho", "concluido"].includes(r.status)) summary.naoConferidos++;
   }
   return summary;
 }
@@ -226,7 +228,7 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
             {sigla && <> · {sigla}</>}
             {local}
           </p>
-          {eticaSummary && eticaSummary.condenado + eticaSummary.em_andamento + eticaSummary.concluido > 0 && (
+          {eticaSummary && eticaSummary.condenado + eticaSummary.em_andamento + eticaSummary.sem_desfecho + eticaSummary.concluido > 0 && (
             <div className="mt-2.5 flex flex-wrap gap-2">
               {eticaSummary.condenado > 0 && (
                 <Estado tipo="processos">
@@ -236,6 +238,11 @@ export function PerfilHeader({ politico }: PerfilHeaderProps) {
               {eticaSummary.em_andamento > 0 && (
                 <Estado tipo="processos">
                   {eticaSummary.em_andamento} {eticaSummary.em_andamento === 1 ? "apontamento em andamento" : "apontamentos em andamento"}
+                </Estado>
+              )}
+              {eticaSummary.sem_desfecho > 0 && (
+                <Estado tipo="processos">
+                  {eticaSummary.sem_desfecho} {eticaSummary.sem_desfecho === 1 ? "caso sem desfecho localizado" : "casos sem desfecho localizado"}
                 </Estado>
               )}
               {/* Caso decidido com outro desfecho que não condenação (ex.: suspensão): sem o selo, sumiria do topo */}

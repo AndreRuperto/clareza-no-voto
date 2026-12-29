@@ -35,6 +35,7 @@ const PROMESSA_STATUS = [
 
 const ETICA_STATUS = [
   { value: "em_andamento", label: "Em andamento" },
+  { value: "sem_desfecho", label: "Desfecho não localizado" },
   { value: "concluido", label: "Concluído" },
   { value: "encerrado_conselho", label: "Encerrado no Conselho" },
   { value: "prejudicado", label: "Prejudicado" },
