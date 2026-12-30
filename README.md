@@ -1,5 +1,11 @@
 # Clareza no Voto
 
+[![CI](https://github.com/AndreRuperto/clareza-no-voto/actions/workflows/validate-data.yml/badge.svg)](https://github.com/AndreRuperto/clareza-no-voto/actions/workflows/validate-data.yml)
+[![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green.svg)](LICENSE)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-000000?logo=nextdotjs&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+
 Ficha pública de cada político brasileiro, montada a partir de dados abertos oficiais: gastos da cota
 parlamentar, presença, votações, fidelidade ao partido, emendas e financiamento de campanha.
 
