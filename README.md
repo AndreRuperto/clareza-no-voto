@@ -169,3 +169,19 @@ mcp_server/ servidor MCP local que consulta a API
 scripts/    cargas manuais para o ambiente local
 docs/       decisões de arquitetura (adr/), planos, auditoria de produção, MCP
 ```
+
+## Contribuindo
+
+Achou um dado errado, um político faltando ou tem uma ideia de melhoria? **Abra uma issue** — é o canal
+principal do projeto:
+
+- **Dado errado ou desatualizado**: [abra uma issue](https://github.com/AndreRuperto/clareza-no-voto/issues/new)
+  com o link da ficha e, se tiver, a fonte oficial que mostra o valor certo. Como tudo aqui vem de dados
+  abertos oficiais, a correção costuma ser na coleta ou no tratamento — e o caso vira teste.
+- **Ideia ou melhoria**: descreva o problema que você quer resolver antes da solução; ajuda a decidir se
+  entra no escopo.
+- **Pull request**: bem-vindo. Rode os testes da parte que você mexeu (comandos na seção de testes acima)
+  e deixe o CI verde — a `main` só aceita o que passou nele. Para mudança grande, abra uma issue antes
+  para alinhar a direção.
+
+Se o projeto te ajudou a fiscalizar alguém, uma estrela ⭐ ajuda outras pessoas a encontrá-lo.
