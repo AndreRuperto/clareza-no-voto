@@ -179,3 +179,31 @@ async def test_rotina_diaria_termina_conferindo_o_frescor():
 
     fonte = inspect.getsource(sync_jobs.job_rotina_diaria)
     assert fonte.rstrip().splitlines()[-2].strip().startswith('await p("Conferir se os dados de hoje chegaram"')
+
+
+async def test_frescor_acusa_mandato_vencido_de_cargo_ativo():
+    """Governador importado do TSE de 2022 vence em 31/12/2026; a rotina diária tem de acusar."""
+    from datetime import date
+
+    from app.services.data_quality import conferir_frescor
+    from tests.conftest import TestAsyncSession
+
+    async with TestAsyncSession() as db:
+        db.add(Politico(nome="Gov Teste", cargo_atual="governador", estado="SP",
+                        data_inicio_mandato=date(2023, 1, 1), data_fim_mandato=date(2026, 12, 31)))
+        await db.commit()
+        problemas = await conferir_frescor(db, date(2027, 1, 6))
+    assert any(p.startswith("mandato vencido: 1 ficha(s) de governador") for p in problemas)
+
+
+def test_eleitos_tse_ainda_nao_importa_2026_antes_da_posse():
+    """Guarda da auditoria pré-posses: 2026 só entra com códigos CD_ELEICAO lidos do arquivo
+    real e tratamento de quem sai do cargo. Se este teste quebrar, foi de propósito: atualize
+    docs/posses-2027.md junto."""
+    import pytest as _pytest
+
+    from app.workers.sync_eleitos_tse import CARGOS
+
+    assert 2026 not in CARGOS
+    with _pytest.raises(KeyError):
+        _eleito(_candidato(2024, "3"), 2026, None)

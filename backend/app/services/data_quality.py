@@ -234,6 +234,19 @@ async def conferir_frescor(db: AsyncSession, hoje: date | None = None) -> list[s
         elif (hoje - ultimo).days > FRESCOR_DIAS[fonte]:
             problemas.append(f"{fonte}: o mais novo é de {ultimo.strftime('%d/%m/%Y')} "
                              f"({(hoje - ultimo).days} dias; o limite é {FRESCOR_DIAS[fonte]})")
+    # Mandato vencido de cargo ativo: na virada de 2026 para 2027, governadores e deputados
+    # estaduais (importados do TSE de 2022, mandato até 31/12/2026) vencem antes da posse de
+    # 06/01/2027, e nenhum job diário os atualiza. A rotina precisa acusar, não vencer em silêncio.
+    vencidos = (await db.execute(
+        select(Politico.cargo_atual, func.count(Politico.id)).where(
+            Politico.cargo_atual.in_(ATIVOS),
+            Politico.data_fim_mandato.is_not(None),
+            Politico.data_fim_mandato < hoje,
+        ).group_by(Politico.cargo_atual).order_by(func.count(Politico.id).desc())
+    )).all()
+    for cargo, n in vencidos:
+        problemas.append(f"mandato vencido: {n} ficha(s) de {cargo} com fim de mandato antes de "
+                         f"{hoje.strftime('%d/%m/%Y')} (posse/importação pendente?)")
     # Só cobra depois da primeira coleta: antes dela, não há tarefa instalada para ter parado
     coleta = await db.scalar(select(func.max(SyncExecution.finished_at)).where(
         SyncExecution.source == "emendas", SyncExecution.origin == "pc", SyncExecution.status == "sucesso"))
