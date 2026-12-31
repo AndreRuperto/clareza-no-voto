@@ -1,5 +1,15 @@
 # Próximos passos
 
+## 31/12/2026: merge de documentação deixa de publicar os serviços (branch `chore/watch-paths`)
+
+Todo merge na `main` publicava Backend, Frontend e Celery Worker, mesmo quando só mudava documentação. Cada um acordava o site e a API da hibernação e reiniciava o Celery. O `.railway/railway.ts` agora declara watch paths: o Backend só publica com mudança em `/backend`, e o Frontend, em `/frontend`.
+
+- [x] `railway config plan` em 31/12: 2 mudanças, só `build.watchPatterns` do Backend e do Frontend, nada a criar nem a apagar.
+- [ ] Rodar `railway config apply` pelo PowerShell **antes** do merge. Publica o Backend e o Frontend uma vez.
+- [ ] Celery Worker, que fica fora do arquivo ([ADR 007](docs/adr/007-railway-como-codigo-so-para-api-e-site.md)): no painel, em Settings > Build > Watch Paths, pôr `/backend/**`.
+- [ ] Prova: depois do apply e do ajuste no painel, o merge deste PR não deve criar deploy em nenhum dos três serviços.
+- Mudança em `.railway/railway.ts` segue pedindo `railway config apply`. Para publicar sem mexer no código, usar "Deploy Latest Commit" no painel: commit vazio não publica mais.
+
 ## 31/12/2026: votos que faltavam em votações já gravadas (branch `fix/votos-faltando`)
 
 A votação com pelo menos um voto gravado contava como completa e não era relida, então o voto de quem foi cadastrado depois não entrava. Agora ela só está completa quando os votos sim, não e abstenção alcançam o total escrito na descrição. Sem migration.
