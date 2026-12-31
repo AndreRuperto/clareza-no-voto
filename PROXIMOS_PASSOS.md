@@ -1,5 +1,14 @@
 # Próximos passos
 
+## 31/12/2026: votos que faltavam em votações já gravadas (branch `fix/votos-faltando`)
+
+A votação com pelo menos um voto gravado contava como completa e não era relida, então o voto de quem foi cadastrado depois não entrava. Agora ela só está completa quando os votos sim, não e abstenção alcançam o total escrito na descrição. Sem migration.
+
+- [ ] Depois do merge e do deploy, rodar uma vez "Completar votos da Câmara" em `/admin/sincronizacao` (ou `python -m app.services.sync_jobs votos_faltando` no serviço da API). Só acrescenta votos.
+- [ ] Conferir na votação `2233802-424` (PEC 221/2019, 1º turno) se os seis suplentes passaram a ter o voto.
+- Votação sem total na descrição segue como antes.
+- Senado: a rotina relê todos os votos da janela, sem esse defeito. Fora da janela de 60 dias, rodar o job "senado" com período maior.
+
 ## 29/12/2026: quatro PRs no ar e carga das votações antigas
 
 Mergeados com o sim do André e publicados. API, prontidão e site responderam 200 depois do último deploy.
