@@ -7,6 +7,8 @@
 // Não aceitar o arquivo do `railway config migrate`: ele põe a checagem /health da API no
 // worker, que não atende HTTP, e o deploy dele passaria a falhar.
 // As variáveis também ficam fora (managed: false): segredos só no painel.
+// Watch paths: merge que só muda documentação, testes ou scripts não publica nem acorda o site e a API.
+// O do Celery Worker (/backend/**) fica no painel, em Settings > Build > Watch Paths.
 import { defineRailway, github, project, service } from "railway/iac";
 
 // Só os recursos declarados aqui pertencem a este arquivo; os demais não são tocados.
@@ -18,7 +20,8 @@ const REGIAO = "us-east4-eqdc4a";
 export default defineRailway(() => {
   const backend = service("Backend", {
     source: github(REPO, { branch: "main", checkSuites: false, rootDirectory: "/backend" }),
-    build: { builder: "DOCKERFILE", dockerfilePath: "Dockerfile" },
+    // Só publica quando o merge mexe em /backend. O padrão conta da raiz do repositório.
+    build: { builder: "DOCKERFILE", dockerfilePath: "Dockerfile", watchPatterns: ["/backend/**"] },
     healthcheck: "/health",
     healthcheckTimeout: 120,
     preDeploy: [],
@@ -34,7 +37,7 @@ export default defineRailway(() => {
 
   const frontend = service("Frontend", {
     source: github(REPO, { branch: "main", checkSuites: false, rootDirectory: "/frontend" }),
-    build: { builder: "DOCKERFILE", dockerfilePath: "Dockerfile" },
+    build: { builder: "DOCKERFILE", dockerfilePath: "Dockerfile", watchPatterns: ["/frontend/**"] },
     healthcheck: "/",
     healthcheckTimeout: 30,
     deploy: { restartPolicyType: "ON_FAILURE", restartPolicyMaxRetries: 3, sleepApplication: true },
