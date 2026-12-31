@@ -4,8 +4,9 @@
 
 A votação com pelo menos um voto gravado contava como completa e não era relida, então o voto de quem foi cadastrado depois não entrava. Agora ela só está completa quando os votos sim, não e abstenção alcançam o total escrito na descrição. Sem migration.
 
-- [ ] Depois do merge e do deploy, rodar uma vez "Completar votos da Câmara" em `/admin/sincronizacao` (ou `python -m app.services.sync_jobs votos_faltando` no serviço da API). Só acrescenta votos.
-- [ ] Conferir na votação `2233802-424` (PEC 221/2019, 1º turno) se os seis suplentes passaram a ter o voto.
+- [x] "Completar votos da Câmara" rodou em produção em 31/12, depois do deploy do [121](https://github.com/AndreRuperto/clareza-no-voto/pull/121): 3.384 votos acrescentados, sem erro e sem repetição (de 521.003 para 524.387). As votações incompletas caíram de 137 para 40.
+- [x] Votação `2233802-424` (PEC 221/2019, 1º turno) conferida: os seis suplentes têm o voto, 494 de 494.
+- As 40 que restaram: 31 estão sem votos na API da Câmara, 1 (`2645346-18`) vem com o tipo do voto vazio e 8 têm total diferente do escrito na descrição (4 delas incluem obstruções).
 - Votação sem total na descrição segue como antes.
 - Senado: a rotina relê todos os votos da janela, sem esse defeito. Fora da janela de 60 dias, rodar o job "senado" com período maior.
 
