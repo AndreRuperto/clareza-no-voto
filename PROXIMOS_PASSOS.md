@@ -1,5 +1,25 @@
 # Próximos passos
 
+## 31/12/2026: testes do back-end param fora do ambiente do projeto (branch `fix/testes-no-ambiente-certo`)
+
+Com o Python do PC, de bibliotecas mais velhas, os testes acusavam falhas que não existem. Aconteceu em três sessões, de 10/11 a 09/12.
+
+- [x] `backend/tests/ambiente.py` compara o que está instalado com `requirements-dev.txt` antes de tudo. Diferente: para e mostra o comando com o `.venv` certo, inclusive a partir de uma worktree.
+- [x] O README mandava instalar no Python que estivesse ativo; agora cria o `.venv` antes.
+- [x] Prova: com o Python do PC, para em 3 s com código 4. No `.venv`, 468 passaram e 2 pulados; ruff ok.
+- Quando uma versão mudar em `requirements*.txt`, o `.venv` antigo também para, com o comando para atualizar.
+- [ ] André: mergear. Mexe em `backend/`, então publica Backend e Celery Worker, sem mudar o código deles.
+
+## 31/12/2026: merge de documentação deixa de publicar os serviços (no ar)
+
+Todo merge na `main` publicava Backend, Frontend e Celery Worker, mesmo quando só mudava documentação. Cada um acordava o site e a API da hibernação e reiniciava o Celery. O `.railway/railway.ts` agora declara watch paths: o Backend só publica com mudança em `/backend`, e o Frontend, em `/frontend`.
+
+- [x] `railway config plan` em 31/12: 2 mudanças, só `build.watchPatterns` do Backend e do Frontend, nada a criar nem a apagar.
+- [x] `railway config apply` rodou em 31/12, com o sim do André. Backend e Frontend publicaram com sucesso, o plano seguinte veio sem diferença e site e API responderam 200. O Celery Worker não reiniciou.
+- [x] Celery Worker, que fica fora do arquivo ([ADR 007](docs/adr/007-railway-como-codigo-so-para-api-e-site.md)): watch path `/backend/**` gravado no serviço em 31/12, com o sim do André, sem reiniciá-lo. Aparece no painel em Settings > Build > Watch Paths.
+- [x] Prova em 31/12: o merge do [123](https://github.com/AndreRuperto/clareza-no-voto/pull/123), que só mexeu em `.railway/` e neste arquivo, ficou como "SKIPPED" nos três serviços. Nenhum publicou, o Celery Worker não reiniciou e o site seguiu dormindo.
+- Mudança em `.railway/railway.ts` segue pedindo `railway config apply`. Para publicar sem mexer no código, usar "Deploy Latest Commit" no painel: commit vazio não publica mais.
+
 ## 31/12/2026: votos que faltavam em votações já gravadas (branch `fix/votos-faltando`)
 
 A votação com pelo menos um voto gravado contava como completa e não era relida, então o voto de quem foi cadastrado depois não entrava. Agora ela só está completa quando os votos sim, não e abstenção alcançam o total escrito na descrição. Sem migration.

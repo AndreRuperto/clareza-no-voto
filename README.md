@@ -134,7 +134,9 @@ dados reais, há scripts em `scripts/` (por exemplo `python scripts/sync_deputad
 ## Testes
 
 ```bash
-cd backend && pip install -r requirements-dev.txt && python -m pytest -q
+python -m venv .venv                                            # uma vez, na raiz, com Python 3.12
+source .venv/bin/activate                                       # no Windows: .venv\Scripts\activate
+cd backend && pip install -r requirements-dev.txt && python -m pytest -q   # fora do ambiente do projeto, os testes param e dizem o comando
 cd backend && pip install ruff==0.17.6 && ruff check .          # lint do back-end (regras no pyproject.toml)
 cd frontend && npx tsc --noEmit -p . && npm test && npm run build
 cd frontend && npm run lint                                     # ESLint
