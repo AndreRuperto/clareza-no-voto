@@ -264,6 +264,22 @@ async def job_camara(progresso: Progresso, dias: int | None = None) -> dict:
     return p.resultado()
 
 
+async def job_votos_faltando(progresso: Progresso, dias: int | None = None) -> dict:
+    from app.workers.sync_votacoes import _completar_votos_camara
+
+    p = Passos(progresso)
+
+    async def rodar():
+        def prog(feitas, total):
+            asyncio.ensure_future(p.progresso(f"Votos que faltam: {feitas}/{total} votações"))
+
+        return await _completar_votos_camara(progresso=prog)
+
+    await p("Votos que faltam na Câmara", rodar)
+    await _fidelidade(p)
+    return p.resultado()
+
+
 async def job_senado(progresso: Progresso, dias: int | None = None) -> dict:
     p = Passos(progresso)
     await _senado(p, dias)
@@ -442,6 +458,10 @@ JOBS: dict[str, Job] = {j.chave: j for j in (
     Job("camara", "Câmara: votações e presença",
         "Votações nominais, votos de cada deputado e presença em plenário.", job_camara,
         aceita_periodo=True, periodo_padrao=30),
+    Job("votos_faltando", "Completar votos da Câmara",
+        "Acrescenta, em votações já gravadas de qualquer data, o voto de quem não estava no cadastro na época "
+        "(suplentes e posses posteriores). Relê só as votações com menos votos que o total publicado e não apaga nada.",
+        job_votos_faltando),
     Job("senado", "Senado: votações e presença",
         "Votações do plenário, votos de cada senador e presença.", job_senado,
         aceita_periodo=True, periodo_padrao=60),

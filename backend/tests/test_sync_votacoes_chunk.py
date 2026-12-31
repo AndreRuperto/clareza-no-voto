@@ -147,3 +147,77 @@ async def test_falha_ao_listar_eventos_da_presenca_levanta_erro(monkeypatch):
     monkeypatch.setattr("app.core.database.async_session", TestAsyncSession)
     with pytest.raises(httpx.ReadTimeout):
         await sp._sync_presenca_camara("2026-09-01", "2026-09-30")
+
+
+# ---------- voto que falta (suplente cadastrado depois) ----------
+# No 1º turno do fim da escala 6x1 (472 a 22), seis suplentes votaram e ficaram sem o voto no site: a
+# votação já tinha algum voto gravado, contava como completa e nunca era relida.
+
+# A Câmara não conta a obstrução nem o presidente (art. 17) no total
+PEC = "Aprovada, em primeiro turno, a PEC. Sim: 2; Não: 1; Total: 3."
+VOTOS = [_voto(100), _voto(101), _voto(102, "Não"), _voto(103, "Obstrução"), _voto(104, "Artigo 17")]
+
+
+async def _cadastrar(*ids):
+    async with TestAsyncSession() as db:
+        for i in ids:
+            db.add(Politico(nome=f"Suplente {i}", cargo_atual="ex-deputado", id_externo_camara=str(i)))
+        await db.commit()
+
+
+async def _rodar():
+    await sv._sync_votacoes_chunk("2026-05-01", "2026-05-31")
+
+
+async def test_voto_de_quem_foi_cadastrado_depois_entra_sem_duplicar(api):
+    await _deputados(2)  # 100 e 101
+    await _cadastrar(103, 104)
+    api["lista"] = [_raw("PEC", descricao=PEC)]
+    api["votos"] = {"PEC": VOTOS}
+    await _rodar()
+    assert await _contar(VotoPolitico) == 4  # o 102 ainda não está no cadastro
+
+    await _cadastrar(102)
+    await _rodar()
+    assert await _contar(VotoPolitico) == 5
+    assert await _contar(Votacao) == 1
+
+    # Completou: a rodada seguinte não busca de novo
+    api["buscadas"].clear()
+    await _rodar()
+    assert api["buscadas"] == []
+
+
+async def test_total_no_formato_de_comissao(api):
+    await _deputados(1)
+    api["lista"] = [_raw("C", descricao='Aprovado o Parecer: 2 votos "Sim". Quórum de votação: 2 votos.')]
+    api["votos"] = {"C": [_voto(100), _voto(101)]}
+    await _rodar()
+
+    await _cadastrar(101)
+    await _rodar()
+    assert await _contar(VotoPolitico) == 2
+
+
+async def test_recupera_votacao_antiga_sem_passar_pela_lista(api, monkeypatch):
+    await _deputados(2)
+    api["lista"] = [_raw("PEC", descricao=PEC), _raw("S", descricao="Aprovado o Requerimento")]
+    api["votos"] = {"PEC": VOTOS}
+    await _rodar()
+    await _cadastrar(102)
+    api["buscadas"].clear()
+    pedidos = []
+
+    async def votos(ext_id, client=None):
+        pedidos.append(ext_id)
+        return VOTOS
+
+    monkeypatch.setattr(sv, "fetch_votos", votos)
+    assert await sv._completar_votos_camara() == 1
+    assert pedidos == ["PEC"]  # a simbólica não é relida, nem o detalhe de nenhuma
+    assert api["buscadas"] == []
+    assert await _contar(VotoPolitico) == 3
+
+    pedidos.clear()
+    assert await sv._completar_votos_camara() == 0
+    assert pedidos == []  # completou
