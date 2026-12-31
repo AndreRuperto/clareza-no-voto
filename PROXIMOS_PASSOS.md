@@ -1,13 +1,13 @@
 # Próximos passos
 
-## 31/12/2026: merge de documentação deixa de publicar os serviços (branch `chore/watch-paths`)
+## 31/12/2026: merge de documentação deixa de publicar os serviços (no ar)
 
 Todo merge na `main` publicava Backend, Frontend e Celery Worker, mesmo quando só mudava documentação. Cada um acordava o site e a API da hibernação e reiniciava o Celery. O `.railway/railway.ts` agora declara watch paths: o Backend só publica com mudança em `/backend`, e o Frontend, em `/frontend`.
 
 - [x] `railway config plan` em 31/12: 2 mudanças, só `build.watchPatterns` do Backend e do Frontend, nada a criar nem a apagar.
 - [x] `railway config apply` rodou em 31/12, com o sim do André. Backend e Frontend publicaram com sucesso, o plano seguinte veio sem diferença e site e API responderam 200. O Celery Worker não reiniciou.
 - [x] Celery Worker, que fica fora do arquivo ([ADR 007](docs/adr/007-railway-como-codigo-so-para-api-e-site.md)): watch path `/backend/**` gravado no serviço em 31/12, com o sim do André, sem reiniciá-lo. Aparece no painel em Settings > Build > Watch Paths.
-- [ ] Prova: depois do apply e do ajuste no painel, o merge deste PR não deve criar deploy em nenhum dos três serviços. Se o Celery publicar mesmo assim, o watch path dele só passou a valer depois desse deploy: conferir no merge seguinte.
+- [x] Prova em 31/12: o merge do [123](https://github.com/AndreRuperto/clareza-no-voto/pull/123), que só mexeu em `.railway/` e neste arquivo, ficou como "SKIPPED" nos três serviços. Nenhum publicou, o Celery Worker não reiniciou e o site seguiu dormindo.
 - Mudança em `.railway/railway.ts` segue pedindo `railway config apply`. Para publicar sem mexer no código, usar "Deploy Latest Commit" no painel: commit vazio não publica mais.
 
 ## 31/12/2026: votos que faltavam em votações já gravadas (branch `fix/votos-faltando`)
