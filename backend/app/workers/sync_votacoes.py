@@ -1,10 +1,11 @@
 import asyncio
 import logging
+import re
 from collections.abc import Callable
 from datetime import date, timedelta
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.core.config import settings
 from app.services.legislatura import legislatura_em
@@ -14,6 +15,19 @@ logger = logging.getLogger(__name__)
 # Nos primeiros dias da legislatura, a votação pode ser gravada antes de os deputados novos estarem no
 # cadastro, e os votos deles ficariam de fora para sempre se ela já contasse como completa (ADR 011).
 RELER_NO_INICIO = timedelta(days=30)
+
+
+# Nas votações nominais, a descrição termina com quantos votaram ("Total: 494.", ou o quórum nas comissões).
+# Com menos votos gravados que isso, falta alguém que não estava no cadastro quando a votação foi lida.
+_TOTAL_VOTOS = re.compile(r"(?:\btotal|qu[óo]rum de vota[çc][ãa]o):\s*(\d+)", re.IGNORECASE)
+# Só estes entram no total: a obstrução e o presidente (art. 17) ficam de fora
+VOTOS_NO_TOTAL = ("sim", "não", "nao", "abstenção", "abstencao")
+
+
+def total_de_votos(descricao: str | None) -> int:
+    """Total publicado na descrição, ou 0 quando ela não traz (votação simbólica)."""
+    achados = _TOTAL_VOTOS.findall(descricao or "")
+    return int(achados[-1]) if achados else 0
 
 
 def _hoje() -> date:
@@ -131,6 +145,30 @@ LOTE = 50
 RESULTADOS_INCOMPLETOS = (None, "1", "0", "True", "False")
 
 
+def _acrescentar_votos(db, votacao_id: int, votos: list[dict], politico_map: dict, ja_gravados: dict) -> int:
+    """Grava os votos de quem está no cadastro e ainda não tem voto nesta votação. Nunca apaga nem troca."""
+    from app.models.votacao import VotoPolitico
+
+    novos = 0
+    for voto_raw in votos:
+        voto = parse_voto(voto_raw)
+        politico_id = politico_map.get(voto["id_externo_camara"])
+        if politico_id and voto["voto"] and politico_id not in ja_gravados:
+            db.add(VotoPolitico(politico_id=politico_id, votacao_id=votacao_id, voto=voto["voto"]))
+            ja_gravados[politico_id] = voto["voto"]
+            novos += 1
+    return novos
+
+
+async def _mapa_deputados(db) -> dict[str, int]:
+    from app.models.politico import Politico
+
+    result = await db.execute(
+        select(Politico.id, Politico.id_externo_camara).where(Politico.id_externo_camara.isnot(None))
+    )
+    return {row.id_externo_camara: row.id for row in result.all()}
+
+
 async def _sync_votacoes_chunk(
     data_inicio: str,
     data_fim: str,
@@ -139,11 +177,10 @@ async def _sync_votacoes_chunk(
     """Sync votacoes for a single date range chunk.
 
     Busca detalhe e votos de várias votações em paralelo e grava em lotes. Votação que já
-    está completa no banco (resumo, resultado, texto de abertura e votos) não é buscada de novo.
+    está completa no banco (resumo, resultado, texto de abertura e todos os votos) não é buscada de novo.
     `progresso(feitas, total)` é chamado a cada lote, se informado.
     """
     from app.core.database import async_session
-    from app.models.politico import Politico
     from app.models.votacao import Votacao, VotoPolitico
 
     try:
@@ -156,12 +193,7 @@ async def _sync_votacoes_chunk(
     total = len(raw_votacoes)
 
     async with async_session() as db:
-        result = await db.execute(
-            select(Politico.id, Politico.id_externo_camara).where(
-                Politico.id_externo_camara.isnot(None)
-            )
-        )
-        politico_map = {row.id_externo_camara: row.id for row in result.all()}
+        politico_map = await _mapa_deputados(db)
 
         # O que já existe no banco para este bloco, em poucas consultas
         ids_ext = [str(r.get("id", "")) for r in raw_votacoes if r.get("id")]
@@ -184,15 +216,15 @@ async def _sync_votacoes_chunk(
             )
         )).scalars():
             por_descricao.setdefault((v.descricao, v.data), v)
-        votos_gravados: dict[int, set[int]] = {}
+        votos_gravados: dict[int, dict[int, str]] = {}  # votação -> {político: voto}
         ids_int = list({v.id for v in existentes.values()} | {v.id for v in por_descricao.values()})
         for k in range(0, len(ids_int), 1000):
-            for vid, pid in (await db.execute(
-                select(VotoPolitico.votacao_id, VotoPolitico.politico_id).where(
+            for vid, pid, voto in (await db.execute(
+                select(VotoPolitico.votacao_id, VotoPolitico.politico_id, VotoPolitico.voto).where(
                     VotoPolitico.votacao_id.in_(ids_int[k:k + 1000])
                 )
             )).all():
-                votos_gravados.setdefault(vid, set()).add(pid)
+                votos_gravados.setdefault(vid, {})[pid] = voto
 
         def completa(v: Votacao | None) -> bool:
             return bool(
@@ -201,6 +233,7 @@ async def _sync_votacoes_chunk(
                 and v.resultado not in RESULTADOS_INCOMPLETOS
                 and v.texto_abertura is not None
                 and votos_gravados.get(v.id)
+                and sum(x in VOTOS_NO_TOTAL for x in votos_gravados[v.id].values()) >= total_de_votos(v.descricao)
                 and not _inicio_de_legislatura(v.data)
             )
 
@@ -254,19 +287,9 @@ async def _sync_votacoes_chunk(
                 for votacao, votos in prontos:
                     if votos is None:
                         continue
-                    ja_gravados = votos_gravados.setdefault(votacao.id, set())
-                    for voto_raw in votos:
-                        voto = parse_voto(voto_raw)
-                        politico_id = politico_map.get(voto["id_externo_camara"])
-                        if politico_id and voto["voto"] and politico_id not in ja_gravados:
-                            db.add(
-                                VotoPolitico(
-                                    politico_id=politico_id,
-                                    votacao_id=votacao.id,
-                                    voto=voto["voto"],
-                                )
-                            )
-                            ja_gravados.add(politico_id)
+                    _acrescentar_votos(
+                        db, votacao.id, votos, politico_map, votos_gravados.setdefault(votacao.id, {})
+                    )
 
                 # Grava por lote: o progresso fica visível e uma falha não perde o mês inteiro
                 await db.commit()
@@ -274,6 +297,66 @@ async def _sync_votacoes_chunk(
                     progresso(min(inicio + LOTE, total), total)
 
     return total
+
+
+async def _completar_votos_camara(progresso: Callable[[int, int], None] | None = None) -> int:
+    """Recupera votos que faltam em votações já gravadas, de qualquer data. Devolve quantos entraram.
+
+    Busca só os votos, e só das votações com menos votos que o total publicado. Só acrescenta. Quem
+    continuar fora do cadastro faz a votação ser relida apenas na próxima vez que alguém rodar isto.
+    """
+    from app.core.database import async_session
+    from app.models.votacao import Votacao, VotoPolitico
+
+    async with async_session() as db:
+        politico_map = await _mapa_deputados(db)
+        gravados = dict((await db.execute(
+            select(VotoPolitico.votacao_id, func.count())
+            .where(VotoPolitico.voto.in_(VOTOS_NO_TOTAL))
+            .group_by(VotoPolitico.votacao_id)
+        )).all())
+        pendentes = [
+            (v.id, v.id_externo)
+            for v in (await db.execute(
+                select(Votacao.id, Votacao.id_externo, Votacao.descricao)
+                .where(Votacao.casa == "camara", Votacao.id_externo.isnot(None))
+                .order_by(Votacao.data.desc(), Votacao.id)
+            )).all()
+            if gravados.get(v.id, 0) < total_de_votos(v.descricao)
+        ]
+        logger.info("Completar votos: %d votacoes com menos votos que o total", len(pendentes))
+
+        novos, falhas = 0, 0
+        sem = asyncio.Semaphore(CONCORRENCIA)
+        async with httpx.AsyncClient(timeout=30.0) as client:
+
+            async def baixar(ext_id: str):
+                async with sem:
+                    try:
+                        return await fetch_votos(ext_id, client)
+                    except httpx.HTTPError:
+                        return None
+
+            for inicio in range(0, len(pendentes), LOTE):
+                lote = pendentes[inicio:inicio + LOTE]
+                baixados = await asyncio.gather(*(baixar(ext_id) for _, ext_id in lote))
+                for (votacao_id, _), votos in zip(lote, baixados, strict=True):
+                    if votos is None:
+                        falhas += 1
+                        continue
+                    ja_gravados = dict((await db.execute(
+                        select(VotoPolitico.politico_id, VotoPolitico.voto)
+                        .where(VotoPolitico.votacao_id == votacao_id)
+                    )).all())
+                    novos += _acrescentar_votos(db, votacao_id, votos, politico_map, ja_gravados)
+                await db.commit()
+                if progresso:
+                    progresso(min(inicio + LOTE, len(pendentes)), len(pendentes))
+
+    logger.info("Completar votos: %d votos gravados, %d votacoes sem resposta da Camara", novos, falhas)
+    if falhas:
+        raise RuntimeError(f"{novos} votos gravados; a Câmara não respondeu em {falhas} votações: rode de novo")
+    return novos
 
 
 async def _sync_votacoes_batch(
