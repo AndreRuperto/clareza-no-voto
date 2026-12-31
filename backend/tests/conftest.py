@@ -1,6 +1,13 @@
 import os
 
 import pytest
+
+from tests.ambiente import conferir
+
+# Antes dos outros imports: com biblioteca errada, eles é que quebrariam, com um erro que não diz a causa
+if problema := conferir():
+    pytest.exit(problema, returncode=4)
+
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 

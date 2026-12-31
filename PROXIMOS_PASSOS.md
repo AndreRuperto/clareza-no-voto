@@ -1,5 +1,15 @@
 # Próximos passos
 
+## 31/12/2026: testes do back-end param fora do ambiente do projeto (branch `fix/testes-no-ambiente-certo`)
+
+Com o Python do PC, de bibliotecas mais velhas, os testes acusavam falhas que não existem. Aconteceu em três sessões, de 10/11 a 09/12.
+
+- [x] `backend/tests/ambiente.py` compara o que está instalado com `requirements-dev.txt` antes de tudo. Diferente: para e mostra o comando com o `.venv` certo, inclusive a partir de uma worktree.
+- [x] O README mandava instalar no Python que estivesse ativo; agora cria o `.venv` antes.
+- [x] Prova: com o Python do PC, para em 3 s com código 4. No `.venv`, 468 passaram e 2 pulados; ruff ok.
+- Quando uma versão mudar em `requirements*.txt`, o `.venv` antigo também para, com o comando para atualizar.
+- [ ] André: mergear. Mexe em `backend/`, então publica Backend e Celery Worker, sem mudar o código deles.
+
 ## 31/12/2026: merge de documentação deixa de publicar os serviços (no ar)
 
 Todo merge na `main` publicava Backend, Frontend e Celery Worker, mesmo quando só mudava documentação. Cada um acordava o site e a API da hibernação e reiniciava o Celery. O `.railway/railway.ts` agora declara watch paths: o Backend só publica com mudança em `/backend`, e o Frontend, em `/frontend`.
