@@ -5,7 +5,7 @@
 Todo merge na `main` publicava Backend, Frontend e Celery Worker, mesmo quando só mudava documentação. Cada um acordava o site e a API da hibernação e reiniciava o Celery. O `.railway/railway.ts` agora declara watch paths: o Backend só publica com mudança em `/backend`, e o Frontend, em `/frontend`.
 
 - [x] `railway config plan` em 31/12: 2 mudanças, só `build.watchPatterns` do Backend e do Frontend, nada a criar nem a apagar.
-- [ ] Rodar `railway config apply` pelo PowerShell **antes** do merge. Publica o Backend e o Frontend uma vez.
+- [x] `railway config apply` rodou em 31/12, com o sim do André. Backend e Frontend publicaram com sucesso, o plano seguinte veio sem diferença e site e API responderam 200. O Celery Worker não reiniciou.
 - [ ] Celery Worker, que fica fora do arquivo ([ADR 007](docs/adr/007-railway-como-codigo-so-para-api-e-site.md)): no painel, em Settings > Build > Watch Paths, pôr `/backend/**`.
 - [ ] Prova: depois do apply e do ajuste no painel, o merge deste PR não deve criar deploy em nenhum dos três serviços.
 - Mudança em `.railway/railway.ts` segue pedindo `railway config apply`. Para publicar sem mexer no código, usar "Deploy Latest Commit" no painel: commit vazio não publica mais.
