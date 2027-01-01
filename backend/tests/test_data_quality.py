@@ -196,14 +196,21 @@ async def test_frescor_acusa_mandato_vencido_de_cargo_ativo():
     assert any(p.startswith("mandato vencido: 1 ficha(s) de governador") for p in problemas)
 
 
-def test_eleitos_tse_ainda_nao_importa_2026_antes_da_posse():
-    """Guarda da auditoria pré-posses: 2026 só entra com códigos CD_ELEICAO lidos do arquivo
-    real e tratamento de quem sai do cargo. Se este teste quebrar, foi de propósito: atualize
-    docs/posses-2027.md junto."""
-    import pytest as _pytest
+def test_eleitos_tse_2026_com_codigos_reais_e_sem_presidente():
+    """Virada estadual (decisões de 01/01/2027): 2026 entra com os códigos
+    CD_ELEICAO lidos do consulta_cand_2026.zip real (6259/6260 estaduais) e
+    presidente continua fora do sistema — cargo 1 não importa ficha."""
+    from app.workers.sync_eleitos_tse import CARGOS, ELEICOES_ORDINARIAS
 
-    from app.workers.sync_eleitos_tse import CARGOS
-
-    assert 2026 not in CARGOS
-    with _pytest.raises(KeyError):
-        _eleito(_candidato(2024, "3"), 2026, None)
+    assert ELEICOES_ORDINARIAS[2026] == {"6259", "6260"}
+    assert set(CARGOS[2026].values()) == {"governador", "deputado_estadual", "deputado_distrital"}
+    row = _candidato(2024, "3")
+    row["CD_ELEICAO"] = "6259"
+    eleito = _eleito(row, 2026, None)
+    assert eleito["cargo_atual"] == "governador"
+    assert eleito["data_inicio_mandato"].isoformat() == "2027-01-06"
+    row["CD_CARGO"] = "1"  # presidente: fora de escopo nesta virada
+    assert _eleito(row, 2026, None) is None
+    row["CD_CARGO"] = "3"
+    row["CD_ELEICAO"] = "6257"  # eleição federal não entra na virada estadual
+    assert _eleito(row, 2026, None) is None

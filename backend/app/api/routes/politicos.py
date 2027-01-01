@@ -69,6 +69,7 @@ router = APIRouter(tags=["politicos"], dependencies=[Depends(_so_parametros_conh
 Cargo = Literal[
     "deputado", "senador", "ex-deputado", "ex-senador", "vereador", "prefeito",
     "governador", "deputado_estadual", "deputado_distrital",
+    "ex-governador", "ex-deputado-estadual", "ex-deputado-distrital",
 ]
 UF = Literal[
     "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA",

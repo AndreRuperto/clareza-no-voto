@@ -10,6 +10,9 @@ export const CARGO: Record<string, string> = {
   // Inclui licenciados (com suplente no lugar) e quem já encerrou o mandato
   "ex-senador": "Senador fora do exercício",
   "ex-deputado": "Ex-deputado federal",
+  "ex-governador": "Ex-governador",
+  "ex-deputado-estadual": "Ex-deputado estadual",
+  "ex-deputado-distrital": "Ex-deputado distrital",
 };
 
 export function nomeCargo(cargo: string | null | undefined): string {
