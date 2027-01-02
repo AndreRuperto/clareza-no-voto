@@ -1,5 +1,14 @@
 # Próximos passos
 
+## 02/01/2027: rotina diária por Cron, sem worker ligado (branch `infra/rotina-por-cron`)
+
+O Celery Worker custa cerca de US$ 1,40 por mês para trabalhar 42 minutos por dia. Motivo e consequências: [ADR 014](docs/adr/014-rotina-diaria-por-cron.md).
+
+- [ ] André: mergear.
+- [ ] **Depois do merge**, no serviço Celery Worker: comando `python -m app.services.sync_jobs agendados`, cron `0 * * * *`, e publicar. Antes disso o worker segue como está.
+- [ ] Conferir no painel a primeira rotina com executor "Cron".
+- A importação do TSE depois da posse de 06/01 passa a ser por comando: `python -m app.workers.sync_eleitos_tse 2026` (com `--simular` antes). Depende do PR 127.
+
 ## 31/12/2026: testes do back-end param fora do ambiente do projeto (branch `fix/testes-no-ambiente-certo`)
 
 Com o Python do PC, de bibliotecas mais velhas, os testes acusavam falhas que não existem. Aconteceu em três sessões, de 10/11 a 09/12.

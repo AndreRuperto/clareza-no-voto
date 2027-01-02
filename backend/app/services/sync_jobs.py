@@ -4,8 +4,10 @@ Cada execução fica registrada em `sync_executions` (status, passo atual, execu
 Quem roda o job, em ordem de preferência:
   1. o worker Celery (serviço separado no Railway), se responder ao ping;
   2. a própria API, em segundo plano (asyncio), quando não há worker disponível.
-O mesmo job também pode ser rodado por linha de comando, por exemplo num Cron do Railway:
+O mesmo job também pode ser rodado por linha de comando:
   python -m app.services.sync_jobs rotina_diaria
+Em produção, um Cron do Railway roda de hora em hora o que estiver devido (ADR 014):
+  python -m app.services.sync_jobs agendados
 """
 import asyncio
 import logging
@@ -24,6 +26,9 @@ ATIVOS = ("na_fila", "executando")
 SEM_SINAL = timedelta(minutes=5)
 BATIMENTO_SEGUNDOS = 60
 INTERVALO_ROTINA = timedelta(hours=24)
+INTERVALO_INDICADORES = timedelta(days=7)
+# A API só assume a rotina se o Cron, que confere de hora em hora, tiver deixado passar este tempo
+FOLGA_DA_API = timedelta(hours=3)
 
 Progresso = Callable[[str], Awaitable[None]]
 
@@ -722,16 +727,16 @@ async def disparar(chave: str, origem: str = "painel", dias: int | None = None) 
     return {"execucao_id": execucao_id, "job": chave, "executor": executor, "aviso": motivo_fallback}
 
 
-async def rotina_devida() -> bool:
-    """A rotina diária está devida se nenhuma (nem um "Rodar tudo") começou nas últimas 24 h, exceto as interrompidas."""
+async def _devido(chave: str, intervalo: timedelta) -> bool:
+    """O job está devido se nenhum (nem um "Rodar tudo") começou dentro do intervalo, exceto os interrompidos."""
     from app.core.database import async_session
     from app.models.sync_execution import SyncExecution
 
     async with async_session() as db:
         ultima = await db.scalar(
             select(SyncExecution.started_at)
-            # "Rodar tudo" inclui a rotina: conta como rotina feita e evita duas ao mesmo tempo
-            .where(SyncExecution.source.in_(("rotina_diaria", "tudo")),
+            # "Rodar tudo" inclui os dois agendados: conta como feito e evita dois ao mesmo tempo
+            .where(SyncExecution.source.in_((chave, "tudo")),
                    SyncExecution.status.notin_(("interrompido",)))
             .order_by(SyncExecution.started_at.desc()).limit(1)
         )
@@ -739,16 +744,20 @@ async def rotina_devida() -> bool:
         return True
     if ultima.tzinfo is None:
         ultima = ultima.replace(tzinfo=UTC)
-    return _agora() - ultima >= INTERVALO_ROTINA
+    return _agora() - ultima >= intervalo
+
+
+async def rotina_devida(folga: timedelta = timedelta(0)) -> bool:
+    return await _devido("rotina_diaria", INTERVALO_ROTINA + folga)
 
 
 async def agendador(intervalo_segundos: int = 900):
-    """Laço da API: a cada 15 min, dispara a rotina diária se ela estiver devida."""
+    """Laço da API, reserva do Cron: a cada 15 min, dispara a rotina diária se ela estiver atrasada."""
     await asyncio.sleep(60)  # deixa a API subir antes
     while True:
         try:
             await marcar_interrompidas()
-            if await rotina_devida():
+            if await rotina_devida(FOLGA_DA_API):
                 r = await disparar("rotina_diaria", origem="agendado")
                 logger.info("Rotina diária disparada: %s", r)
         except JaEmAndamento:
@@ -767,6 +776,23 @@ async def rodar_aqui(chave: str, origem: str, executor: str, dias: int | None = 
     return await executar(execucao_id, chave, dias, executor=executor)
 
 
+async def rodar_agendados() -> bool:
+    """O que o Cron do Railway roda de hora em hora: só o que estiver devido. False se algum job falhou."""
+    await marcar_interrompidas()  # um Cron derrubado no meio não pode segurar a rotina por 24 h
+    tudo_certo = True
+    for chave, intervalo in (("rotina_diaria", INTERVALO_ROTINA), ("indicadores", INTERVALO_INDICADORES)):
+        try:
+            if not await _devido(chave, intervalo):
+                print(f"{chave}: ainda não está na hora.")
+                continue
+            r = await rodar_aqui(chave, "agendado", "cron")
+            print(f"{chave}: já está em andamento." if r is None else f"{chave}: {r['registros']} registros")
+        except Exception:  # noqa: BLE001 — a falha de um não impede o outro
+            logger.exception("Falha no agendado %s", chave)
+            tudo_certo = False
+    return tudo_certo
+
+
 async def _rodar_cli(chave: str, dias: int | None):
     if chave == "rotina_diaria" and not await rotina_devida():
         print("A rotina diária já rodou nas últimas 24 h; nada a fazer.")
@@ -783,5 +809,7 @@ if __name__ == "__main__":
 
     logging.basicConfig(level=logging.INFO)
     chave = sys.argv[1] if len(sys.argv) > 1 else "rotina_diaria"
+    if chave == "agendados":
+        sys.exit(0 if asyncio.run(rodar_agendados()) else 1)
     dias = int(sys.argv[2]) if len(sys.argv) > 2 else None
     asyncio.run(_rodar_cli(chave, dias))

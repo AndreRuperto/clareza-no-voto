@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Aceita |
+| **Status** | Substituída por [ADR 014](014-rotina-diaria-por-cron.md) |
 | **Data** | 2026-11-19 |
 | **Onde** | `backend/app/workers/celery_app.py` (`beat_schedule`), `backend/app/main.py` (`lifespan`), `backend/app/services/sync_jobs.py` (`agendador`, `registrar`, `rotina_devida`), configuração do worker no Railway, PR #47 |
 
