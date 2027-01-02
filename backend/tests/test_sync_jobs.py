@@ -374,3 +374,57 @@ async def test_rota_de_fila_recusa_o_periodo_antigo(client, admin_headers, jobs_
     r = await client.post("/sync/votacoes?data_inicio=2025-02-01&data_fim=2025-03-31", headers=admin_headers)
     assert r.status_code == 422
     assert "data_inicio" in r.json()["detail"]
+
+
+async def _gravar(chave, ha, status="sucesso"):
+    quando = datetime.now(UTC) - ha
+    async with TestAsyncSession() as db:
+        db.add(SyncExecution(source=chave, origin="agendado", status=status, started_at=quando, heartbeat_at=quando))
+        await db.commit()
+
+
+async def _rodadas(chave):
+    async with TestAsyncSession() as db:
+        return list((await db.execute(select(SyncExecution).where(SyncExecution.source == chave))).scalars())
+
+
+@pytest.fixture
+def com_indicadores(jobs_falsos):
+    sync_jobs.JOBS["indicadores"] = sync_jobs.Job("indicadores", "Indicadores", "", sync_jobs.JOBS["ok"].executar)
+
+
+async def test_agendados_roda_so_o_que_esta_devido(com_indicadores):
+    await _gravar("rotina_diaria", timedelta(hours=2))
+    await _gravar("indicadores", timedelta(days=8))
+    assert await sync_jobs.rodar_agendados()
+    assert len(await _rodadas("rotina_diaria")) == 1
+    assert [e.executor for e in await _rodadas("indicadores")][-1] == "cron"
+    assert await sync_jobs.rodar_agendados()
+    assert len(await _rodadas("indicadores")) == 2
+
+
+async def test_agendados_retoma_rotina_de_um_cron_derrubado(com_indicadores):
+    await _gravar("rotina_diaria", timedelta(hours=1), status="executando")
+    assert await sync_jobs.rodar_agendados()
+    assert sorted(e.status for e in await _rodadas("rotina_diaria")) == ["interrompido", "sucesso"]
+
+
+async def test_falha_da_rotina_nao_impede_os_indicadores(com_indicadores):
+    async def quebra(progresso, dias=None):
+        raise RuntimeError("fora do ar")
+
+    sync_jobs.JOBS["rotina_diaria"] = sync_jobs.Job("rotina_diaria", "Rotina", "", quebra)
+    assert not await sync_jobs.rodar_agendados()
+    assert [e.status for e in await _rodadas("indicadores")] == ["sucesso"]
+
+
+async def test_api_so_assume_a_rotina_se_o_cron_atrasar(jobs_falsos):
+    await _gravar("rotina_diaria", timedelta(hours=25))
+    assert await sync_jobs.rotina_devida()
+    assert not await sync_jobs.rotina_devida(sync_jobs.FOLGA_DA_API)
+
+
+async def test_importacao_do_tse_sem_worker_avisa_em_vez_de_enfileirar(client, admin_headers, jobs_falsos):
+    r = await client.post("/sync/eleitos-tse?ano=2022", headers=admin_headers)
+    assert r.status_code == 503
+    assert "sync_eleitos_tse 2022" in r.json()["detail"]

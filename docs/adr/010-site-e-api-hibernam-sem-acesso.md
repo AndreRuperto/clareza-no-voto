@@ -17,7 +17,7 @@ tempo todo, com 5 visitantes de navegador em 7 dias. Quase todo o resto do acess
 - Site e API hibernam sem tráfego (`sleepApplication`).
 - O `robots.txt` dos dois pede ao `meta-webindexer` que não entre. Os demais robôs seguem liberados, inclusive o
   `facebookexternalhit`, que faz a prévia de link no WhatsApp e no Facebook.
-- Celery Worker, Postgres e Redis continuam ligados: a rotina diária é conferida de hora em hora pelo worker
+- (Desde 02/01/2027 o worker é um Cron: [ADR 014](014-rotina-diaria-por-cron.md).) Celery Worker, Postgres e Redis continuam ligados: a rotina diária é conferida de hora em hora pelo worker
   ([ADR 004](004-celery-beat-dentro-do-worker.md)).
 
 ## Alternativas consideradas

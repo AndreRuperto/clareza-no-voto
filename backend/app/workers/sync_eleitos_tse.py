@@ -198,3 +198,11 @@ try:
                 raise self.retry(exc=exc, countdown=120) from exc
 except ImportError:
     pass
+
+
+if __name__ == "__main__":
+    import sys
+
+    logging.basicConfig(level=logging.INFO)
+    simular = "--simular" in sys.argv
+    print(asyncio.run(_sync_eleitos_tse(int(sys.argv[1]), dry_run=simular)), "registros", "(simulação)" if simular else "")

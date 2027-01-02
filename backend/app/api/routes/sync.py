@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from datetime import date
 
@@ -216,9 +217,14 @@ async def sync_eleitos_tse_now(
     """Enfileira importação grande, sem manter requisição HTTP aberta."""
     if ano not in (2022, 2024):
         raise HTTPException(status_code=422, detail="Use ano=2022 ou ano=2024")
+    from app.services.sync_jobs import _worker_celery_disponivel
     from app.workers.celery_app import celery_app
-    if celery_app is None:
-        raise HTTPException(status_code=503, detail="Celery indisponível")
+    # Sem worker (produção, ADR 014), a tarefa ficaria parada na fila sem ninguém saber
+    if celery_app is None or not await asyncio.to_thread(_worker_celery_disponivel):
+        raise HTTPException(
+            status_code=503,
+            detail=f"Sem worker para a importação. Rode no servidor: python -m app.workers.sync_eleitos_tse {ano}",
+        )
     try:
         tarefa = celery_app.send_task(
             "app.workers.sync_eleitos_tse.sync_eleitos_tse", kwargs={"ano": ano}

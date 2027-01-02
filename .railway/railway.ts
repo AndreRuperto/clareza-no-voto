@@ -29,7 +29,7 @@ export default defineRailway(() => {
       restartPolicyType: "ON_FAILURE",
       restartPolicyMaxRetries: 3,
       preDeployTimeoutSeconds: 120,
-      sleepApplication: true, // dorme sem acesso; a rotina diária fica com o Celery Worker (ADR 010)
+      sleepApplication: true, // dorme sem acesso; a rotina diária fica com o Cron (ADR 010 e 014)
     },
     replicas: { [REGIAO]: 1 },
     networking: { privateNetworkEndpoint: "clareza-no-voto" },

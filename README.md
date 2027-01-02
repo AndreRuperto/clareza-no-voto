@@ -41,7 +41,7 @@ flowchart LR
     I[IBGE<br/>indicadores]
   end
   subgraph Railway
-    W[Worker Celery + beat<br/>21 jobs de coleta]
+    W[Cron de hora em hora<br/>21 jobs de coleta]
     R[(Redis<br/>fila)]
     P[(PostgreSQL)]
     A[API FastAPI<br/>async, SQLAlchemy 2]
@@ -57,7 +57,7 @@ flowchart LR
 
 - **Coleta** (`backend/app/workers/`): um job por fonte e por assunto (`sync_gastos.py`, `sync_votacoes.py`,
   `sync_eleitos_tse.py`…). Os jobs são idempotentes: rodar de novo atualiza no lugar em vez de duplicar.
-  O agendador do Celery roda dentro do worker (`-B`), para não pagar um serviço a mais no Railway.
+  Em produção, um Cron do Railway confere de hora em hora o que está devido, sem worker ligado o dia todo (ADR 014).
 - **API** (`backend/app/api/routes/`, `backend/app/services/`): FastAPI assíncrona; a regra de negócio fica
   nos serviços (rankings, ficha, indicadores do mandato, qualidade de dados), não nas rotas.
 - **Banco**: PostgreSQL com migrações Alembic (`backend/alembic/`), 16 modelos em `backend/app/models/`.
@@ -106,7 +106,7 @@ não termina como sucesso se o que gravou não fecha com a fonte. Os casos, as m
 
 As decisões de arquitetura, com contexto, alternativas descartadas e consequências, estão em
 [`docs/adr/`](docs/adr/README.md): valor do gasto pelo documento menos a glosa, mediana e percentil sem nota
-composta, o agendador do Celery dentro do worker, gastos identificados pelo lançamento da Câmara (que substituiu a
+composta, a rotina diária por Cron, gastos identificados pelo lançamento da Câmara (que substituiu a
 chave natural da ADR 001) e o critério de gasto fora do padrão: entre as 1% maiores da mesma categoria, na mesma Casa
 e no mesmo ano ([ADR 006](docs/adr/006-gastos-fora-do-padrao-pelo-percentil-99.md)).
 
